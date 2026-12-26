@@ -9,7 +9,7 @@ import { ATHLETE_IDS, ATHLETES } from '../app/people.ts'
 import { isLive } from '../app/mode.ts'
 import { useViewer } from '../app/viewer.ts'
 import { acknowledgeFlag, addFlagNote, flagsOf, resolveFlag, stepFlags, undoFlagAction } from '../domain/flags.ts'
-import type { AthleteData, FlagLifecycle, FlagRecord, FlagsState } from '../domain/flags.ts'
+import type { AthleteData, FlagLifecycle, FlagsState } from '../domain/flags.ts'
 import type { BadgeSeen, WeekExcuse } from '../domain/gamification.ts'
 import { evaluateCompliance } from '../domain/metrics/compliance.ts'
 import { derivePhases } from '../domain/plan.ts'
@@ -22,7 +22,6 @@ import type {
   CheckIn,
   ComplianceBand,
   DayOffset,
-  Flag,
   Kudos,
   PersonId,
   Phase,
@@ -62,9 +61,7 @@ export interface LareeData {
   planned: PlannedWorkout[]
   activities: Activity[]
   checkIns: SeedCheckIn[]
-  /** Flags in list shape. They follow `flagsState`, which holds the full lifecycle records. */
-  flags: Flag[]
-  /** Flag lifecycle records per athlete: severity, status, notes, quiet rules. The source of truth. */
+  /** Flag lifecycle records per athlete: severity, status, notes, quiet rules. */
   flagsState: Record<AthleteId, FlagsState>
   kudos: Kudos[]
   badges: Badge[]
@@ -189,7 +186,7 @@ export interface LareeState extends Persisted {
 export function emptyLiveData(): LareeData {
   return {
     thresholds: [], races: [], phases: [], templates: [...TEMPLATES], planned: [], activities: [],
-    checkIns: [], flags: [], flagsState: {}, kudos: [], badges: [], badgeSeen: {}, excuses: [],
+    checkIns: [], flagsState: {}, kudos: [], badges: [], badgeSeen: {}, excuses: [],
     skippedCheckIns: [], activityNotes: {}, settings: {}, drafts: {}, prefs: {},
   }
 }
@@ -199,7 +196,7 @@ export const LIVE_STORE_KEY = 'laree:live:v1'
 
 const ARRAYS = [
   'thresholds', 'races', 'phases', 'templates', 'planned', 'activities',
-  'checkIns', 'flags', 'kudos', 'badges', 'excuses',
+  'checkIns', 'kudos', 'badges', 'excuses',
 ] as const
 
 function isUsable(d: unknown): d is LareeData {
@@ -213,39 +210,6 @@ function isUsable(d: unknown): d is LareeData {
   // The live roster loads after the saved copy, and a new athlete has no flag state yet.
   if (isLive) return true
   return ATHLETE_IDS.every((id) => typeof fs[id] === 'object' && fs[id] !== null)
-}
-
-const RESOLUTION_NOTE: Record<string, string> = {
-  auto: 'Back inside the usual range.',
-  'week-ended': 'The week ended.',
-  'no-data': 'No check-ins to judge by.',
-}
-const CITES_ACTIVITIES = new Set(['ramp-high', 'form-deep', 'key-missed', 'mood-low-under-load', 'soreness-high'])
-
-/** A lifecycle record in list shape. An existing row keeps the items it cites. */
-function flagRow(rec: FlagRecord, data: LareeData, existing: Flag | undefined): Flag {
-  const athleteId = rec.athleteId as AthleteId
-  const day = rec.openedDay
-  const row: Flag = {
-    id: rec.id,
-    athleteId,
-    ruleId: rec.ruleId,
-    raisedDay: rec.openedDay,
-    values: rec.valuesLatest,
-    explanation: rec.explanation,
-    state: rec.status,
-    citedCheckInIds:
-      existing?.citedCheckInIds ??
-      data.checkIns.filter((c) => c.athleteId === athleteId && c.day >= day - 2 && c.day <= day).map((c) => c.id),
-    citedActivityIds:
-      existing?.citedActivityIds ??
-      (CITES_ACTIVITIES.has(rec.ruleId)
-        ? data.activities.filter((a) => a.athleteId === athleteId && a.day >= day - 6 && a.day <= day).map((a) => a.id)
-        : []),
-  }
-  const note = rec.notes[rec.notes.length - 1]?.text ?? (rec.resolution ? RESOLUTION_NOTE[rec.resolution] : undefined)
-  if (note && rec.status !== 'open') row.resolutionNote = note
-  return row
 }
 
 /** Owners whose consent was turned off but not saved anywhere yet. Kept out of persisted state. */
@@ -263,21 +227,13 @@ function withAiWithdrawals(data: LareeData): { data: LareeData; withdrawn: Perso
   return { data: { ...data, settings }, withdrawn: owners }
 }
 
-/** Flags in list shape follow their lifecycle records, including records the rules just opened. */
-function syncFlags(data: LareeData, athleteId: AthleteId, state: FlagsState): Pick<LareeData, 'flags' | 'flagsState'> {
-  const existing = new Map(data.flags.map((f) => [f.id, f]))
-  const rows = state.flags.map((rec) => flagRow(rec, data, existing.get(rec.id)))
-  const byId = new Map(rows.map((r) => [r.id, r]))
-  // Rows keep their place in the list; rows the rules just opened go at the end.
-  const kept = data.flags.map((f) => (f.athleteId === athleteId ? (byId.get(f.id) ?? f) : f))
-  return {
-    flags: [...kept, ...rows.filter((r) => !existing.has(r.id))],
-    flagsState: { ...data.flagsState, [athleteId]: state },
-  }
-}
+/** One athlete's flag records after `change`. */
+const changeFlags = (data: LareeData, athleteId: AthleteId, change: (state: FlagsState) => FlagsState): Pick<LareeData, 'flagsState'> => ({
+  flagsState: { ...data.flagsState, [athleteId]: change(flagsOf(data.flagsState, athleteId)) },
+})
 
 /** Run the rules for one athlete on one day, the way the seed did, and return the new flag data. */
-function runFlags(data: LareeData, athleteId: AthleteId, day: DayOffset): Pick<LareeData, 'flags' | 'flagsState'> {
+function runFlags(data: LareeData, athleteId: AthleteId, day: DayOffset): Pick<LareeData, 'flagsState'> {
   const { firstDay, lastDay } = weekRange(weekOfDay(day))
   const planned = data.planned.filter((w) => w.athleteId === athleteId)
   const weekPlan = planned.filter((w) => w.day >= firstDay && w.day <= lastDay)
@@ -298,7 +254,7 @@ function runFlags(data: LareeData, athleteId: AthleteId, day: DayOffset): Pick<L
     })),
     evaluations: ev.planned.map((e) => ({ plannedId: e.plannedId, band: e.band })),
   }
-  return syncFlags(data, athleteId, stepFlags(athleteId, day, input, flagsOf(data.flagsState, athleteId)))
+  return changeFlags(data, athleteId, (state) => stepFlags(athleteId, day, input, state))
 }
 
 /** Re-match plans and activities for one athlete so activities carry their plan link and band. */
@@ -452,16 +408,15 @@ export const useLaree = create<LareeState>()(
           ),
         resettle: (athleteId) => settle(athleteId),
         acknowledgeFlag: (flagId, athleteId, day = clockToday()) =>
-          patch((d) => syncFlags(d, athleteId, acknowledgeFlag(flagsOf(d.flagsState, athleteId), flagId, day))),
+          patch((d) => changeFlags(d, athleteId, (state) => acknowledgeFlag(state, flagId, day))),
         resolveFlag: (flagId, athleteId, note, day = clockToday()) =>
-          patch((d) => syncFlags(d, athleteId, resolveFlag(flagsOf(d.flagsState, athleteId), flagId, day, note))),
+          patch((d) => changeFlags(d, athleteId, (state) => resolveFlag(state, flagId, day, note))),
         addFlagNote: (flagId, athleteId, text, day = clockToday()) =>
-          patch((d) => syncFlags(d, athleteId, addFlagNote(flagsOf(d.flagsState, athleteId), flagId, day, text))),
+          patch((d) => changeFlags(d, athleteId, (state) => addFlagNote(state, flagId, day, text))),
         undoFlagAction: (athleteId, flagId, before, after, unquiet) => {
           const next = undoFlagAction(flagsOf(get().data.flagsState, athleteId), flagId, before, after, unquiet)
           if (!next) return false
-          // Through syncFlags, so the list rows and the lifecycle records never disagree.
-          patch((d) => syncFlags(d, athleteId, next))
+          patch((d) => changeFlags(d, athleteId, () => next))
           return true
         },
         sendKudos: (input, day = clockToday()) => {

@@ -25,7 +25,7 @@ const setConsent = (coach: boolean, athlete: boolean, id: A = 'amir') =>
 
 /** Flags by id, rule and state: their numbers are re-derived from the plan, their lifecycle is not touched. */
 const flagKeys = () =>
-  JSON.stringify(useLaree.getState().data.flags.map((f) => [f.id, f.ruleId, f.state, f.resolutionNote ?? null]))
+  JSON.stringify(Object.values(useLaree.getState().data.flagsState).flatMap((s) => s.flags.map((f) => [f.id, f.ruleId, f.status, f.notes])))
 
 const today = () => currentDay()
 const nextWeekStart = () => weekRange(weekOfDay(today()) + 1).firstDay

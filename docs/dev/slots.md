@@ -55,7 +55,7 @@ Saved shape is now version 2. `data.skippedCheckIns` and `data.activityNotes` ar
 - `setAiConsent(owner, on): boolean`: turning on needs the owner to be the viewer, so the coach can never turn AI on for an athlete (docs/spec/ai.md 2.1). Turning off is open to the owner and, for an athlete, to the coach. Returns false when refused. `setSettings` no longer accepts `aiConsent`.
 - Existing and unchanged: `saveTemplate`, `acknowledgeFlag`, `resolveFlag`, `addFlagNote`, `sendKudos` (also awards a badge), `changeThreshold` (also awards a badge), `setDraft`, `clearDraft`, `setPref`, `dismissStorageBanner`, `reset`.
 
-`flagsState` (the lifecycle records with severity, status and notes) is the source of truth. `data.flags` is the list shape and is rebuilt from it after every flag change, including flags the rules open.
+`flagsState` holds each athlete's flag records with severity, status and notes.
 
 ## Selectors (`src/data/selectors.ts`)
 

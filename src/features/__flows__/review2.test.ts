@@ -244,7 +244,6 @@ describe('flag undo', () => {
     return [a, b] as const
   }
   const ack = (id: string) => flagActionUndo('irfan', id, () => state().acknowledgeFlag(id, 'irfan'))
-  const row = (id: string) => data().flags.find((f) => f.id === id)
 
   it('undoes only its own flag', () => {
     const [a, b] = pair()
@@ -254,8 +253,6 @@ describe('flag undo', () => {
     expect(flagOf('irfan', a).status).toBe('open')
     expect(flagOf('irfan', a).acknowledgedDay).toBeUndefined()
     expect(flagOf('irfan', b).status).toBe('acknowledged')
-    expect(row(a)?.state).toBe('open')
-    expect(row(b)?.state).toBe('acknowledged')
   })
 
   it('leaves a flag alone when it has changed since', () => {
@@ -267,7 +264,6 @@ describe('flag undo', () => {
     expect(f.status).toBe('resolved')
     expect(f.resolution).toBe('coach')
     expect(f.notes.at(-1)?.text).toBe('Spoke to him, easy week.')
-    expect(row(a)?.state).toBe('resolved')
   })
 
   it('puts back a resolved flag and the quiet mark it set', () => {

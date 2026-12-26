@@ -46,7 +46,7 @@ describe('determinism', () => {
         planned: seed.planned.filter((p) => p.athleteId === id).length,
         activities: seed.activities.filter((a) => a.athleteId === id).length,
         checkIns: seed.checkIns.filter((c) => c.athleteId === id).length,
-        flags: seed.flags.filter((f) => f.athleteId === id).length,
+        flags: seed.flagsState[id]!.flags.length,
         badges: seed.badges.filter((b) => b.athleteId === id).length,
       })),
       templates: seed.templates.length,
@@ -276,14 +276,6 @@ describe('check-ins and flags (checkins-flags.md demo coverage)', () => {
     const rules = new Set(IDS.flatMap(flagsOf).map((x) => x.ruleId));
     for (const r of ['hrv-low', 'rhr-high', 'sleep-short', 'soreness-high', 'mood-low-under-load', 'ramp-high', 'form-deep', 'key-missed']) {
       expect(rules.has(r as never)).toBe(true);
-    }
-  });
-
-  it('mirrors the records in the domain Flag shape', () => {
-    expect(seed.flags).toHaveLength(IDS.flatMap(flagsOf).length);
-    for (const f of seed.flags) {
-      expect(f.explanation.length).toBeGreaterThan(10);
-      expect(['open', 'acknowledged', 'resolved']).toContain(f.state);
     }
   });
 });

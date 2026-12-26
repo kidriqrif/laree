@@ -46,17 +46,16 @@ describe('actions', () => {
   })
 
   it('acknowledges and resolves a flag', () => {
-    const rec = Object.values(useLaree.getState().data.flagsState)
-      .flatMap((s) => s.flags)
-      .find((f) => f.status === 'open')
+    const flags = () => Object.values(useLaree.getState().data.flagsState).flatMap((s) => s.flags)
+    const rec = flags().find((f) => f.status === 'open')
     expect(rec).toBeDefined()
     const id = rec!.athleteId as 'amir'
     useLaree.getState().acknowledgeFlag(rec!.id, id)
-    expect(useLaree.getState().data.flags.find((f) => f.id === rec!.id)?.state).toBe('acknowledged')
+    expect(flags().find((f) => f.id === rec!.id)?.status).toBe('acknowledged')
     useLaree.getState().resolveFlag(rec!.id, id, 'Talked it through.')
-    const f = useLaree.getState().data.flags.find((x) => x.id === rec!.id)
-    expect(f?.state).toBe('resolved')
-    expect(f?.resolutionNote).toBe('Talked it through.')
+    const f = flags().find((x) => x.id === rec!.id)
+    expect(f?.status).toBe('resolved')
+    expect(f?.notes.at(-1)?.text).toBe('Talked it through.')
   })
 
   it('sends kudos, keeps threshold history, sets consent per layer', () => {

@@ -26,17 +26,6 @@ beforeEach(() => {
 const st = () => useLaree.getState()
 const data = () => st().data
 
-function listAgreesWithRecords() {
-  for (const id of ['amir', 'danial', 'irfan'] as const) {
-    for (const rec of data().flagsState[id]!.flags) {
-      const row = data().flags.find((f) => f.id === rec.id)
-      expect(row?.state).toBe(rec.status)
-    }
-  }
-  const ids = data().flags.map((f) => f.id)
-  expect(new Set(ids).size).toBe(ids.length)
-}
-
 describe('plan changes and undo', () => {
   const week = weekRange(currentWeek()).firstDay
   const mineIn = (id: AthleteId) => data().planned.filter((w) => w.athleteId === id && w.day >= week && w.day < week + 7)
@@ -95,18 +84,14 @@ describe('check-ins and flags', () => {
     const rec = open.find((f) => f.ruleId === 'sleep-short')!
     expect(rec).toBeDefined()
     expect(rec.severity).toBeTruthy()
-    const row = data().flags.find((f) => f.id === rec.id)!
-    expect(row.state).toBe('open')
-    expect(row.citedCheckInIds).toContain('ci-b')
     expect(selectOpenFlagCount(data(), id)).toBeGreaterThan(0)
     // Running the rules again the same day changes nothing.
     const snapshot = structuredClone(data().flagsState[id])
     st().resettle(id)
     expect(data().flagsState[id]).toEqual(snapshot)
-    listAgreesWithRecords()
   })
 
-  it('a hand-resolved flag keeps its note and the list follows', () => {
+  it('a hand-resolved flag keeps its note and stays quiet', () => {
     const id = quiet()
     const t = today()
     const base = { athleteId: id, soreness: 2, mood: 4, sleepHours: 4.5 }
@@ -117,19 +102,10 @@ describe('check-ins and flags', () => {
     st().acknowledgeFlag(rec.id, id)
     expect(selectOpenFlagCount(data(), id)).toBe(open - 1)
     st().resolveFlag(rec.id, id, 'Spoke to them.')
-    expect(selectFlagRecords(data(), id, 'resolved').some((f) => f.id === rec.id)).toBe(true)
-    expect(data().flags.find((f) => f.id === rec.id)?.resolutionNote).toBe('Spoke to them.')
+    expect(selectFlagRecords(data(), id, 'resolved').find((f) => f.id === rec.id)?.notes.at(-1)?.text).toBe('Spoke to them.')
     // Resolved while still true: it stays quiet instead of reopening.
     st().saveCheckIn({ id: 'ci-b', day: t, ...base })
     expect(selectOpenFlags(data(), id).some((f) => f.ruleId === 'sleep-short')).toBe(false)
-    listAgreesWithRecords()
-  })
-
-  it('logging an activity re-runs the rules without breaking the lists', () => {
-    const a = data().activities[0]!
-    st().logActivity({ ...a, id: 'extra-act' })
-    expect(data().activities.some((x) => x.id === 'extra-act')).toBe(true)
-    listAgreesWithRecords()
   })
 
   it('Not today is recorded as no check-in', () => {
