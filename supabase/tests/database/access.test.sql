@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(109);
+select plan(110);
 
 -- People: coach A coaches athlete A1; coach B coaches athlete B1; S1 is self-coached on free;
 -- S2 is self-coached on premium.
@@ -359,6 +359,16 @@ select is(
     "athletes_who_logged_before_but_not_in_the_last_14_days": 0}'::jsonb, 'a week is seven days, today included');
 select is((select (a.t ->> 'joined_last_7_days')::int - (b.t ->> 'joined_last_7_days')::int from totals_before b, totals_after a),
   -1, 'someone whose start date moves to the future is no longer a new person');
+reset role;
+-- B1 and S2 have no sessions yet: a last session 14 days ago counts as gone quiet, one 13 days ago does not.
+insert into activities (athlete_id, id, day, body) values
+  ('00000000-0000-4000-a000-0000000000b1', 'quiet14', (now() at time zone 'Asia/Kuala_Lumpur')::date - 14, '{}'),
+  ('00000000-0000-4000-a000-0000000000c2', 'quiet13', (now() at time zone 'Asia/Kuala_Lumpur')::date - 13, '{}');
+set local role anon;
+select is(
+  (select (owner_totals((select key from made_key)) ->> 'athletes_who_logged_before_but_not_in_the_last_14_days')::int
+     - (a.t ->> 'athletes_who_logged_before_but_not_in_the_last_14_days')::int from totals_after a),
+  1, 'a last session 14 days ago is outside the last 14 days, 13 days ago is not');
 reset role;
 select throws_ok($$insert into private.totals_key (one, hash) values (false, 'x')$$, '23514', null, 'there is one key at most');
 
