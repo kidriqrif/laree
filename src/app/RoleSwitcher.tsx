@@ -1,7 +1,7 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- ARIA patterns on non-native elements: region, status, radiogroup and menu */
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { IconChevronDown as ChevronDownIcon } from '../ui/icons/icons-core.tsx'
+import { IconChevronDown } from '../ui/icons/icons-core.tsx'
 import { PEOPLE, personName, type ViewerChoice } from './people.ts'
 import { getLastCoachRoute, useViewer, viewerChoice } from './viewer.ts'
 import styles from './RoleSwitcher.module.css'
@@ -151,7 +151,7 @@ function CompactPicker({ choice, onChoose }: { choice: ViewerChoice; onChoose: (
           <span className={styles.menuPrefix}>Prototype · viewing as{' '}</span>
           <span className={styles.menuName}>{personName(choice)}</span>
         </span>
-        <ChevronDownIcon size={20} />
+        <IconChevronDown size={20} />
       </button>
       {open ? (
         <div id={menuId} role="menu" tabIndex={-1} aria-label="Viewing as" className={styles.popover} onKeyDown={onKeyDown}>
@@ -202,7 +202,7 @@ function PrototypeMenu() {
         onClick={() => setOpen((o) => !o)}
       >
         <span className={styles.moreText}>More</span>
-        <ChevronDownIcon size={20} />
+        <IconChevronDown size={20} />
       </button>
       {open ? (
         <nav id={menuId} aria-label="Prototype menu" className={`${styles.popover} ${styles.popoverEnd}`}>

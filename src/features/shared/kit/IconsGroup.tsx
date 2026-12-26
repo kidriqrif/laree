@@ -7,7 +7,7 @@ import styles from './KitPage.module.css'
 const FROM = 'src/ui/icons/index.ts'
 const NOT_GLYPHS = new Set(['Icon', 'IconFrame', 'NamedIcon'])
 
-/** Every `Icon<Name>` wrapper and the older nav aliases, found by walking the index so none is skipped. */
+/** Every `Icon<Name>` wrapper, found by walking the index so none is skipped. */
 const GLYPH_EXPORTS = Object.entries(iconIndex)
   .filter(([key, value]) => typeof value === 'function' && /Icon/.test(key) && !NOT_GLYPHS.has(key))
   .map(([key, value]) => [key, value as (props: { size?: number }) => ReactNode] as const)
@@ -25,7 +25,7 @@ export function IconsGroup() {
         importLine={`import { IconToday, IconRun, ... } from '${FROM}'`}
         from={FROM}
         wide
-        note="One wrapper per icon, plus the older nav names that point at the same drawings."
+        note="One wrapper per icon."
       >
         <State label="Default" wide>
           <ul className={styles.iconGrid}>
