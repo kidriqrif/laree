@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(100);
+select plan(109);
 
 -- People: coach A coaches athlete A1; coach B coaches athlete B1; S1 is self-coached on free;
 -- S2 is self-coached on premium.
@@ -308,7 +308,7 @@ reset role;
 select is(
   (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by p.oid::regprocedure::text), '')
    from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
-  'ping()', 'a signed-out visitor can call ping and nothing else');
+  'owner_totals(text), ping()', 'a signed-out visitor can call ping, and the totals that need the owner''s key');
 select is(
   (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by p.oid::regprocedure::text), '')
    from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')),
@@ -321,6 +321,46 @@ select is(
      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
      and has_schema_privilege('authenticated', 'private', 'usage')),
   0, 'nothing in the private schema is reachable');
+
+-- ---- The owner's totals: only for the key, and only numbers. ----
+set local role anon;
+select throws_ok($$select owner_totals('')$$, '42501', 'Not allowed', 'no key is set, so nobody gets totals');
+reset role;
+-- The runbook's statement, run twice: the second key replaces the first.
+prepare make_key as
+with new as (select replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') as key),
+kept as (insert into private.totals_key (hash) select sha256(convert_to(key, 'UTF8')) from new
+  on conflict (one) do update set hash = excluded.hash)
+select key from new;
+create temp table old_key as execute make_key;
+create temp table made_key as execute make_key;
+grant select on old_key, made_key to anon;
+set local role anon;
+select throws_ok($$select owner_totals('a wrong key')$$, '42501', 'Not allowed', 'a wrong key gets nothing');
+select throws_ok($$select owner_totals(null)$$, '42501', 'Not allowed', 'a missing key gets nothing');
+select throws_ok($$select owner_totals((select key from old_key))$$, '42501', 'Not allowed', 'a replaced key gets nothing');
+select ok((owner_totals((select key from made_key)) ->> 'premium')::int > 0, 'the right key gets the totals');
+select is((select count(*)::int from jsonb_each(owner_totals((select key from made_key))) t where jsonb_typeof(t.value) <> 'number'),
+  0, 'the totals are numbers and nothing else');
+create temp table totals_before as select owner_totals((select key from made_key)) as t;
+reset role;
+-- One session on each day at an edge, for a person with none: tomorrow is left out.
+insert into activities (athlete_id, id, day, body)
+  select '00000000-0000-4000-a000-0000000000c1', 'edge' || n, (now() at time zone 'Asia/Kuala_Lumpur')::date - n, '{}'
+  from unnest(array[-1, 0, 6, 7, 13, 14]) n;
+update profiles set onboarded_at = now() + interval '1 day' where id = '00000000-0000-4000-a000-0000000000d1';
+set local role anon;
+create temp table totals_after as select owner_totals((select key from made_key)) as t;
+select is(
+  (select jsonb_object_agg(k, (a.t ->> k)::int - (b.t ->> k)::int) from totals_before b, totals_after a,
+     unnest(array['sessions_logged_last_7_days', 'sessions_logged_the_7_days_before', 'athletes_who_logged_in_the_last_7_days',
+       'athletes_who_logged_before_but_not_in_the_last_14_days']) k),
+  '{"sessions_logged_last_7_days": 2, "sessions_logged_the_7_days_before": 2, "athletes_who_logged_in_the_last_7_days": 1,
+    "athletes_who_logged_before_but_not_in_the_last_14_days": 0}'::jsonb, 'a week is seven days, today included');
+select is((select (a.t ->> 'joined_last_7_days')::int - (b.t ->> 'joined_last_7_days')::int from totals_before b, totals_after a),
+  -1, 'someone whose start date moves to the future is no longer a new person');
+reset role;
+select throws_ok($$insert into private.totals_key (one, hash) values (false, 'x')$$, '23514', null, 'there is one key at most');
 
 -- The sync re-reads 30 seconds before its cursor: no write through the API may stay open that long.
 select is(

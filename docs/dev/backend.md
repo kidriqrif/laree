@@ -41,6 +41,8 @@ Reading an athlete's rows needs `can_read_athlete`: the athlete themself or thei
 
 Activity files go in the private `activity-files` bucket at `{athlete_id}/{activity_id}.{ext}`. Only the athlete uploads. Their coach can read.
 
+`owner_totals(key)` gives the owner's assistant counts of people, sessions and errors, never a row. It is the only function besides `ping` that a signed-out caller can reach, and it answers only to its own key, of which the database keeps a hash (runbook).
+
 Retention: `ai_runs` 90 days, `client_errors` 30 days, `audit_log` 1 year, purged nightly by `pg_cron`.
 
 ## The live app
