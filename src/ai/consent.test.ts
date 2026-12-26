@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aiStateOf, athleteStatusLine, canTurnOff, canTurnOn, coachRowLabel, isAiActive } from './consent.ts'
+import { aiStateOf, athleteStatusLine, canTurnOff, canTurnOn, coachRowLabel } from './consent.ts'
 
 describe('consent truth table', () => {
   const rows: Array<[boolean, boolean, string]> = [
@@ -10,7 +10,6 @@ describe('consent truth table', () => {
   ]
   it.each(rows)('athlete %s, coach %s gives %s', (a, c, state) => {
     expect(aiStateOf(a, c)).toBe(state)
-    expect(isAiActive(a, c)).toBe(state === 'active')
   })
 
   it('says the right thing in Me and in the coach table', () => {

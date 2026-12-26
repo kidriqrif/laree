@@ -217,9 +217,8 @@ describe('AI withdrawal that could not be saved', () => {
     vi.stubGlobal('sessionStorage', stubStore({}, true))
     asCoach()
     useLaree.getState().setAiConsent('amir', false)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(true)
+    expect(useLaree.getState().aiUnsavedOwners).not.toEqual([])
     useLaree.getState().setAiConsent('coach', true)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(true)
     expect(useLaree.getState().aiUnsavedOwners).toEqual(['amir'])
   })
 
@@ -231,10 +230,10 @@ describe('AI withdrawal that could not be saved', () => {
     vi.stubGlobal('sessionStorage', stubStore({}, true))
     asCoach()
     useLaree.getState().setAiConsent('amir', false)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(true)
+    expect(useLaree.getState().aiUnsavedOwners).not.toEqual([])
     vi.stubGlobal('sessionStorage', stubStore({}, false))
     useLaree.getState().setAiConsent('danial', false)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(true)
+    expect(useLaree.getState().aiUnsavedOwners).not.toEqual([])
   })
 
   it('clears the warning once the main save works again', () => {
@@ -243,10 +242,10 @@ describe('AI withdrawal that could not be saved', () => {
     vi.stubGlobal('localStorage', stubStore({}, true))
     vi.stubGlobal('sessionStorage', stubStore({}, true))
     useLaree.getState().setAiConsent('amir', false)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(true)
+    expect(useLaree.getState().aiUnsavedOwners).not.toEqual([])
     vi.unstubAllGlobals()
     useLaree.getState().setAiConsent('amir', false)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(false)
+    expect(useLaree.getState().aiUnsavedOwners).toEqual([])
   })
 
   it('stays off after a reload when only the session note could be saved, and still warns', async () => {
@@ -259,11 +258,10 @@ describe('AI withdrawal that could not be saved', () => {
     expect(useLaree.getState().aiUnsavedOwners).toEqual(['amir'])
     expect(sessionStorage.getItem('laree:ai-withdrawn')).toContain('amir')
     // A fresh load starts with no warning; loading must bring it back from the session note.
-    useLaree.setState({ aiUnsavedOwners: [], aiWithdrawalUnsaved: false })
+    useLaree.setState({ aiUnsavedOwners: [] })
     await useLaree.persist.rehydrate()
     expect(consent('amir')).toBe(false)
     expect(useLaree.getState().aiUnsavedOwners).toEqual(['amir'])
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(true)
   })
 
   it('on a full page load, a session-only withdrawal keeps AI off and brings the warning back', async () => {
@@ -279,7 +277,6 @@ describe('AI withdrawal that could not be saved', () => {
     expect(JSON.parse(raw).state.data.settings.amir!.aiConsent).toBe(true)
     expect(page.getState().data.settings.amir!.aiConsent).toBe(false)
     expect(page.getState().aiUnsavedOwners).toEqual(['amir'])
-    expect(page.getState().aiWithdrawalUnsaved).toBe(true)
   })
 
   it('on a full page load with storage blocked, AI starts off: the earlier choice cannot be read', async () => {
@@ -299,9 +296,9 @@ describe('AI withdrawal that could not be saved', () => {
     const saved = localStorage.getItem(STORE_KEY)!
     // The main save still says on, but a lasting note says off.
     vi.stubGlobal('localStorage', stubStore({ [STORE_KEY]: saved, 'laree:ai-withdrawn': JSON.stringify(['amir']) }, false))
-    useLaree.setState({ aiUnsavedOwners: [], aiWithdrawalUnsaved: false })
+    useLaree.setState({ aiUnsavedOwners: [] })
     await useLaree.persist.rehydrate()
     expect(consent('amir')).toBe(false)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(false)
+    expect(useLaree.getState().aiUnsavedOwners).toEqual([])
   })
 })

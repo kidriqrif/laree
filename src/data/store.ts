@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { canTurnOff, canTurnOn } from '../ai/consent.ts'
 import { ATHLETE_IDS, ATHLETES } from '../app/people.ts'
 import { isLive } from '../app/mode.ts'
 import { useViewer } from '../app/viewer.ts'
@@ -105,11 +106,10 @@ export interface LareeState extends Persisted {
   /** Not saved: browser storage is unavailable or full. */
   storageFailed: boolean
   /**
-   * True when the last "turn AI off" could not be saved in any form, so a reload could turn it
-   * back on. Screens say so instead of the usual confirmation.
+   * Not saved: whose "turn AI off" ('coach' or an athlete id) could not be saved for good, so a
+   * reload could turn it back on. A screen says so, about its own owner, instead of the usual
+   * confirmation.
    */
-  aiWithdrawalUnsaved: boolean
-  /** Whose withdrawal that is ('coach' or an athlete id), so a screen warns only about its own owner. */
   aiUnsavedOwners: string[]
   /** Not saved: the banner was dismissed for this visit. */
   bannerDismissed: boolean
@@ -211,9 +211,6 @@ function isUsable(d: unknown): d is LareeData {
   if (isLive) return true
   return ATHLETE_IDS.every((id) => typeof fs[id] === 'object' && fs[id] !== null)
 }
-
-/** Owners whose consent was turned off but not saved anywhere yet. Kept out of persisted state. */
-const unsavedWithdrawals = new Set<string>()
 
 /**
  * Consent withdrawn while the main save was failing stays withdrawn after a reload.
@@ -349,7 +346,6 @@ export const useLaree = create<LareeState>()(
         data: __LIVE__ ? emptyLiveData() : freshData(),
         anchor: runtimeStartEpochDay(),
         storageFailed: false,
-        aiWithdrawalUnsaved: false,
         aiUnsavedOwners: [],
         bannerDismissed: false,
         unreadable: isSavedDataUnreadable(),
@@ -482,30 +478,18 @@ export const useLaree = create<LareeState>()(
             return { badgeSeen: { ...d.badgeSeen, [athleteId]: [...seen] } }
           }),
         setAiConsent: (owner, on) => {
-          const viewer = useViewer.getState()
-          const isOwnerViewing =
-            owner === 'coach' ? viewer.role === 'coach' : viewer.role === 'athlete' && viewer.athleteId === owner
-          // Agreeing is personal. Withdrawing is open to either person (docs/spec/ai.md 2.2).
-          if (on && !isOwnerViewing) return false
-          if (!on && !isOwnerViewing && !(viewer.role === 'coach' && owner !== 'coach')) return false
+          if (!(on ? canTurnOn : canTurnOff)(owner, useViewer.getState())) return false
           patch((d) => ({ settings: { ...d.settings, [owner]: { ...settingsOf(d.settings, owner), aiConsent: on } } }))
           // The save above is synchronous, so its outcome is known here. A withdrawal that did not
           // reach the main save is written as a small note of its own, which loading applies.
-          // Each owner is tracked on their own: the flag stays up until every withdrawal is saved.
-          if (!isStorageFailed()) {
-            // The main save holds every owner's current choice.
-            unsavedWithdrawals.clear()
-            noteAiWithdrawn(owner, false)
-          } else if (on) {
-            unsavedWithdrawals.delete(owner)
-            noteAiWithdrawn(owner, false)
-          } else if (noteAiWithdrawn(owner, true) === 'local') unsavedWithdrawals.delete(owner)
-          // A note kept only for this browser session still counts as unsaved: closing the browser drops it.
-          else unsavedWithdrawals.add(owner)
-          const owners = [...unsavedWithdrawals]
+          const missed = isStorageFailed() && !on
+          const note = noteAiWithdrawn(owner, missed)
           const prev = get().aiUnsavedOwners
-          if (owners.length !== prev.length || owners.some((o) => !prev.includes(o)))
-            set({ aiUnsavedOwners: owners, aiWithdrawalUnsaved: owners.length > 0 })
+          // A main save that worked holds every owner's current choice.
+          const owners = isStorageFailed() ? prev.filter((o) => o !== owner) : []
+          // A note kept only for this browser session still counts as unsaved: closing the browser drops it.
+          if (missed && note !== 'local') owners.push(owner)
+          if (owners.length !== prev.length || owners.some((o) => !prev.includes(o))) set({ aiUnsavedOwners: owners })
           return true
         },
         setSettings: (owner, change) =>
@@ -519,9 +503,8 @@ export const useLaree = create<LareeState>()(
         setPref: (key, value) => patch((d) => ({ prefs: { ...d.prefs, [key]: value } })),
         dismissStorageBanner: () => set({ bannerDismissed: true }),
         reset: () => {
-          unsavedWithdrawals.clear()
           // The live app has no seed to go back to (and so does not carry the seed generator).
-          set({ data: __LIVE__ ? emptyLiveData() : freshData(), anchor: runtimeStartEpochDay(), undoStack: [], unreadable: false, aiWithdrawalUnsaved: false, aiUnsavedOwners: [] })
+          set({ data: __LIVE__ ? emptyLiveData() : freshData(), anchor: runtimeStartEpochDay(), undoStack: [], unreadable: false, aiUnsavedOwners: [] })
           // Reset clears every consent choice, the withdrawal note included (docs/spec/ai.md 4).
           // Only once the fresh data is saved: if that save failed, a reload brings the old copy
           // back, and the note must still be there to keep AI off.
@@ -553,9 +536,7 @@ export const useLaree = create<LareeState>()(
         // reload (docs/spec/ai.md 4.1). A local note lasts, so it counts as saved.
         const sessionOnly = readAiWithdrawnSessionOnly()
         const unsaved = withdrawn.filter((o) => sessionOnly.includes(o))
-        if (unsaved.length === 0) return { ...current, data }
-        for (const o of unsaved) unsavedWithdrawals.add(o)
-        return { ...current, data, aiUnsavedOwners: [...unsavedWithdrawals], aiWithdrawalUnsaved: true }
+        return { ...current, data, aiUnsavedOwners: [...new Set([...current.aiUnsavedOwners, ...unsaved])] }
       },
     },
   ),

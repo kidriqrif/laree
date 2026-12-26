@@ -39,7 +39,7 @@ export function AiSection({ athleteId }: AiSectionProps) {
       ok = false
     }
     if (!ok) setError("Couldn't save your choice. AI stays as it was.")
-    else if (useLaree.getState().aiWithdrawalUnsaved) setError(WITHDRAWAL_UNSAVED)
+    else if (useLaree.getState().aiUnsavedOwners.includes(athleteId)) setError(WITHDRAWAL_UNSAVED)
     else showToast('AI summaries are off.')
   }
 

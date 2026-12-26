@@ -46,17 +46,8 @@ export function aiStateOf(athleteOn: boolean, coachOn: boolean): AiState {
   return coachOn ? 'waiting-for-athlete' : 'off'
 }
 
-/** AI runs only when the athlete and Coach both consent. */
-export function isAiActive(athleteOn: boolean, coachOn: boolean): boolean {
-  return athleteOn && coachOn
-}
-
 export function aiStateFor(settings: ConsentSettings, athleteId: AthleteId): AiState {
   return aiStateOf(agreed(settings, athleteId), coachLayerOn(settings, athleteId))
-}
-
-export function isAiActiveFor(settings: ConsentSettings, athleteId: AthleteId): boolean {
-  return isAiActive(agreed(settings, athleteId), coachLayerOn(settings, athleteId))
 }
 
 function isOwnerViewing(owner: PersonId, viewer: ViewerLike): boolean {

@@ -29,7 +29,8 @@ import type { Severity } from '../domain/flags.ts'
 import type { LareeData } from './store.ts'
 import { ATHLETE_IDS } from '../app/people.ts'
 import { START_FORM } from './seed/people.ts'
-import { coachLayerOn } from '../ai/consent.ts'
+import { aiStateFor } from '../ai/consent.ts'
+import type { AiState } from '../ai/consent.ts'
 /** A live athlete has no seeded starting form: their fitness builds from zero. */
 const NO_FORM = { fitness: 0, fatigue: 0 }
 
@@ -373,19 +374,7 @@ export function selectCheckInSkipped(data: LareeData, athleteId: AthleteId, day:
   return data.skippedCheckIns.some((s) => s.athleteId === athleteId && s.day === day)
 }
 
-export type AiState = 'off' | 'athlete-only' | 'waiting-for-athlete' | 'active'
-
-/**
- * The consent table in docs/spec/ai.md 2.1. 'athlete-only' reads "On for you. Coach hasn't turned
- * AI on yet." in Me; 'waiting-for-athlete' reads "Waiting for the athlete" in Settings.
- */
-export function selectAiState(data: LareeData, athleteId: AthleteId): AiState {
-  const athlete = data.settings[athleteId]?.aiConsent === true
-  const coach = coachLayerOn(data.settings, athleteId)
-  if (athlete && coach) return 'active'
-  if (athlete) return 'athlete-only'
-  return coach ? 'waiting-for-athlete' : 'off'
-}
+export const selectAiState = (data: LareeData, athleteId: AthleteId): AiState => aiStateFor(data.settings, athleteId)
 
 // ------------------------------------------------------------------ badges, kudos, notes, lookups
 
@@ -423,7 +412,7 @@ export const selectPlannedWorkout = (data: LareeData, id: string): PlannedWorkou
 
 /** AI runs for an athlete only when both layers are on (docs/spec/ai.md 2.1). */
 export function aiActiveFor(settings: Readonly<Record<string, Settings>>, athleteId: AthleteId): boolean {
-  return coachLayerOn(settings, athleteId) && settings[athleteId]?.aiConsent === true
+  return aiStateFor(settings, athleteId) === 'active'
 }
 
 /** The threshold in force on a day: the latest row of that kind effective on or before it. */
