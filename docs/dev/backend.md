@@ -51,7 +51,7 @@ The live code is in `src/live/`. `vite.config.ts` writes `__LIVE__` into the bui
 
 - **Sign-in** (`SignInPage.tsx`): a 6-digit code sent by email, typed into the app. A link would open the browser instead of an installed PWA. The same code creates a new account.
 - **Onboarding** (`Onboarding.tsx`): the person's name and two consents, health data and storage in Singapore, written to `consents`. Invitations show here too; accepting an athlete invitation also records `coach_sharing`.
-- **Opening** (`LiveGate.tsx`, `account.ts`): with a saved session and a cached account, the app opens at once, also offline, and the session is checked in the background. A sign-out in one tab stops the sync and clears the data in every tab.
+- **Opening** (`LiveGate.tsx`, `account.ts`, `session.ts`): with a saved session and a cached account, the app opens at once, also offline, and starts its sync, so nothing logged is missed. The session is checked in the background. One that has expired and cannot be renewed offline keeps the app open. A sign-out in one tab stops the sync and clears the data in every tab.
 - **Guards** (`LiveGate.tsx`): a coach stays on coach pages, a coached athlete on athlete pages. A self-coached athlete opens both, so they can plan their own training. The role picker, `#/brand`, `#/kit` and `#/reset` redirect to the person's home page.
 - **Day 0** (`src/app/liveEpoch.ts`): the live app fixes day 0 to Monday 27 July 2026. Day offsets saved in a body never move, so records are stored as the app holds them.
 

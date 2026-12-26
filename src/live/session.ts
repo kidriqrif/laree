@@ -8,7 +8,17 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../app/mode.ts'
 import { emptyLiveData, LIVE_STORE_KEY, useLaree } from '../data/store.ts'
 import { followAiConsent } from './aiConsent.ts'
 import { clearPolishedCache } from './aiText.ts'
-import { AUTH_KEY, applyAccount, cacheAccount, loadAccount, loadInvitations, readCachedAccount, syncContext, useAccount } from './account.ts'
+import {
+  AUTH_KEY,
+  applyAccount,
+  cacheAccount,
+  loadAccount,
+  loadInvitations,
+  readCachedAccount,
+  savedSessionUid,
+  syncContext,
+  useAccount,
+} from './account.ts'
 import type { Account } from './account.ts'
 import { sendWaitingFiles } from './files.ts'
 import { startSync } from './sync/engine.ts'
@@ -93,7 +103,10 @@ function claimStore(uid: string): void {
   } catch {
     // Storage off: nothing was kept from anyone else either.
   }
-  if (owner !== uid) useLaree.setState({ data: emptyLiveData(), undoStack: [] })
+  if (owner === uid) return
+  // First: the sync of the account before would take the emptying for deletions.
+  stopSync()
+  useLaree.setState({ data: emptyLiveData(), undoStack: [] })
 }
 
 function ready(a: Account): void {
@@ -126,14 +139,20 @@ function teardown(): void {
   useLaree.setState({ data: emptyLiveData(), undoStack: [] })
 }
 
+/** Open on the copy kept on the device, if there is one, and start its sync. */
+function openCopy(uid: string): boolean {
+  claimStore(uid)
+  const cached = readCachedAccount(uid)
+  if (cached) ready(cached)
+  return cached !== null
+}
+
 async function enter(session: Session): Promise<void> {
   const mine = ++attempt
   const uid = session.user.id
   const email = session.user.email ?? ''
-  claimStore(uid)
-  // Offline or slow: open on the copy kept on the device, then catch up.
-  const cached = readCachedAccount(uid)
-  if (cached) ready(cached)
+  // Offline or slow: open on the device's copy, then catch up.
+  const opened = openCopy(uid)
   try {
     const [a, invitations] = await Promise.all([loadAccount(supabase(), uid, email), loadInvitations(supabase())])
     if (mine !== attempt) return
@@ -142,7 +161,7 @@ async function enter(session: Session): Promise<void> {
     ready(a)
   } catch (e) {
     if (mine !== attempt) return
-    if (!cached) useAccount.setState({ status: 'error', error: e instanceof Error ? e.message : String(e) })
+    if (!opened) useAccount.setState({ status: 'error', error: e instanceof Error ? e.message : String(e) })
   }
 }
 
@@ -153,6 +172,10 @@ export function boot(): void {
   // Ask the browser to keep this site's data under storage pressure (iOS clears it otherwise).
   void navigator.storage?.persist?.().catch(() => false)
   void import('./errors.ts').then((m) => m.watchErrors())
+  // Now, not when the auth client answers: offline that takes it half a minute, and a change made
+  // before the sync starts is never queued.
+  const saved = savedSessionUid()
+  if (saved) openCopy(saved)
   const auth = supabase().auth
   // Files that could not be uploaded offline go up as soon as the device is back online.
   globalThis.addEventListener?.('online', () => {
@@ -160,12 +183,13 @@ export function boot(): void {
     if (uid) void sendWaitingFiles(uid)
   })
   auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_OUT' || !session) {
-      teardown()
-      useAccount.setState({ status: 'signed-out', account: null, invitations: [] })
-      return
-    }
-    if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') void enter(session)
+    // Also when an expired session is renewed: a device that opened offline is only now signed in.
+    if (session) return void enter(session)
+    // An expired session that cannot be renewed offline is first reported as none, but stays saved
+    // (a refused one is removed). The person is still signed in: keep the copy they opened.
+    if (event === 'INITIAL_SESSION' && savedSessionUid() && useAccount.getState().account) return
+    teardown()
+    useAccount.setState({ status: 'signed-out', account: null, invitations: [] })
   })
 }
 
