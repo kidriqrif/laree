@@ -76,6 +76,8 @@ kept as (insert into private.totals_key (hash) select sha256(convert_to(key, 'UT
 select key from new;
 ```
 
+The assistant sends the key in the body of a POST to `/rest/v1/rpc/owner_totals`. Do not use GET: the key would be in the address, and addresses are logged.
+
 To take the access away: `delete from private.totals_key;`
 
 **Deploy a database change.** Add a migration in `supabase/migrations/` with a pgTAP test. Merge to `main`, and `supabase-deploy.yml` pushes it and redeploys the functions.
