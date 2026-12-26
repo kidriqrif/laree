@@ -1114,6 +1114,13 @@ describe('the Supabase backend', () => {
     const { client } = stubClient([])
     expect(await supabaseBackend(client).now()).toBe('2026-11-11T02:00:40.123456+00:00')
   })
+
+  it('gives up a write this person may not make, not one that only went out signed out', async () => {
+    const answering = (status: number) =>
+      ({ from: () => ({ upsert: async () => ({ status, error: { code: '42501', message: 'permission denied' } }) }) }) as never
+    expect(await supabaseBackend(answering(403)).send('check_ins', 'athlete', [])).toMatchObject({ ok: false, denied: true })
+    expect(await supabaseBackend(answering(401)).send('check_ins', 'athlete', [])).toMatchObject({ ok: false, denied: false })
+  })
 })
 
 describe('a database request that never answers', () => {

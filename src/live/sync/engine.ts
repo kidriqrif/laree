@@ -256,6 +256,7 @@ export function startSync(opts: SyncOptions): SyncHandle {
   }
 
   const onOnline = () => {
+    failures = 0
     retryAt = 0
     schedule(0)
   }
