@@ -67,6 +67,17 @@ update public.profiles set plan = 'premium' where id = (select id from auth.user
 
 **See AI use and cost.** `select provider, model, status, count(*), sum(input_tokens), sum(output_tokens) from public.ai_runs where created_at > now() - interval '7 days' group by 1, 2, 3;`
 
+**Let the assistant read the totals.** `owner_totals` answers with counts only (people, sessions, errors), never a name or a record, and only to its own key. In the SQL editor, this makes a new key, replaces the old one and shows the new one once:
+
+```sql
+with new as (select replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') as key),
+kept as (insert into private.totals_key (hash) select sha256(convert_to(key, 'UTF8')) from new
+  on conflict (one) do update set hash = excluded.hash)
+select key from new;
+```
+
+To take the access away: `delete from private.totals_key;`
+
 **Deploy a database change.** Add a migration in `supabase/migrations/` with a pgTAP test. Merge to `main`, and `supabase-deploy.yml` pushes it and redeploys the functions.
 
 ## Restore a backup
