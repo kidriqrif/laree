@@ -3,7 +3,7 @@ import { setRoster } from '../../app/people.ts'
 import type { Athlete } from '../../app/people.ts'
 import { emptyLiveData, useLaree } from '../../data/store.ts'
 import { setNow, today } from '../../domain/time.ts'
-import type { CheckIn, PlannedWorkout } from '../../domain/types.ts'
+import type { Activity, CheckIn, PlannedWorkout } from '../../domain/types.ts'
 import { opKey } from './diff.ts'
 import type { Op } from './diff.ts'
 import { canWrite, SPECS } from './docs.ts'
@@ -35,10 +35,21 @@ const person: Athlete = {
 const T0 = Date.UTC(2026, 10, 11, 2)
 const stamp = (ms: number): string => new Date(ms).toISOString()
 
+/** A copy as Postgres jsonb hands it back: the keys of every object shortest first, then in byte order. */
+const jsonb = <T>(value: T): T =>
+  JSON.parse(
+    JSON.stringify(value, (_key, v: unknown) =>
+      typeof v === 'object' && v !== null && !Array.isArray(v)
+        ? Object.fromEntries(Object.entries(v).toSorted(([a], [b]) => a.length - b.length || (a < b ? -1 : 1)))
+        : v,
+    ),
+  ) as T
+
 /**
  * An in-memory server with the same write rules as the database, and the same reading rule as the
  * real backend: an incremental pull starts a fixed window before its cursor. Each write is stamped
- * one second after the one before; a test can move the clock and restamp a row.
+ * one second after the one before; a test can move the clock and restamp a row. Bodies come back
+ * with their keys in the database's order, not the app's.
  */
 function fakeServer() {
   const tables = new Map<string, Map<string, PulledRow>>()
@@ -66,7 +77,7 @@ function fakeServer() {
           key: o.key,
           id: o.id,
           day: o.day,
-          body: structuredClone(o.body ?? {}),
+          body: jsonb(o.body ?? {}),
           deleted: o.body === null,
           updatedAt: stamp((clock.ms += 1000)),
         })
@@ -129,6 +140,18 @@ const workout = (day: number): PlannedWorkout => ({
   keySession: false,
 })
 
+const run = (day: number): Activity => ({
+  id: crypto.randomUUID(),
+  athleteId: ATHLETE,
+  day,
+  startMinute: 420,
+  sport: 'run',
+  title: 'Run',
+  source: 'manual',
+  summary: { durationS: 2400, movingTimeS: 2400 },
+  load: { load: 30, method: 'duration', confidence: 'low', intensity: null },
+})
+
 beforeEach(() => {
   setNow(Date.UTC(2026, 10, 11, 2))
   setRoster({ id: 'coach', name: 'Coach', blurb: '' }, [person])
@@ -167,6 +190,24 @@ describe('sync', () => {
     await a.handle.syncNow()
     expect(a.outbox.pending).toHaveLength(0)
     expect(server.tables.get('check_ins')?.size).toBe(1)
+  })
+
+  it('sends a record once, though the server hands it back with its keys in another order', async () => {
+    const server = fakeServer()
+    const a = signIn(server, { ...athleteCtx, selfCoached: true })
+    await a.handle.syncNow()
+    // A done session carries its match and band, and two sore days raise a flag: the app works both
+    // out again after every pull, so both must be seen as unchanged.
+    useLaree.getState().applyPlanChanges([{ kind: 'add', workout: workout(today()) }], 'Add')
+    useLaree.getState().logActivity(run(today()))
+    for (const day of [today() - 1, today()]) useLaree.getState().saveCheckIn({ ...checkIn(day), soreness: 5 })
+    await a.handle.syncNow()
+    expect(useLaree.getState().data.activities[0]?.complianceBand).toBe('onPlan')
+    expect(useLaree.getState().data.flagsState[ATHLETE]?.flags).toHaveLength(1)
+    const sent = [...server.writes]
+    for (let i = 0; i < 3; i++) await a.handle.syncNow()
+    expect(server.writes).toEqual(sent)
+    expect(a.outbox.pending).toEqual([])
   })
 
   it('replaying the outbox twice makes no duplicates', async () => {
