@@ -681,9 +681,3 @@ export function seenAfterReset(awards: readonly BadgeAward[]): BadgeSeen {
   for (const a of awards) seen[a.athleteId] = [...(seen[a.athleteId] ?? []), a.id];
   return seen;
 }
-
-/** Awards not yet shown, oldest first: the badge-moment queue. */
-export function unseenAwards(awards: readonly BadgeAward[], seen: BadgeSeen): BadgeAward[] {
-  const shown = new Set(Object.values(seen).flat());
-  return awards.filter((a) => !shown.has(a.id));
-}

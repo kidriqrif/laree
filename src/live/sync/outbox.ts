@@ -17,9 +17,9 @@ export interface OutboxStore {
   save(ops: readonly Op[]): Promise<void>
   /**
    * Read the queue, change it and save the result in one step, so that what another tab saved
-   * meanwhile is kept. Resolves to the saved queue. A store without it is read, then saved.
+   * meanwhile is kept. Resolves to the saved queue.
    */
-  update?(change: (saved: Op[]) => Op[]): Promise<Op[]>
+  update(change: (saved: Op[]) => Op[]): Promise<Op[]>
   /**
    * Run `work` while no other tab sends this queue. A send holds it from reading the queue until
    * the sent writes are removed, so another tab never sends a write that is still on its way from
@@ -137,23 +137,8 @@ export class Outbox {
     this.ops = apply(this.ops, [change])
   }
 
-  private write(change: (saved: Op[]) => Op[]): Promise<Op[]> {
-    if (this.store.update) return this.store.update(change)
-    return this.store.load().then(async (saved) => {
-      const next = change(saved)
-      await this.store.save(next)
-      return next
-    })
-  }
-
   get pending(): readonly Op[] {
     return this.ops
-  }
-
-  /** Is a write for this row still waiting? Then the device's copy is newer than the server's. */
-  has(table: string, key: string, id: string): boolean {
-    const k = opKey({ table, key, id })
-    return this.ops.some((o) => opKey(o) === k)
   }
 
   /** Queue writes. A newer write to the same row replaces the older one and moves to the back. */
@@ -178,7 +163,7 @@ export class Outbox {
         // The changes this save carries, by identity: `record` may shrink a put meanwhile, and
         // later changes are added, but only these are done when it ends.
         const due = new Set(this.changes)
-        const saved = await this.write((current) => apply(current, [...due]))
+        const saved = await this.store.update((current) => apply(current, [...due]))
         // Changes made while this save ran stay due, on top of what is saved now.
         this.changes = this.changes.filter((c) => !due.has(c))
         this.fresh = true
@@ -300,7 +285,7 @@ async function attempt(send: SendBatch, ops: readonly Op[]): Promise<SendResult>
 }
 
 /** A store in memory, for tests. Outboxes on one store share its lock, as tabs share a queue. */
-export function memoryOutboxStore(initial: Op[] = []): OutboxStore & { saved: Op[]; update: NonNullable<OutboxStore['update']> } {
+export function memoryOutboxStore(initial: Op[] = []): OutboxStore & { saved: Op[] } {
   let held: Promise<unknown> = Promise.resolve()
   const box = {
     exclusive<T>(work: () => Promise<T>): Promise<T> {

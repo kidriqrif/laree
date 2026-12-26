@@ -60,23 +60,6 @@ export function fitnessSeries(loads: readonly number[], options: SeriesOptions =
   return out;
 }
 
-/**
- * Recompute a series from the earliest affected day, keeping earlier points as they are.
- * `loads` is the full new load array (same firstDay as `previous`).
- */
-export function recomputeFrom(
-  previous: readonly FitnessPoint[],
-  loads: readonly number[],
-  fromDay: DayOffset,
-  options: SeriesOptions = {},
-): FitnessPoint[] {
-  const firstDay = options.firstDay ?? 0;
-  const startIdx = Math.max(0, Math.min(fromDay - firstDay, previous.length, loads.length));
-  if (startIdx === 0) return fitnessSeries(loads, options);
-  const full = fitnessSeries(loads, options);
-  return [...previous.slice(0, startIdx), ...full.slice(startIdx)];
-}
-
 /** Sum loads per day. Days with no entries are 0. Items outside the range are ignored. */
 export function dailyLoads(
   items: readonly { day: DayOffset; load: number }[],
@@ -140,37 +123,9 @@ export function roundHalfAway(x: number, dp = 0): number {
   return r === 0 ? 0 : r;
 }
 
-const MINUS = '−';
-
-const numberFormat = (dp: number) =>
-  new Intl.NumberFormat('en-MY', { minimumFractionDigits: dp, maximumFractionDigits: dp });
-
-/** Whole number with thousands separators: Load, Fitness, Fatigue. */
-export function formatWhole(x: number): string {
-  return numberFormat(0).format(roundHalfAway(x, 0));
-}
-
-/** Signed value: "+" before positives, U+2212 before negatives, plain "0" for zero. */
-function signed(x: number, dp: number): string {
-  const r = roundHalfAway(x, dp);
-  if (r === 0) return '0';
-  const body = numberFormat(dp).format(Math.abs(r));
-  return r > 0 ? `+${body}` : `${MINUS}${body}`;
-}
-
-/** Form: signed whole number. */
-export function formatForm(x: number): string {
-  return signed(x, 0);
-}
-
-/** Ramp: signed, one decimal place. */
-export function formatRamp(x: number): string {
-  return signed(x, 1);
-}
-
-/** Load: whole number. */
+/** Load: whole number with thousands separators. */
 export function formatLoad(x: number): string {
-  return formatWhole(x);
+  return new Intl.NumberFormat('en-MY').format(roundHalfAway(x));
 }
 
 export type FormBand = 'overreaching' | 'building' | 'steady' | 'fresh' | 'detraining';

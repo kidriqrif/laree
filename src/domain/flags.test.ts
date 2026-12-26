@@ -4,7 +4,6 @@ import {
   RULE_IDS,
   acknowledgeFlag,
   addFlagNote,
-  badgeCount,
   emptyFlagsState,
   evaluateRules,
   explainFlag,
@@ -471,12 +470,10 @@ describe('lifecycle', () => {
 describe('acknowledge, notes, badge', () => {
   const base = () => run(formData([60]), 58, 60);
 
-  it('acknowledges an open flag and drops it from the badge', () => {
+  it('acknowledges an open flag', () => {
     const s = base();
-    expect(badgeCount(s.flags)).toBe(1);
     const ack = acknowledgeFlag(s, 'amir:form-deep:60', 61);
     expect(formFlags(ack)[0]).toMatchObject({ status: 'acknowledged', acknowledgedDay: 61 });
-    expect(badgeCount(ack.flags)).toBe(0);
     expect(acknowledgeFlag(ack, 'amir:form-deep:60', 62)).toEqual(ack);
   });
 

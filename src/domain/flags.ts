@@ -553,11 +553,6 @@ export function flagsOf(state: Readonly<Record<string, FlagsState>>, athleteId: 
 
 export const isActive = (f: FlagRecord): boolean => f.status !== 'resolved';
 
-/** Open flags only: acknowledged ones stay in the inbox but do not count towards the badge. */
-export function badgeCount(flags: readonly FlagRecord[]): number {
-  return flags.filter((f) => f.status === 'open').length;
-}
-
 function closed(f: FlagRecord, day: number, resolution: FlagResolution): FlagRecord {
   return { ...f, status: 'resolved', resolvedDay: day, resolution };
 }

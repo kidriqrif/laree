@@ -126,15 +126,12 @@ export interface CoachRoom {
   used: number
   /** Null on premium: no limit. */
   limit: number | null
-  full: boolean
 }
 
 /** A coach's room for athletes: a free coach has FREE_COACH_ATHLETES, a premium coach no limit. */
 export function coachRoom(a: Account): CoachRoom {
   const premium = a.profile.plan === 'premium'
-  const used = a.athletes.length
-  const limit = premium ? null : FREE_COACH_ATHLETES
-  return { premium, used, limit, full: limit !== null && used >= limit }
+  return { premium, used: a.athletes.length, limit: premium ? null : FREE_COACH_ATHLETES }
 }
 
 export function syncContext(a: Account): SyncContext {

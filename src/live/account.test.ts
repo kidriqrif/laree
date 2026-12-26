@@ -44,12 +44,11 @@ afterEach(() => setCoachLayer(null))
 
 describe('a coach’s room for athletes', () => {
   it('is FREE_COACH_ATHLETES on the free plan', () => {
-    expect(coachRoom(coachWith('free', 2))).toEqual({ premium: false, used: 2, limit: FREE_COACH_ATHLETES, full: false })
-    expect(coachRoom(coachWith('free', FREE_COACH_ATHLETES)).full).toBe(true)
+    expect(coachRoom(coachWith('free', 2))).toEqual({ premium: false, used: 2, limit: FREE_COACH_ATHLETES })
   })
 
   it('has no limit on premium', () => {
-    expect(coachRoom(coachWith('premium', 12))).toEqual({ premium: true, used: 12, limit: null, full: false })
+    expect(coachRoom(coachWith('premium', 12))).toEqual({ premium: true, used: 12, limit: null })
   })
 })
 

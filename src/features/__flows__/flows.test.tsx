@@ -13,7 +13,6 @@ import {
   selectOpenFlagCount,
   selectOpenFlags,
   selectRosterRows,
-  selectUnseenKudos,
   selectWeek,
 } from '../../data/selectors.ts'
 import { useLaree } from '../../data/store.ts'
@@ -21,6 +20,7 @@ import type { LareeData } from '../../data/store.ts'
 import { setNow, weekOfDay, weekRange } from '../../domain/time.ts'
 import type { AthleteId, Phase, PlainStep, WorkoutTemplate } from '../../domain/types.ts'
 import { sessionIcs } from '../../io/export/ics.ts'
+import { sessionFromTemplate } from '../coach/builder/AddToCalendarSlot.tsx'
 import { buildFile, buildInput } from '../coach/builder/exportFiles.ts'
 import { thresholdsFor } from '../coach/builder/TargetPreview.tsx'
 import { EMPTY_SEASON } from '../coach/season/SeasonPage.tsx'
@@ -179,7 +179,7 @@ describe('7.3 Coach: morning review', () => {
       .toSorted((a, b) => b.day - a.day)[0]!
     act(() => useLaree.getState().sendKudos({ athleteId: 'amir', activityId: ride.id, message: 'Great pacing on the climbs' }))
     expect(selectKudosForActivity(data(), ride.id)).toHaveLength(1)
-    expect(selectUnseenKudos(data(), 'amir').some((k) => k.activityId === ride.id)).toBe(true)
+    expect(selectKudosForActivity(data(), ride.id)[0]?.seenByAthlete).toBe(false)
   })
 })
 
@@ -283,8 +283,7 @@ describe('7.5 Coach: build a workout and export it', () => {
 
     // Step 7: copy it into Amir's plan on Thursday of next week, then export the .ics.
     const thursday = weekRange(weekOfDay(today()) + 1).firstDay + 3
-    const id = useLaree.getState().addPlannedFromTemplate(sweetSpot.id, 'amir', thursday)
-    expect(id).toBeTruthy()
+    const [id] = useLaree.getState().applyPlanChanges([{ kind: 'add', workout: sessionFromTemplate(sweetSpot, data().planned, 'amir', thursday) }], 'Added')
     const planned = data().planned.find((p) => p.id === id)!
     expect(planned.day).toBe(thursday)
     expect(planned.title).toBe('Sweet spot 3 × 12')

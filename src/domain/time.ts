@@ -182,10 +182,6 @@ export function weekRange(week: number): WeekRange {
   return { week, firstDay, lastDay: firstDay + 6 };
 }
 
-export function weekRangeOfDay(day: DayOffset): WeekRange {
-  return weekRange(weekOfDay(day));
-}
-
 /** Weeks from the current week: 0 this week, -1 last week, 3 in 3 weeks. */
 export function relativeWeek(week: number): number {
   return week - currentWeek();

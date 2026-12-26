@@ -20,7 +20,6 @@ import {
   weekLabel,
   weekOfDay,
   weekRange,
-  weekRangeOfDay,
   weekdayIndex,
 } from './time.ts';
 
@@ -61,7 +60,7 @@ describe('week boundaries', () => {
     expect(currentWeek()).toBe(17);
     expect(weekdayIndex(today())).toBe(0);
     expect(dayToIso(0)).toBe('2026-07-20');
-    expect(weekRangeOfDay(today())).toEqual({ week: 17, firstDay: 112, lastDay: 118 });
+    expect(weekRange(weekOfDay(today()))).toEqual({ week: 17, firstDay: 112, lastDay: 118 });
   });
   it('uses the Kuala Lumpur date, not UTC', () => {
     // 16:30 UTC on Sunday is 00:30 Monday in KL.

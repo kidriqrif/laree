@@ -329,10 +329,6 @@
     font-weight: 400;
   }
 
-  .zoneDark {
-    border-inline-start-color: var(--palette-chalk);
-  }
-
   .onInk {
     color: var(--palette-ink);
   }

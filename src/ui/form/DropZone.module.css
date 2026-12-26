@@ -33,15 +33,6 @@
     font-weight: 700;
   }
 
-  .hint {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  .zone[data-drop-target] .hint {
-    color: inherit;
-  }
-
   .files {
     margin: 0;
     padding: 0;

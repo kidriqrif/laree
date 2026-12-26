@@ -183,12 +183,3 @@ export function createLareeStorage<S>(): PersistStorage<S> {
   // createJSONStorage returns undefined only when the getter throws; ours never does.
   return createJSONStorage<S>(() => safeStringStorage) as PersistStorage<S>
 }
-
-/** The unparsed saved text, so the unreadable data can be downloaded before a reset. */
-export function readRawSaved(): string | null {
-  try {
-    return area()?.getItem(STORE_KEY) ?? null
-  } catch {
-    return null
-  }
-}

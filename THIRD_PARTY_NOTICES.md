@@ -141,8 +141,8 @@ Some brand images in `dist/`, such as the social share card, contain words drawn
 
 These are runtime dependencies in `node_modules/`, but no code from them ends up in `dist/`:
 
-- @internationalized/date 3.12.4: listed in `package.json`, but nothing in the build uses it.
-- d3-time 3.1.1 and d3-time-format 4.1.1: d3-scale needs them only for time scales, which the app does not use. d3-time-format is also listed in `package.json`, but the app's own code does not import it.
+- @internationalized/date 3.12.4: React Aria needs it only for date fields, which the app does not use.
+- d3-time 3.1.1 and d3-time-format 4.1.1: d3-scale needs them only for time scales, which the app does not use.
 - @swc/helpers 0.5.24: the React Aria files the build uses do not import it.
 - @react-types/shared 3.37.0: type definitions only.
 - aria-hidden 1.2.6, tslib 2.9.1, client-only 0.0.1, cookie-es 3.1.1, @remix-run/route-pattern 0.22.1: the bundler drops them, because nothing the app calls uses them.

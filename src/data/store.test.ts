@@ -18,7 +18,7 @@ describe('actions', () => {
     const w = workout()
     useLaree.getState().moveWorkout(w.id, w.day + 1)
     expect(useLaree.getState().data.planned.find((p) => p.id === w.id)?.day).toBe(w.day + 1)
-    useLaree.getState().undoMove()
+    useLaree.getState().undo()
     const back = useLaree.getState().data.planned.find((p) => p.id === w.id)
     expect(back?.day).toBe(w.day)
     expect(back?.order).toBe(w.order)
@@ -27,7 +27,7 @@ describe('actions', () => {
 
   it('edits a workout, saves a template and a check-in', () => {
     const w = workout()
-    useLaree.getState().editPlanned(w.id, { title: 'Easy spin' })
+    useLaree.getState().applyPlanChanges([{ kind: 'update', id: w.id, patch: { title: 'Easy spin' } }], 'Edited')
     expect(useLaree.getState().data.planned.find((p) => p.id === w.id)?.title).toBe('Easy spin')
     const t = useLaree.getState().data.templates[0]!
     useLaree.getState().saveTemplate({ ...t, name: 'Renamed' })

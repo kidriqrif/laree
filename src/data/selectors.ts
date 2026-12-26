@@ -24,7 +24,6 @@ import type {
   Race,
   Settings,
   WeeklyTarget,
-  WorkoutTemplate,
 } from '../domain/types.ts'
 import type { Severity } from '../domain/flags.ts'
 import type { LareeData } from './store.ts'
@@ -401,13 +400,6 @@ export const selectUnseenBadges = memoize(
   (_d, id) => `unseenbadges:${id}`,
 )
 
-/** Kudos the athlete has not seen yet, newest first. */
-export const selectUnseenKudos = memoize(
-  (data: LareeData, athleteId: AthleteId): Kudos[] =>
-    data.kudos.filter((k) => k.athleteId === athleteId && !k.seenByAthlete).toSorted((a, b) => b.day - a.day),
-  (_d, id) => `unseenkudos:${id}`,
-)
-
 /** Kudos sent about one activity. */
 export const selectKudosForActivity = memoize(
   (data: LareeData, activityId: string): Kudos[] => data.kudos.filter((k) => k.activityId === activityId),
@@ -424,14 +416,8 @@ export const selectRaces = memoize(
   (_d, id) => `races:${id}`,
 )
 
-export const selectActivity = (data: LareeData, id: string): Activity | undefined =>
-  data.activities.find((a) => a.id === id)
-
 export const selectPlannedWorkout = (data: LareeData, id: string): PlannedWorkout | undefined =>
   data.planned.find((w) => w.id === id)
-
-export const selectTemplate = (data: LareeData, id: string): WorkoutTemplate | undefined =>
-  data.templates.find((t) => t.id === id)
 
 // ------------------------------------------------------------------ small helpers
 

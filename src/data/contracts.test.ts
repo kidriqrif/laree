@@ -13,7 +13,6 @@ import {
   selectOpenFlags,
   selectRaces,
   selectUnseenBadges,
-  selectUnseenKudos,
 } from './selectors.ts'
 import { freshData } from './freshData.ts'
 import { useLaree } from './store.ts'
@@ -66,25 +65,11 @@ describe('plan changes and undo', () => {
     expect(sortById(data().planned)).toEqual(sortById(before))
   })
 
-  it('adds a workout from a template and undoes it', () => {
-    const t = data().templates[0]!
-    const n = data().planned.length
-    const id = st().addPlannedFromTemplate(t.id, 'danial', week + 2, { keySession: true, coachNote: 'Easy.' })
-    const w = data().planned.find((p) => p.id === id)!
-    expect(w).toMatchObject({ athleteId: 'danial', day: week + 2, title: t.name, sourceTemplateId: t.id, keySession: true, coachNote: 'Easy.' })
-    expect(w.plannedLoad).toBe(t.estimatedLoad)
-    expect(data().planned).toHaveLength(n + 1)
-    expect(st().undoStack[0]?.label).toBe(`Added ${t.name}`)
-    st().undo()
-    expect(data().planned).toHaveLength(n)
-    expect(st().addPlannedFromTemplate('nope', 'danial', week)).toBeUndefined()
-  })
-
   it('deletes a planned workout and undoes it', () => {
     const w = mineIn('irfan')[0]!
     st().deletePlanned(w.id)
     expect(data().planned.some((p) => p.id === w.id)).toBe(false)
-    st().undoMove()
+    st().undo()
     expect(data().planned.find((p) => p.id === w.id)).toEqual(w)
   })
 
@@ -116,7 +101,7 @@ describe('check-ins and flags', () => {
     expect(selectOpenFlagCount(data(), id)).toBeGreaterThan(0)
     // Running the rules again the same day changes nothing.
     const snapshot = structuredClone(data().flagsState[id])
-    st().refreshFlags(id)
+    st().resettle(id)
     expect(data().flagsState[id]).toEqual(snapshot)
     listAgreesWithRecords()
   })
@@ -128,7 +113,9 @@ describe('check-ins and flags', () => {
     st().saveCheckIn({ id: 'ci-a', day: t - 1, ...base })
     st().saveCheckIn({ id: 'ci-b', day: t, ...base })
     const rec = selectOpenFlags(data(), id).find((f) => f.ruleId === 'sleep-short')!
+    const open = selectOpenFlagCount(data(), id)
     st().acknowledgeFlag(rec.id, id)
+    expect(selectOpenFlagCount(data(), id)).toBe(open - 1)
     st().resolveFlag(rec.id, id, 'Spoke to them.')
     expect(selectFlagRecords(data(), id, 'resolved').some((f) => f.id === rec.id)).toBe(true)
     expect(data().flags.find((f) => f.id === rec.id)?.resolutionNote).toBe('Spoke to them.')
@@ -182,10 +169,11 @@ describe('badges and kudos', () => {
   it('sends kudos, marks them seen, and never loses a badge', () => {
     const before = data().badges.length
     st().sendKudos({ athleteId: 'irfan', message: 'Strong ride.' })
-    expect(selectUnseenKudos(data(), 'irfan').length).toBeGreaterThan(0)
+    const unseen = () => data().kudos.filter((k) => k.athleteId === 'irfan' && !k.seenByAthlete)
+    expect(unseen().length).toBeGreaterThan(0)
     expect(data().badges.length).toBeGreaterThanOrEqual(before)
     st().markKudosSeen('irfan')
-    expect(selectUnseenKudos(data(), 'irfan')).toEqual([])
+    expect(unseen()).toEqual([])
   })
 
   it('keeps a coach note on an activity', () => {

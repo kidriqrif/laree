@@ -99,12 +99,6 @@ export interface UndoEntry {
   athleteIds: AthleteId[]
 }
 
-export interface AddFromTemplateOptions {
-  keySession?: boolean
-  coachNote?: string
-  startMinute?: number
-}
-
 interface Persisted {
   data: LareeData
   anchor: number
@@ -129,29 +123,17 @@ export interface LareeState extends Persisted {
 
   /** Save an activity, re-match the plan, re-run the flag rules and award badges. */
   logActivity: (activity: Activity) => void
-  editPlanned: (id: string, patch: Partial<Omit<PlannedWorkout, 'id' | 'athleteId'>>) => void
   moveWorkout: (id: string, day: DayOffset, order?: number) => void
   /** Apply several plan changes as one undo step. Returns the ids of the workouts it added. */
   applyPlanChanges: (changes: readonly PlanChange[], label: string) => string[]
-  /** Copy a library template onto a day of an athlete's plan. Returns the new id, or undefined. */
-  addPlannedFromTemplate: (
-    templateId: string,
-    athleteId: AthleteId,
-    day: DayOffset,
-    options?: AddFromTemplateOptions,
-  ) => string | undefined
   deletePlanned: (id: string) => void
   /** Undo the latest plan change: a move, an add, a delete or a whole batch. */
   undo: () => void
-  /** Same as `undo`; kept so existing callers keep working. */
-  undoMove: () => void
   saveTemplate: (template: WorkoutTemplate) => void
   /** Save the day's check-in, re-run the flag rules and award badges. */
   saveCheckIn: (checkIn: CheckIn) => void
   /** "Not today": the athlete skips the prompt. Recorded as no check-in. */
   skipCheckIn: (athleteId: AthleteId, day?: DayOffset) => void
-  /** Re-run the flag rules for one athlete, or for all three. Running twice in a day is harmless. */
-  refreshFlags: (athleteId?: AthleteId, day?: DayOffset) => void
   /** Re-match activities, re-run the flag rules and award badges for one athlete, as after any change. */
   resettle: (athleteId: AthleteId) => void
   acknowledgeFlag: (flagId: string, athleteId: AthleteId, day?: DayOffset) => void
@@ -351,9 +333,9 @@ function awardBadges(data: LareeData, athleteId: AthleteId, today: DayOffset): B
   return fresh.length === 0 ? data.badges : [...data.badges, ...fresh]
 }
 
-/** Apply a batch to a working list of workouts. Returns the new list, and what undo needs. */
 const sameValue = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b)
 
+/** Apply a batch to a working list of workouts. Returns the new list, and what undo needs. */
 function applyChanges(planned: readonly PlannedWorkout[], changes: readonly PlanChange[]) {
   let list = planned.slice()
   const before = new Map<string, PlannedWorkout>()
@@ -421,42 +403,12 @@ export const useLaree = create<LareeState>()(
           patch((d) => ({ activities: [...d.activities.filter((a) => a.id !== activity.id), activity] }))
           settle(activity.athleteId, activity.day)
         },
-        editPlanned: (id, change) => {
-          patch((d) => ({ planned: d.planned.map((w) => (w.id === id ? { ...w, ...change } : w)) }))
-          const w = get().data.planned.find((p) => p.id === id)
-          if (w) settle(w.athleteId, w.day)
-        },
         moveWorkout: (id, day, order) => {
           const w = get().data.planned.find((p) => p.id === id)
           if (!w) return
           applyBatch([{ kind: 'move', id, day, ...(order !== undefined ? { order } : {}) }], `Moved ${w.title}`)
         },
         applyPlanChanges: (changes, label) => applyBatch(changes, label),
-        addPlannedFromTemplate: (templateId, athleteId, day, options = {}) => {
-          const t = get().data.templates.find((x) => x.id === templateId)
-          if (!t) return undefined
-          const planned = get().data.planned
-          const same = planned.filter((p) => p.athleteId === athleteId && p.day === day)
-          const id = newId()
-          const w: PlannedWorkout = {
-            id,
-            athleteId,
-            day,
-            order: same.reduce((m, p) => Math.max(m, p.order + 1), 0),
-            sport: t.sport,
-            title: t.name,
-            steps: structuredClone(t.steps),
-            plannedDurationS: t.estimatedDurationS,
-            plannedLoad: t.estimatedLoad,
-            keySession: options.keySession ?? false,
-            sourceTemplateId: t.id,
-          }
-          if (t.estimatedDistanceM !== undefined) w.plannedDistanceM = t.estimatedDistanceM
-          if (options.startMinute !== undefined) w.startMinute = options.startMinute
-          if (options.coachNote) w.coachNote = options.coachNote
-          applyBatch([{ kind: 'add', workout: w }], `Added ${t.name}`)
-          return id
-        },
         deletePlanned: (id) => {
           const w = get().data.planned.find((p) => p.id === id)
           if (w) applyBatch([{ kind: 'delete', id }], `Removed ${w.title}`)
@@ -474,7 +426,6 @@ export const useLaree = create<LareeState>()(
           })
           entry.athleteIds.forEach((id) => settle(id))
         },
-        undoMove: () => get().undo(),
         saveTemplate: (template) =>
           patch((d) => ({
             templates: d.templates.some((t) => t.id === template.id)
@@ -500,9 +451,6 @@ export const useLaree = create<LareeState>()(
               : { skippedCheckIns: [...d.skippedCheckIns, { athleteId, day }] },
           ),
         resettle: (athleteId) => settle(athleteId),
-        refreshFlags: (athleteId, day = clockToday()) => {
-          for (const id of athleteId ? [athleteId] : ATHLETE_IDS) patch((d) => runFlags(d, id, day))
-        },
         acknowledgeFlag: (flagId, athleteId, day = clockToday()) =>
           patch((d) => syncFlags(d, athleteId, acknowledgeFlag(flagsOf(d.flagsState, athleteId), flagId, day))),
         resolveFlag: (flagId, athleteId, note, day = clockToday()) =>
