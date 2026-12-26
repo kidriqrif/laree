@@ -101,6 +101,7 @@ A backup holds the rows (`dump/data.sql`: the app's tables and the accounts) and
 8. **Check it.** In the SQL editor: `select count(*) from auth.users`, `select count(*) from public.profiles` (the two match) and `select count(*) from storage.objects where bucket_id = 'activity-files'` (it matches `wc -l dump/files.txt`).
 9. **Point GitHub at the new project**, or the next deploy and the next backup still use the old one: `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 10. **Switch the app.** Set Vercel's `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the new project and redeploy. Everyone signs in again: sessions belong to the old project.
+11. **End the assistant's access to the old project.** It may still answer `owner_totals` to the old key. If the old project is reachable, run `delete from private.totals_key;` in its SQL editor. Otherwise confirm in the Supabase dashboard that it is deleted; a paused project can be resumed with the key still set, so delete the key if it ever is. The backup does not carry the key: for totals from the new project, make one there ("Let the assistant read the totals") and give the assistant the new URL and key.
 
 Keep the age private key somewhere safe and offline. Without it the backups cannot be read. Try a restore into a scratch project once, before you need it.
 
