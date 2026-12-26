@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(106);
+select plan(107);
 
 -- People: coach A coaches athlete A1; coach B coaches athlete B1; S1 is self-coached on free;
 -- S2 is self-coached on premium.
@@ -326,12 +326,21 @@ select is(
 set local role anon;
 select throws_ok($$select owner_totals('')$$, '42501', 'Not allowed', 'no key is set, so nobody gets totals');
 reset role;
-insert into private.totals_key (hash) values (sha256(convert_to('the right key', 'UTF8')));
+-- The runbook's statement, run twice: the second key replaces the first.
+prepare make_key as
+with new as (select replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') as key),
+kept as (insert into private.totals_key (hash) select sha256(convert_to(key, 'UTF8')) from new
+  on conflict (one) do update set hash = excluded.hash)
+select key from new;
+create temp table old_key as execute make_key;
+create temp table made_key as execute make_key;
+grant select on old_key, made_key to anon;
 set local role anon;
 select throws_ok($$select owner_totals('a wrong key')$$, '42501', 'Not allowed', 'a wrong key gets nothing');
 select throws_ok($$select owner_totals(null)$$, '42501', 'Not allowed', 'a missing key gets nothing');
-select ok((owner_totals('the right key') ->> 'premium')::int > 0, 'the right key gets the totals');
-select is((select count(*)::int from jsonb_each(owner_totals('the right key')) t where jsonb_typeof(t.value) <> 'number'),
+select throws_ok($$select owner_totals((select key from old_key))$$, '42501', 'Not allowed', 'a replaced key gets nothing');
+select ok((owner_totals((select key from made_key)) ->> 'premium')::int > 0, 'the right key gets the totals');
+select is((select count(*)::int from jsonb_each(owner_totals((select key from made_key))) t where jsonb_typeof(t.value) <> 'number'),
   0, 'the totals are numbers and nothing else');
 reset role;
 select throws_ok($$insert into private.totals_key (one, hash) values (false, 'x')$$, '23514', null, 'there is one key at most');
