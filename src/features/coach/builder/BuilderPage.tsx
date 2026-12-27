@@ -15,6 +15,7 @@ import { Select, TextField } from '../../../ui/form/index.ts'
 import { ConfirmDialog, showToast, showUndoToast } from '../../../ui/overlay/index.ts'
 import { distanceLabel, durationLabel, segmentsOf } from '../../athlete/workout/targets.ts'
 import { ProfileChart } from '../../athlete/workout/ProfileChart.tsx'
+import { SPORT_OPTIONS } from '../../shared/activity/format.ts'
 import { deleteTemplate, duplicateTemplate, nextTemplateId, restoreTemplate } from '../library/templateOps.ts'
 import { AddToCalendarSlot } from './AddToCalendarSlot.tsx'
 import { ExportSlot } from './ExportSlot.tsx'
@@ -29,13 +30,6 @@ interface Draft {
   steps: Step[]
 }
 
-const SPORT_OPTIONS: { id: Sport; label: string }[] = [
-  { id: 'swim', label: 'Swim' },
-  { id: 'bike', label: 'Bike' },
-  { id: 'run', label: 'Run' },
-  { id: 'strength', label: 'Strength' },
-  { id: 'other', label: 'Other' },
-]
 const PHASE_OPTIONS = [
   { id: 'none', label: 'No phase' },
   ...PHASES.map((p) => ({ id: p, label: p[0]!.toUpperCase() + p.slice(1) })),

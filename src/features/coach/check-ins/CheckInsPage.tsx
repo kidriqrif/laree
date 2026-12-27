@@ -6,7 +6,7 @@ import { useCoachReadOnly } from '../../../app/useCoachReadOnly.ts'
 import { fmtDay, Heatmap } from '../../../charts/index.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
-import { flagsOf, flagValuesShort, RULES } from '../../../domain/flags.ts'
+import { flagsOf, flagValuesShort, RULES, SEVERITY_LABEL } from '../../../domain/flags.ts'
 import type { FlagRecord } from '../../../domain/flags.ts'
 import type { AthleteId, DayOffset } from '../../../domain/types.ts'
 import { EmptyState } from '../../../ui/core/index.ts'
@@ -22,7 +22,6 @@ import {
   legendFor,
   METRICS,
   metricInfo,
-  SEVERITY_LABEL,
   STATUS_FILTERS,
   STATUS_TEXT,
 } from './model.ts'

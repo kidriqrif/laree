@@ -45,6 +45,7 @@ async function parseInWorker(bytes: ArrayBuffer, fileName: string, slot: { curre
 import { Button } from '../../../ui/core/index.ts'
 import { DropZone, DurationField, NumberField, Rating, SegmentedControl, Select, TextField } from '../../../ui/form/index.ts'
 import { Sheet, showToast, useSheetParam } from '../../../ui/overlay/index.ts'
+import { SPORT_OPTIONS, sportName } from '../../shared/activity/format.ts'
 import { LOG_MATCH_DRAFT, readLogMatch } from '../today/logMatch.ts'
 import {
   buildImportedActivity,
@@ -70,8 +71,6 @@ import {
   NOT_PLANNED,
   paceText,
   quickLoad,
-  SPORT_NAMES,
-  SPORTS,
   startOf,
 } from './logModel.ts'
 import styles from './LogSheet.module.css'
@@ -86,8 +85,6 @@ const METHODS = [
   // Device sync is simulated: the demo shows it, the live app has no device link yet.
   ...(isLive ? [] : [{ id: 'sync', label: 'Sync device' }]),
 ]
-
-const SPORT_OPTIONS = SPORTS.map((s) => ({ id: s, label: SPORT_NAMES[s] }))
 
 /**
  * Opens at ?sheet=log. A badge a log earns shows in Today's badge moment once the sheet closes.
@@ -217,7 +214,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
         day: effectiveDay,
         startMinute: existing?.startMinute ?? startMinute,
         sport: effectiveSport,
-        title: workout?.title ?? `${SPORT_NAMES[effectiveSport]} session`,
+        title: workout?.title ?? `${sportName(effectiveSport)} session`,
         durationS,
         ...(Number.isFinite(distanceKm) && distanceKm > 0 ? { distanceM: distanceKm * 1000 } : {}),
         rpe,
@@ -484,7 +481,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
                 ) : null}
                 {sportClash ? (
                   <p className={styles.muted}>
-                    You picked a {SPORT_NAMES[workout.sport].toLowerCase()} session, so this {SPORT_NAMES[first.sport as Sport].toLowerCase()} file will save on its own.
+                    You picked a {sportName(workout.sport).toLowerCase()} session, so this {sportName(first.sport as Sport).toLowerCase()} file will save on its own.
                   </p>
                 ) : null}
                 <Rating
@@ -549,7 +546,7 @@ function Preview({ plan, onSport, onOpen }: { plan: Plan; onSport: (s: Sport) =>
           onChange={(v) => onSport(v as Sport)}
         />
       ) : (
-        <h3 className={styles.cardTitle}>{SPORT_NAMES[sport]}</h3>
+        <h3 className={styles.cardTitle}>{sportName(sport)}</h3>
       )}
       <dl className={styles.facts}>
         <div>

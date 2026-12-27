@@ -7,18 +7,16 @@
  * Ids are the app's own keys. In this prototype they are built from the three demo first names
  * (docs/spec/ai.md 3); the MVP uses opaque ids.
  */
-import { SEVERITY_RANK, selectFitnessSeries, selectFlagRecords, selectOpenFlags, selectWeek } from '../data/selectors.ts'
+import { selectFitnessSeries, selectFlagRecords, selectOpenFlags, selectWeek } from '../data/selectors.ts'
 import { ATHLETES } from '../app/people.ts'
 import type { LareeData } from '../data/store.ts'
 import { fmtDay } from '../charts/format.ts'
 import { baselineOrStored } from '../domain/baselines.ts'
 import type { BaselineMetric } from '../domain/baselines.ts'
-import { flagValuesLine, RULES } from '../domain/flags.ts'
+import { flagValuesLine, RULES, SEVERITY_RANK } from '../domain/flags.ts'
 import type { FlagRecord } from '../domain/flags.ts'
-import { weekOfDay, weekRange, weekdayIndex } from '../domain/time.ts'
+import { WEEKDAYS, weekOfDay, weekRange, weekdayIndex } from '../domain/time.ts'
 import type { AthleteId, DayOffset, PhaseKind, Sport } from '../domain/types.ts'
-
-export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const
 
 export interface FactsSession {
   id: string

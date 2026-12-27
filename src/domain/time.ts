@@ -171,6 +171,10 @@ export function weekdayIndex(day: DayOffset): number {
   return ((day % 7) + 7) % 7;
 }
 
+export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+/** "Mon" to "Sun". */
+export const WEEKDAYS_SHORT = WEEKDAYS.map((d) => d.slice(0, 3));
+
 export interface WeekRange {
   week: number;
   firstDay: DayOffset;

@@ -16,6 +16,9 @@ export function sportName(sport: Sport): string {
   return SPORT_NAME[sport]
 }
 
+/** Every sport, as the choices of a select. */
+export const SPORT_OPTIONS = (Object.keys(SPORT_NAME) as Sport[]).map((id) => ({ id, label: SPORT_NAME[id] }))
+
 /**
  * A title without its sport prefix, for places where the sport already shows as a mark or a word:
  * "Run: Easy run" becomes "Easy run". Other titles are left as they are.

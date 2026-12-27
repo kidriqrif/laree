@@ -11,6 +11,7 @@ import type { GamificationInput } from '../../../domain/gamification.ts'
 import { BAND_LABELS, band as bandOf, displayPct, roundHalfAway } from '../../../domain/metrics/compliance.ts'
 import {
   PLAN_WEEKS_AHEAD,
+  WEEKDAYS,
   clampWeekOffset,
   currentWeek,
   parseWeekOffset,
@@ -18,27 +19,16 @@ import {
   weekRange,
   weekdayIndex,
 } from '../../../domain/time.ts'
-import type { Activity, ComplianceBand, Sport } from '../../../domain/types.ts'
+import type { Activity, Sport } from '../../../domain/types.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { Button, Chip, EmptyState, IconButton, SportChip, StatusChip } from '../../../ui/core/index.ts'
-import type { SportKey, StatusKey } from '../../../ui/core/index.ts'
+import type { SportKey } from '../../../ui/core/index.ts'
 import { IconChevronLeft, IconChevronRight } from '../../../ui/icons/index.ts'
-import { sessionName } from '../../shared/activity/format.ts'
+import { sessionName, statusOf } from '../../shared/activity/format.ts'
 import { WeeklyRecapPanel } from '../../shared/ai-panels/index.ts'
 import styles from './WeekPage.module.css'
 
 const SWIPE_PX = 60
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-
-const BAND_STATUS: Record<ComplianceBand, StatusKey> = {
-  onPlan: 'on-plan',
-  short: 'partial',
-  under: 'partial',
-  over: 'over',
-  wellOver: 'over',
-  missed: 'missed',
-  unplanned: 'unplanned',
-}
 
 function SportTag({ sport }: { sport: Sport }) {
   const key: SportKey | null = sport === 'other' ? null : sport
@@ -55,7 +45,7 @@ function PlannedRow({ item }: { item: PlannedItem }) {
         <SportTag sport={workout.sport} />
         <span className={styles.itemTitle}>{sessionName(workout.title, workout.sport)}</span>
         <span className={styles.itemMeta}>{fmtMinutesWords(workout.plannedDurationS / 60)}</span>
-        {band ? <StatusChip status={BAND_STATUS[band]} label={BAND_LABELS[band]} /> : <Chip>Upcoming</Chip>}
+        {band ? <StatusChip status={statusOf(band)} label={BAND_LABELS[band]} /> : <Chip>Upcoming</Chip>}
       </Link>
     </li>
   )
@@ -259,7 +249,7 @@ export default function WeekPage() {
         <h2 id="week-totals" className={styles.totalsHead}>
           <span>Week total</span>
           {isPast && pct !== null ? (
-            <StatusChip status={BAND_STATUS[bandOf(pct)]} label={`${displayPct(pct)}%: ${BAND_LABELS[bandOf(pct)]}`} />
+            <StatusChip status={statusOf(bandOf(pct))} label={`${displayPct(pct)}%: ${BAND_LABELS[bandOf(pct)]}`} />
           ) : null}
         </h2>
         <dl className={styles.figures}>

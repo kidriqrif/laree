@@ -6,16 +6,6 @@ import { workoutTotals } from '../../../domain/steps.ts'
 import type { AthleteId, DayOffset, PlainStep, PlannedWorkout, Sport, Step, WorkoutTemplate } from '../../../domain/types.ts'
 import { newId } from '../../../data/ids.ts'
 
-export const SPORT_OPTIONS: ReadonlyArray<{ id: Sport; label: string }> = [
-  { id: 'swim', label: 'Swim' },
-  { id: 'bike', label: 'Bike' },
-  { id: 'run', label: 'Run' },
-  { id: 'strength', label: 'Strength' },
-  { id: 'other', label: 'Other' },
-]
-
-export const sportLabel = (sport: Sport): string => SPORT_OPTIONS.find((o) => o.id === sport)?.label ?? 'Other'
-
 const KIND_LABEL: Record<PlainStep['kind'], string> = {
   warmup: 'Warm-up',
   steady: 'Steady',

@@ -14,7 +14,7 @@ import { BAND_LABELS, band, displayPct, roundHalfAway } from '../../../domain/me
 import { formBand } from '../../../domain/metrics/fitness.ts'
 import type { PolarisationResult } from '../../../domain/metrics/zones.ts'
 import type { ComplianceBand } from '../../../domain/types.ts'
-import { lastPlanWeek, relativeWeek, weekOfDay, weekRange } from '../../../domain/time.ts'
+import { WEEKDAYS_SHORT, lastPlanWeek, relativeWeek, weekOfDay, weekRange } from '../../../domain/time.ts'
 import { Curve, FORM_BAND_LABEL, Heatmap, PMC, Bars, ZoneBar, fmtDay, fmtNumber, fmtPace, fmtSigned } from '../../../charts/index.ts'
 import type { BarDatum, HeatCell, HeatLevel, HeatRow } from '../../../charts/index.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
@@ -80,7 +80,6 @@ const COMPLIANCE_LEGEND = [
   { level: 3, label: '↑ Well over' },
   { level: 4, label: '× Missed' },
 ] as const
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 /** The Week row: the week's compliance put in the same bands as a session. */
 function weekCell(pct: number | null, weekLabel: string, soFar = false): HeatCell | null {
@@ -191,7 +190,7 @@ export default function AnalyticsPage() {
   // Compliance by week: days across, weeks down the page, up to this week (marked "so far").
   const compWeeks = weeks.filter((w) => w.week <= week)
   const complianceRows: HeatRow[] = [
-    ...WEEKDAYS.map((label, di) => ({
+    ...WEEKDAYS_SHORT.map((label, di) => ({
       key: `d${di}`,
       label,
       cells: compWeeks.map((w): HeatCell | null => {
