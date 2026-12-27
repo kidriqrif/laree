@@ -181,7 +181,7 @@ describe('a model on OpenRouter', () => {
   })
 
   it('does not limit other providers, which are free tiers of their own', () => {
-    expect(freeModelOnly('https://api.groq.com/openai/v1', 'llama-3.3-70b-versatile')).toBe(true)
+    expect(freeModelOnly('https://api.groq.com/openai/v1', 'openai/gpt-oss-120b')).toBe(true)
   })
   it('checks every fallback model too: OpenRouter would try a paid one at its price', () => {
     const base = 'https://openrouter.ai/api/v1'

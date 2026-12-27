@@ -55,6 +55,19 @@ describe('AI wording on the device', () => {
     expect(invoke).toHaveBeenCalledTimes(1)
   })
 
+  it('asks once while the answer is on its way, and once when no model could answer', async () => {
+    invoke.mockResolvedValue({ data: null, error: { context: { status: 502 } } })
+    expect(await Promise.all([polish(draft), polish({ ...draft })])).toEqual([null, null])
+    expect(await polish({ ...draft })).toBeNull()
+    expect(invoke).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks again after a request that never reached the server', async () => {
+    invoke.mockResolvedValueOnce({ data: null, error: new TypeError('Failed to fetch') }).mockResolvedValue(answer)
+    expect(await polish(draft)).toBeNull()
+    expect((await polish(draft))?.headline).toBe('Steady week')
+  })
+
   it('neither keeps nor returns an answer that arrives after the cache was cleared', async () => {
     let finish: (v: typeof answer) => void = () => undefined
     invoke.mockReturnValue(new Promise((resolve) => (finish = resolve)))
@@ -108,7 +121,10 @@ describe('AI wording on the device', () => {
     invoke.mockResolvedValue(answer)
     expect((await polish(draft))?.headline).toBe('Steady week')
     expect(localStorage.getItem(CACHE_KEY)).toBeNull()
-    // So the next visit asks again.
+    // This visit remembers it. A clear, also in another tab, still forgets it.
+    await polish(draft)
+    expect(invoke).toHaveBeenCalledTimes(1)
+    localStorage.setItem('laree:live:ai:epoch', 'another tab')
     await polish(draft)
     expect(invoke).toHaveBeenCalledTimes(2)
   })
