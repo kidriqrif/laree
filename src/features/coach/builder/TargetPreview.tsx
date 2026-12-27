@@ -3,6 +3,7 @@ import { ATHLETES } from '../../../app/people.ts'
 import type { LareeData } from '../../../data/store.ts'
 import { thresholdOn } from '../../../data/selectors.ts'
 import type { LoadThresholds } from '../../../domain/metrics/load.ts'
+import { formatPace } from '../../../domain/steps.ts'
 import type { AthleteId, PlainStep, Sport, Step } from '../../../domain/types.ts'
 import { SegmentedControl } from '../../../ui/form/index.ts'
 import { durationLabel, distanceLabel, targetText } from '../../athlete/workout/targets.ts'
@@ -25,8 +26,6 @@ export function thresholdsFor(data: LareeData, athleteId: AthleteId, day: number
   return out
 }
 
-const fmtPace = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
-
 /** The threshold a sport's targets lean on, in words: "FTP 255 W". */
 function basisLine(sport: Sport, th: LoadThresholds, name: string): string {
   switch (sport) {
@@ -34,11 +33,11 @@ function basisLine(sport: Sport, th: LoadThresholds, name: string): string {
       return th.ftp ? `${name}'s FTP is ${th.ftp} W.` : `${name} has no FTP set.`
     case 'run':
       return th.thresholdPaceSPerKm
-        ? `${name}'s threshold pace is ${fmtPace(th.thresholdPaceSPerKm)} /km.`
+        ? `${name}'s threshold pace is ${formatPace(th.thresholdPaceSPerKm)} /km.`
         : `${name} has no threshold pace set.`
     case 'swim':
       return th.cssSPer100m
-        ? `${name}'s swim threshold is ${fmtPace(th.cssSPer100m)} /100 m.`
+        ? `${name}'s swim threshold is ${formatPace(th.cssSPer100m)} /100 m.`
         : `${name} has no swim threshold set.`
     default:
       return `${name}'s threshold heart rate is ${th.lthr ?? 'not set'}${th.lthr ? ' bpm' : ''}.`

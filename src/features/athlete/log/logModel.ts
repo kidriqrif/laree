@@ -8,6 +8,7 @@ import type { LareeData } from '../../../data/store.ts'
 import { DEFAULT_INTENSITY, sessionLoad } from '../../../domain/metrics/load.ts'
 import type { LoadInput, LoadThresholds } from '../../../domain/metrics/load.ts'
 import { streamDigest } from '../../../domain/metrics/streamDigest.ts'
+import { formatPace } from '../../../domain/steps.ts'
 import {
   dateToDay,
   dayToDate,
@@ -105,9 +106,7 @@ export function distanceText(m: number): string {
 /** Pace as m:ss per km (foot) or per 100 m (swim). */
 export function paceText(sport: Sport, speedMps: number): string | null {
   if (!(speedMps > 0)) return null
-  const perUnit = sport === 'swim' ? 100 / speedMps : 1000 / speedMps
-  const s = Math.round(perUnit)
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} /${sport === 'swim' ? '100 m' : 'km'}`
+  return sport === 'swim' ? `${formatPace(100 / speedMps)} /100 m` : `${formatPace(1000 / speedMps)} /km`
 }
 
 export interface MatchOption {

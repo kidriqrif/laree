@@ -16,6 +16,7 @@ import type {
   Sport,
   Threshold,
 } from './types.ts';
+import { formatPace } from './steps.ts';
 import { weekOfDay, weekRange } from './time.ts';
 import {
   REST_DAY_KEPT_MAX_LOAD,
@@ -494,12 +495,8 @@ function displayedThreshold(kind: ThresholdBadgeKind, value: number): number {
   return Math.round((kind === 'thresholdPace' ? 1000 : 100) / value);
 }
 
-function mmss(s: number): string {
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
 function showThreshold(kind: ThresholdBadgeKind, v: number): string {
-  return kind === 'ftp' ? `${v} W` : mmss(v);
+  return kind === 'ftp' ? `${v} W` : formatPace(v);
 }
 
 const THRESHOLD_TITLES: Record<ThresholdBadgeKind, string> = {
