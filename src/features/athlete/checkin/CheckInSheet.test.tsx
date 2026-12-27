@@ -54,6 +54,32 @@ describe('check-in sheet and strip', () => {
     expect(within(dialog).getByRole('button', { name: 'Submit' })).toBeTruthy()
   })
 
+  it('marks a sick day, asks again the next morning, and switching it off clears it', () => {
+    const today = () => useLaree.getState().data.checkIns.find((c) => c.athleteId === ME && c.day === currentDay())
+    setNow(Date.UTC(2026, 10, 11, 2))
+    useLaree.getState().reset()
+    useViewer.setState({ role: 'athlete', athleteId: ME })
+    dropToday()
+    mount('/athlete/today?sheet=check-in')
+    fireEvent.click(screen.getByRole('switch', { name: 'Ill or injured' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Injured' }))
+    fireEvent.change(screen.getByRole('textbox', { name: /going on/ }), { target: { value: 'Left calf' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
+    expect(today()?.unwell).toEqual({ kind: 'injured', note: 'Left calf' })
+    expect(screen.getByText(/^Rest up/)).toBeTruthy()
+    cleanup()
+
+    setNow(Date.UTC(2026, 10, 12, 2))
+    dropToday()
+    mount('/athlete/today?sheet=check-in')
+    const still = screen.getByRole('switch', { name: 'Still injured?' })
+    expect((screen.getByRole('textbox', { name: /going on/ }) as HTMLInputElement).value).toBe('')
+    fireEvent.click(still)
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
+    expect(today()).toBeDefined()
+    expect(today()?.unwell).toBeUndefined()
+  })
+
   it('submits, saves, closes and the strip reads the summary', () => {
     mount('/athlete/today?sheet=check-in')
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))

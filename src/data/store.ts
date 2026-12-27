@@ -47,7 +47,6 @@ import {
   STORE_KEY,
 } from './persist.ts'
 import { freshData } from './freshData.ts'
-import type { SeedCheckIn } from './seed/index.ts'
 import { earnedAwards, selectFitnessSeries } from './selectors.ts'
 import { settingsOf } from '../domain/settings.ts'
 import { newId } from './ids.ts'
@@ -62,7 +61,7 @@ export interface LareeData {
   templates: WorkoutTemplate[]
   planned: PlannedWorkout[]
   activities: Activity[]
-  checkIns: SeedCheckIn[]
+  checkIns: CheckIn[]
   /** Flag lifecycle records per athlete: severity, status, notes, quiet rules. */
   flagsState: Record<AthleteId, FlagsState>
   kudos: Kudos[]

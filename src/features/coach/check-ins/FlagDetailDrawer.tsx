@@ -11,7 +11,7 @@ import type { AthleteId, DayOffset } from '../../../domain/types.ts'
 import { Button, buttonClass } from '../../../ui/core/index.ts'
 import { TextField } from '../../../ui/form/index.ts'
 import { Drawer, showUndoToast } from '../../../ui/overlay/index.ts'
-import { flagActionUndo, RULE_SERIES, STATUS_TEXT } from './model.ts'
+import { flagActionUndo, RULE_SERIES, STATUS_TEXT, unwellText } from './model.ts'
 import styles from './CheckIns.module.css'
 
 export interface FlagDetailDrawerProps {
@@ -170,7 +170,7 @@ export default function FlagDetailDrawer({ athleteId, flagId, onClose, onOpenChe
           )}
           {unwell ? (
             <p>
-              {name} marked themselves {unwell.kind === 'ill' ? 'ill' : 'injured'}: {unwell.note}
+              {name} marked themselves {unwellText(unwell)}
             </p>
           ) : null}
           {others.length > 0 ? (

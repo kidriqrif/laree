@@ -5,7 +5,7 @@ import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { ATHLETES } from '../../../app/people.ts'
 import { Button } from '../../../ui/core/index.ts'
-import { NumberField, Rating, TextField } from '../../../ui/form/index.ts'
+import { NumberField, Rating, SegmentedControl, Switch, TextField } from '../../../ui/form/index.ts'
 import { Sheet, showToast, useSheetParam } from '../../../ui/overlay/index.ts'
 import type { CheckIn, DayOffset } from '../../../domain/types.ts'
 import { baselineNote, MOOD_NAMES, SORENESS_NAMES } from './checkinText.ts'
@@ -29,12 +29,16 @@ function CheckInSheetInner() {
   return <OpenSheet onClose={sheet.close} onOpenChange={sheet.onOpenChange} />
 }
 
+type Kind = NonNullable<CheckIn['unwell']>['kind']
+
 interface Fields {
   sleep: number
   soreness: number
   mood: number
   hr: number
   hrv: number
+  unwell: Kind | null
+  unwellNote: string
   note: string
 }
 
@@ -67,11 +71,14 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
     // The demo fills these from a simulated watch. The live app has no watch link: they start empty.
     hr: existing?.restingHr ?? (isLive ? Number.NaN : simulatedWatch(stored.restingHr, day, 1, 1)),
     hrv: existing?.hrvMs ?? (isLive ? Number.NaN : simulatedWatch(stored.hrvMs, day, 2, 2)),
+    // The state carries over from yesterday, so it is asked again each morning. The note never does.
+    unwell: (existing ?? yesterday)?.unwell?.kind ?? null,
+    unwellNote: existing?.unwell?.note ?? '',
     note: existing?.note ?? '',
   }
   // Only the fields the person changed. A field they emptied is in here too, so the clear is kept.
   const [changed, setChanged] = useState<Partial<Fields>>({})
-  const { sleep, soreness, mood, hr, hrv, note } = { ...start, ...changed }
+  const { sleep, soreness, mood, hr, hrv, unwell, unwellNote, note } = { ...start, ...changed }
   const change = <K extends keyof Fields>(field: K) => (value: Fields[K]) => setChanged((c) => ({ ...c, [field]: value }))
   const edited = 'hr' in changed || 'hrv' in changed
   const [closed, setClosed] = useState(false)
@@ -98,9 +105,8 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
     if (Number.isFinite(hrv)) next.hrvMs = Math.round(hrv)
     const trimmed = note.trim()
     if (trimmed) next.note = trimmed
-    // Keep an ill-or-injured state already recorded for the day.
-    const unwell = (existing as { unwell?: unknown } | undefined)?.unwell
-    saveCheckIn(unwell ? ({ ...next, unwell } as CheckIn) : next)
+    if (unwell) next.unwell = { kind: unwell, note: unwellNote.trim() }
+    saveCheckIn(next)
     showToast('Shared with Coach')
     onClose()
   }
@@ -172,6 +178,25 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
             {hrNote ? <p className={styles.usual}>{hrNote}</p> : null}
             {hrvNote ? <p className={styles.usual}>{hrvNote}</p> : null}
           </div>
+          <Switch
+            label={existing || !unwell || 'unwell' in changed ? 'Ill or injured' : unwell === 'ill' ? 'Still ill?' : 'Still injured?'}
+            isSelected={unwell !== null}
+            onChange={(on) => change('unwell')(on ? 'ill' : null)}
+          />
+          {unwell ? (
+            <>
+              <SegmentedControl
+                ariaLabel="Ill or injured"
+                options={[
+                  { id: 'ill', label: 'Ill' },
+                  { id: 'injured', label: 'Injured' },
+                ]}
+                value={unwell}
+                onChange={(kind) => change('unwell')(kind as Kind)}
+              />
+              <TextField label="What’s going on? (optional)" value={unwellNote} onChange={change('unwellNote')} maxLength={200} />
+            </>
+          ) : null}
           <TextField label="Note (optional)" value={note} onChange={change('note')} maxLength={200} />
         </div>
       )}

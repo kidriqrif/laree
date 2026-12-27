@@ -16,7 +16,7 @@ import type { BaselineMetric } from '../domain/baselines.ts'
 import { flagValuesLine, RULES, SEVERITY_RANK } from '../domain/flags.ts'
 import type { FlagRecord } from '../domain/flags.ts'
 import { WEEKDAYS, weekOfDay, weekRange, weekdayIndex } from '../domain/time.ts'
-import type { AthleteId, DayOffset, PhaseKind, Sport } from '../domain/types.ts'
+import type { AthleteId, CheckIn, DayOffset, PhaseKind, Sport } from '../domain/types.ts'
 
 export interface FactsSession {
   id: string
@@ -81,7 +81,10 @@ export interface TemplateFact {
 
 export interface SuggestFacts {
   athleteId: AthleteId
+  /** Days since the first training. */
   historyDays: number
+  /** What the latest check-in of the last 7 days says. */
+  unwell: 'ill' | 'injured' | null
   firstDay: DayOffset
   nextWeek: FactsSession[]
   form: number
@@ -205,7 +208,11 @@ export function buildCheckInFacts(data: LareeData, athleteId: AthleteId, today: 
 export function buildSuggestFacts(data: LareeData, athleteId: AthleteId, today: DayOffset): SuggestFacts {
   const nextWeekNo = weekOfDay(today) + 1
   const { firstDay, lastDay } = weekRange(nextWeekNo)
-  const now = selectFitnessSeries(data, athleteId, today).find((p) => p.day === today)
+  const series = selectFitnessSeries(data, athleteId, today)
+  const now = series.find((p) => p.day === today)
+  const lastCheckIn = data.checkIns
+    .filter((c) => c.athleteId === athleteId && c.day <= today && c.day > today - 7)
+    .reduce<CheckIn | null>((m, c) => (m === null || c.day > m.day ? c : m), null)
   const w = selectWeek(data, athleteId, nextWeekNo, today)
   const sports = new Set<Sport>()
   for (const a of data.activities) {
@@ -218,7 +225,8 @@ export function buildSuggestFacts(data: LareeData, athleteId: AthleteId, today: 
     .map((t) => ({ id: t.id, title: t.name, sport: t.sport, durationS: t.estimatedDurationS, load: t.estimatedLoad }))
   return {
     athleteId,
-    historyDays: today,
+    historyDays: today - (series.find((p) => p.fitness > 0)?.day ?? today),
+    unwell: lastCheckIn?.unwell?.kind ?? null,
     firstDay,
     nextWeek: weekSessions(data, athleteId, nextWeekNo, today),
     form: now?.form ?? 0,

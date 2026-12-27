@@ -3,11 +3,6 @@ import type { AthleteId, CheckIn, DayOffset } from '../../domain/types.ts';
 import { ATHLETES, seedOf, weekFirstDay } from './people.ts';
 import { clamped, gauss, rngFor } from './rng.ts';
 
-/** A check-in as the seed stores it: the domain CheckIn plus the optional unwell marker. */
-export interface SeedCheckIn extends CheckIn {
-  unwell?: { kind: 'ill' | 'injured'; note: string };
-}
-
 const NOTES = [
   'Calves a bit tight.',
   'Slept badly, woke twice.',
@@ -63,12 +58,12 @@ const HISTORY_STORIES: Record<AthleteId, Record<number, Override>> = {
   },
 };
 
-export function buildCheckIns(athleteId: AthleteId, today: DayOffset): SeedCheckIn[] {
+export function buildCheckIns(athleteId: AthleteId, today: DayOffset): CheckIn[] {
   const athlete = ATHLETES.find((a) => a.id === athleteId);
   if (!athlete) return [];
   const rng = rngFor('checkin', athleteId);
   const rule = forced(athleteId);
-  const out: SeedCheckIn[] = [];
+  const out: CheckIn[] = [];
   const storyFrom = weekFirstDay(17) - 1;
   const danialSick = athleteId === 'danial';
 
@@ -97,7 +92,7 @@ export function buildCheckIns(athleteId: AthleteId, today: DayOffset): SeedCheck
     let restingHr = Math.round(athlete.baselines.restingHr + rhrNoise * 1.3);
     let hrvMs = Math.round(athlete.baselines.hrvMs * (1 + hrvNoise * 0.045));
     let note: string | undefined = noteRoll < 0.08 ? NOTES[Math.floor(noteIndex * NOTES.length)] : undefined;
-    let unwell: SeedCheckIn['unwell'];
+    let unwell: CheckIn['unwell'];
 
     if (danialSick && day >= 70 && day <= 84) {
       const add = DANIAL_RHR_ADD[day];
@@ -133,7 +128,7 @@ export function buildCheckIns(athleteId: AthleteId, today: DayOffset): SeedCheck
       if (athleteId === 'irfan' && day === storyFrom + 1) note = 'Legs tired. Climbing block is hard.';
     }
 
-    const c: SeedCheckIn = {
+    const c: CheckIn = {
       id: `${athleteId}-c-${day}`,
       athleteId,
       day,

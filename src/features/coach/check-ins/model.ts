@@ -2,7 +2,7 @@
 import { fmtDay } from '../../../charts/index.ts'
 import type { HeatCell, HeatLegendItem, HeatLevel } from '../../../charts/index.ts'
 import { ATHLETES } from '../../../app/people.ts'
-import type { SeedCheckIn } from '../../../data/seed/index.ts'
+import type { CheckIn } from '../../../domain/types.ts'
 import { useLaree } from '../../../data/store.ts'
 import { baselineOrStored } from '../../../domain/baselines.ts'
 import { SEVERITY_RANK, flagsOf, lifecycleOf, sameLifecycle } from '../../../domain/flags.ts'
@@ -20,7 +20,7 @@ export interface MetricInfo {
   legend: readonly [string, string, string, string, string]
   /** Which end is the worry. That end is drawn hottest, so those cells draw the eye. */
   concern: 'low' | 'high'
-  value: (c: SeedCheckIn) => number | undefined
+  value: (c: CheckIn) => number | undefined
   decimals: number
 }
 
@@ -72,6 +72,9 @@ export const METRICS: readonly MetricInfo[] = [
   },
 ]
 
+/** "ill: Fever.", or "ill." without a note. */
+export const unwellText = (u: NonNullable<CheckIn['unwell']>): string => `${u.kind}${u.note ? `: ${u.note}` : '.'}`
+
 export const METRIC_IDS: readonly string[] = METRICS.map((m) => m.id)
 
 export function isGridMetric(v: unknown): v is GridMetric {
@@ -96,8 +99,8 @@ export const legendFor = (info: MetricInfo): HeatLegendItem[] =>
 /** One heat cell for a check-in, or null when the athlete did not check in or left the value out. */
 export function cellFor(
   metric: GridMetric,
-  checkIn: SeedCheckIn | undefined,
-  history: readonly SeedCheckIn[],
+  checkIn: CheckIn | undefined,
+  history: readonly CheckIn[],
   athleteId: AthleteId,
 ): HeatCell | null {
   if (!checkIn) return null

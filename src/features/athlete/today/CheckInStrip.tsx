@@ -42,6 +42,7 @@ function Strip({ athleteId, day }: CheckInStripProps) {
       <section className={styles.strip} aria-label="Morning check-in" data-testid="check-in-strip">
         <div className={styles.text}>
           <p className={styles.main}>{summaryLine(existing)}</p>
+          {existing.unwell ? <p className={styles.extra}>Rest up. Coach knows you’re not well and will adjust your plan.</p> : null}
           {notes.length > 0 ? <p className={styles.extra}>{notes.join(' ')}</p> : null}
         </div>
         {editable ? <PlainButton onPress={sheet.open}>Edit</PlainButton> : null}

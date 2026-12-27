@@ -6,7 +6,7 @@ import { baselineOrStored, baselineShortfall, readingsOf, usualLabel } from '../
 import type { AthleteId, DayOffset } from '../../../domain/types.ts'
 import { Drawer } from '../../../ui/overlay/index.ts'
 import { CheckInSummaryPanel } from '../../shared/ai-panels/index.ts'
-import { METRICS } from './model.ts'
+import { METRICS, unwellText } from './model.ts'
 import styles from './CheckIns.module.css'
 
 export interface CheckInDetailDrawerProps {
@@ -59,9 +59,7 @@ export default function CheckInDetailDrawer({ athleteId, day, onClose }: CheckIn
             </dl>
             {checkIn.note ? <p>"{checkIn.note}"</p> : null}
             {checkIn.unwell ? (
-              <p>
-                Marked {checkIn.unwell.kind === 'ill' ? 'ill' : 'injured'}: {checkIn.unwell.note}
-              </p>
+              <p>Marked {unwellText(checkIn.unwell)}</p>
             ) : null}
           </section>
         ) : (

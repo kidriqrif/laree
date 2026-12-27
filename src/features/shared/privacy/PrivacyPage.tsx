@@ -27,7 +27,7 @@ export default function PrivacyPage() {
         <li>Your email address, the name you choose, your sports and your heart-rate baselines.</li>
         <li>
           Your training: planned sessions, logged activities and the files you import, check-ins (sleep, soreness,
-          mood, resting heart rate, HRV) and notes.
+          mood, resting heart rate, HRV, whether you are ill or injured) and notes.
         </li>
         <li>Your consents, with the date of each answer.</li>
         <li>A short record of who changed what and when, without the content, kept for one year.</li>
