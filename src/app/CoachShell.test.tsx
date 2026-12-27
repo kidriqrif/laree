@@ -6,6 +6,7 @@ import { currentDay } from '../data/selectors.ts'
 import { useLaree } from '../data/store.ts'
 import { routes } from './router.tsx'
 import { buildDestinations, filterDestinations } from './keyboard/index.ts'
+import { DEMO_ATHLETES, DEMO_COACH, setRoster } from './people.ts'
 import { useCoachReadOnly } from './useCoachReadOnly.ts'
 import { useViewer } from './viewer.ts'
 
@@ -27,6 +28,24 @@ async function renderRail() {
   render(<RouterProvider router={router} />)
   return within(await screen.findByRole('navigation', { name: 'Coach sections' }))
 }
+
+describe('a coach with no athletes', () => {
+  afterEach(() => setRoster(DEMO_COACH, DEMO_ATHLETES))
+
+  it('is asked to invite one instead of planning for nobody, until the first one joins', async () => {
+    setRoster(DEMO_COACH, [])
+    useViewer.setState({ coachAthleteId: 'nobody' })
+    const router = createMemoryRouter(routes, { initialEntries: ['/coach/season'] })
+    render(<RouterProvider router={router} />)
+    expect(await screen.findByText('No athletes yet')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Add race' })).toBeNull()
+    act(() => {
+      setRoster(DEMO_COACH, DEMO_ATHLETES)
+      useViewer.setState({ coachAthleteId: 'amir' })
+    })
+    expect(await screen.findByRole('button', { name: 'Add race' }, { timeout: 25000 })).toBeTruthy()
+  })
+})
 
 describe('coach rail', () => {
   it('shows a flag on an athlete with an open flag and a hollow dot with no check-in today', async () => {
