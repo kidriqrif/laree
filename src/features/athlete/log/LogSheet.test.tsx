@@ -11,7 +11,7 @@ import { dayToIso, setNow } from '../../../domain/time.ts'
 import { sessionName } from '../../shared/activity/format.ts'
 import { LOG_MATCH_DRAFT } from '../today/logMatch.ts'
 import { LogSheet } from './LogSheet.tsx'
-import { buildSyncedActivity, loadLine, matchOptions } from './logModel.ts'
+import { buildSyncedActivity, defaultMatch, loadLine, matchOptions, NOT_PLANNED } from './logModel.ts'
 
 const MONDAY_10AM_KL = Date.UTC(2026, 10, 9, 2)
 const DAY_MS = 86_400_000
@@ -243,6 +243,13 @@ describe('log sheet', () => {
     pick(new File([text], 'run.gpx'))
     await screen.findByText(/but this file is from/, undefined, { timeout: 5000 })
     expect(screen.queryByRole('button', { name: /^Move to/ }) === null).toBe(coached)
+  })
+
+  it('starts on a session with only a quick log, which the file then completes, but not on one with a file', () => {
+    const [option] = matchOptions(data(), ME, currentDay())
+    const today = { ...option!, workout: { ...option!.workout, day: currentDay() }, logged: true }
+    expect(defaultMatch([{ ...today, quick: true }], undefined, currentDay())).toBe(today.workout.id)
+    expect(defaultMatch([{ ...today, quick: false }], undefined, currentDay())).toBe(NOT_PLANNED)
   })
 
   it('formats the load line', () => {
