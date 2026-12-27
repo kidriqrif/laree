@@ -22,12 +22,15 @@ const sessionOf = (id: string, expiresAt = Date.now() / 1000 + 3600) => ({
 })
 
 /** The API as this app meets it: unreachable while offline, and 401 for anyone who is not signed in. */
-const api = { online: false, tables: new Map<string, Map<string, Record<string, unknown>>>() }
+const api = { online: false, clockAheadS: 0, renewals: 0, tables: new Map<string, Map<string, Record<string, unknown>>>() }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const answer = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   if (!api.online) throw new TypeError('Failed to fetch')
   const { pathname } = new URL(input instanceof Request ? input.url : input)
-  if (pathname === '/auth/v1/token') return json(sessionOf(ME))
+  if (pathname === '/auth/v1/token') {
+    api.renewals++
+    return json(sessionOf(ME, Date.now() / 1000 - api.clockAheadS + 3600))
+  }
   if (pathname === '/auth/v1/verify') return json(sessionOf(OTHER))
   const uid = new Headers(init?.headers).get('Authorization')?.replace('Bearer ', '') ?? ''
   if (uid !== ME && uid !== OTHER) return json({ code: '42501', message: 'permission denied for table activities' }, 401)
@@ -48,7 +51,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: T0 })
   vi.stubGlobal('fetch', answer)
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-  api.online = false
+  Object.assign(api, { online: false, clockAheadS: 0, renewals: 0 })
   api.tables.clear()
   // A device used before: signed in, its account cached, and the one-hour token long expired.
   const profile = profileOf(ME)
@@ -98,6 +101,17 @@ it('opens offline after the sign-in has expired, and sends what was logged once 
   expect(api.tables.get('activities')?.has('run-1')).toBe(true)
   expect(logged()).toEqual(['run-1'])
   expect(status()).toBe('ready')
+})
+
+it('does not start over at every renewal when the device clock is two hours fast', async () => {
+  // Every sign-in then looks expired as soon as it arrives, so each request renews it.
+  Object.assign(api, { online: true, clockAheadS: 7200 })
+  await openAndLog()
+  await vi.advanceTimersByTimeAsync(5_000)
+  const settled = api.renewals
+  await vi.advanceTimersByTimeAsync(5_000)
+  expect(api.renewals).toBe(settled)
+  expect(api.tables.get('activities')?.has('run-1')).toBe(true)
 })
 
 it('does not take another account signing in for the deletion of everything', async () => {
