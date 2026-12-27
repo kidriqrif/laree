@@ -380,6 +380,14 @@ describe('currentLoad', () => {
     expect(currentLoad(log, { thresholdPaceSPerKm: 300 })).toMatchObject({ method: 'pace', intensity: 1 });
   });
 
+  it('does not take the rounding of a short swim for a new threshold', () => {
+    const css = { cssSPer100m: 108 };
+    const load = sessionLoad({ sport: 'swim', timerS: 90.45, thresholds: css, summary: { distanceM: 100 } });
+    const swim = activity({ sport: 'swim', summary: { durationS: 90, movingTimeS: 90, distanceM: 100 }, load });
+    expect(currentLoad(swim, css)).toBe(load);
+    expect(currentLoad(swim, { cssSPer100m: 106 }).load).toBeLessThan(load.load);
+  });
+
   it('leaves a recorded heart-rate load alone', () => {
     const hr = activity({ load: { load: 50, method: 'heartRate', confidence: 'medium', intensity: null } });
     expect(currentLoad(hr, { ...AMIR, lthr: 150 })).toBe(hr.load);

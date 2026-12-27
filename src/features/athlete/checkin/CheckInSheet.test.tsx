@@ -75,6 +75,10 @@ describe('check-in sheet and strip', () => {
     const still = screen.getByRole('switch', { name: 'Still injured?' })
     expect((screen.getByRole('textbox', { name: /going on/ }) as HTMLInputElement).value).toBe('')
     fireEvent.click(still)
+    // On again by mistake: still an injury, not an illness.
+    fireEvent.click(screen.getByRole('switch', { name: 'Ill or injured' }))
+    expect((screen.getByRole('radio', { name: 'Injured' }) as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(screen.getByRole('switch', { name: 'Ill or injured' }))
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
     expect(today()).toBeDefined()
     expect(today()?.unwell).toBeUndefined()

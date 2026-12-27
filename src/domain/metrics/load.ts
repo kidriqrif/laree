@@ -326,8 +326,8 @@ export function currentLoad(a: Activity, thresholds: LoadThresholds): LoadResult
   if (load.method === 'pace' && load.gradedSpeedMps && pace) now = (load.gradedSpeedMps * pace) / 1000;
   if (load.method === 'swim' && s.distanceM && css) now = ((s.distanceM / s.durationS) * css) / 100;
   if (!now || (load.method !== 'power' && now > MAX_PLAUSIBLE_INTENSITY)) return load;
-  // A swim's speed comes from rounded values.
-  if (near(now, was, load.method === 'swim' ? 0.004 : 1e-6)) return load;
+  // A swim's speed comes from a timer saved in whole seconds: half a second either way is not a change.
+  if (near(now, was, load.method === 'swim' ? 0.5 / s.durationS + 0.001 : 1e-6)) return load;
   return { ...load, intensity: now, load: load.load * (now / was) ** (load.method === 'swim' ? 3 : 2) };
 }
 
