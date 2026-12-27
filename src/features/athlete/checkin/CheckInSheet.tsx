@@ -181,7 +181,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
           <Switch
             label={existing || !unwell || 'unwell' in changed ? 'Ill or injured' : unwell === 'ill' ? 'Still ill?' : 'Still injured?'}
             isSelected={unwell !== null}
-            onChange={(on) => change('unwell')(on ? 'ill' : null)}
+            onChange={(on) => change('unwell')(on ? (start.unwell ?? 'ill') : null)}
           />
           {unwell ? (
             <>
