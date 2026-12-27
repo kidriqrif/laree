@@ -121,6 +121,9 @@ export const isSelfCoached = (a: Account): boolean => a.profile.role === 'athlet
 /** How many athletes a coach on the free plan may have at once (the database says the same). */
 export const FREE_COACH_ATHLETES = 3
 
+/** Something that looks like an email address. Whether it exists, only the sent email can tell. */
+export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
 export interface CoachRoom {
   premium: boolean
   used: number

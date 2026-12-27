@@ -9,7 +9,15 @@ import { useLaree } from '../../../data/store.ts'
 import { lap } from '../../../domain/gamification.ts'
 import type { GamificationInput } from '../../../domain/gamification.ts'
 import { BAND_LABELS, band as bandOf, displayPct, roundHalfAway } from '../../../domain/metrics/compliance.ts'
-import { currentWeek, relativeWeekLabel, weekRange, weekdayIndex } from '../../../domain/time.ts'
+import {
+  PLAN_WEEKS_AHEAD,
+  clampWeekOffset,
+  currentWeek,
+  parseWeekOffset,
+  relativeWeekLabel,
+  weekRange,
+  weekdayIndex,
+} from '../../../domain/time.ts'
 import type { Activity, ComplianceBand, Sport } from '../../../domain/types.ts'
 import { Button, Chip, EmptyState, IconButton, SportChip, StatusChip } from '../../../ui/core/index.ts'
 import type { SportKey, StatusKey } from '../../../ui/core/index.ts'
@@ -18,7 +26,6 @@ import { sessionName } from '../../shared/activity/format.ts'
 import { WeeklyRecapPanel } from '../../shared/ai-panels/index.ts'
 import styles from './WeekPage.module.css'
 
-const MAX_AHEAD = 12
 const SWIPE_PX = 60
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -30,16 +37,6 @@ const BAND_STATUS: Record<ComplianceBand, StatusKey> = {
   wellOver: 'over',
   missed: 'missed',
   unplanned: 'unplanned',
-}
-
-/** A whole-number `?w=` value, or null for anything else. */
-function parseOffset(raw: string | null): number | null {
-  if (raw === null || !/^-?\d+$/.test(raw)) return null
-  return Math.trunc(Number(raw))
-}
-
-function clampOffset(offset: number): number {
-  return Math.max(1 - currentWeek(), Math.min(MAX_AHEAD, offset))
 }
 
 function SportTag({ sport }: { sport: Sport }) {
@@ -129,7 +126,7 @@ export default function WeekPage() {
   const today = currentDay()
   const nowWeek = currentWeek()
 
-  const offset = clampOffset(parseOffset(params.get('w')) ?? 0)
+  const offset = clampWeekOffset(parseWeekOffset(params.get('w')) ?? 0, PLAN_WEEKS_AHEAD)
   const week = nowWeek + offset
   const { firstDay, lastDay } = weekRange(week)
 
@@ -166,7 +163,7 @@ export default function WeekPage() {
 
   const go = (to: number) => {
     const next = new URLSearchParams(params)
-    const o = clampOffset(to)
+    const o = clampWeekOffset(to, PLAN_WEEKS_AHEAD)
     if (o === 0) next.delete('w')
     else next.set('w', String(o))
     setParams(next, { replace: true })
@@ -232,7 +229,7 @@ export default function WeekPage() {
           </h1>
           {phaseName ? <span className={styles.phase}>{phaseName}</span> : null}
         </div>
-        <IconButton aria-label="Next week" onPress={() => go(offset + 1)} isDisabled={offset >= MAX_AHEAD}>
+        <IconButton aria-label="Next week" onPress={() => go(offset + 1)} isDisabled={offset >= PLAN_WEEKS_AHEAD}>
           <IconChevronRight />
         </IconButton>
       </header>

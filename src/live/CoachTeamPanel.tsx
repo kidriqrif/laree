@@ -2,12 +2,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useLaree } from '../data/store.ts'
-import { coachRoom, useAccount } from './account.ts'
+import { EMAIL, coachRoom, useAccount } from './account.ts'
 import { pendingWrites, refreshAccount, supabase, syncNow } from './session.ts'
 import { useSyncStatus } from './sync/syncStatus.ts'
 import styles from './live.module.css'
-
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 interface Sent {
   id: string

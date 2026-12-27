@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
-import { CONSENT_VERSION, FREE_COACH_ATHLETES } from './account.ts'
+import { CONSENT_VERSION, EMAIL, FREE_COACH_ATHLETES } from './account.ts'
 import type { Account, Invitation } from './account.ts'
 import { deviceLocale, deviceTimeZone, inMalaysia } from './region.ts'
 import { refreshAccount, supabase } from './session.ts'
@@ -34,8 +34,6 @@ const SPORTS = [
   { id: 'strength', label: 'Strength' },
   { id: 'other', label: 'Other' },
 ] as const
-
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 /** An invitation already says which side the person is on: start them there. */
 function suggestedRole(invitations: Invitation[]): Role | null {

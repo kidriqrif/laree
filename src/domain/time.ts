@@ -187,6 +187,16 @@ export function relativeWeek(week: number): number {
   return week - currentWeek();
 }
 
+/** A `?w=` value as weeks from the current week, or null when it is not a whole number. */
+export function parseWeekOffset(raw: string | null): number | null {
+  return raw !== null && /^-?\d+$/.test(raw) ? Number(raw) : null;
+}
+
+/** A week offset held between plan week 1 and `maxAhead` weeks from now. */
+export function clampWeekOffset(offset: number, maxAhead: number): number {
+  return Math.max(1 - currentWeek(), Math.min(maxAhead, offset));
+}
+
 export function relativeWeekLabel(offset: number): string {
   if (offset === 0) return 'This week';
   if (offset === -1) return 'Last week';

@@ -10,7 +10,7 @@ import { currentDay, selectRaces, selectWeek } from '../../../data/selectors.ts'
 import type { AthleteDay, PlannedItem } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { displayPct } from '../../../domain/metrics/compliance.ts'
-import { currentWeek, weekOfDay, weekRange } from '../../../domain/time.ts'
+import { clampWeekOffset, currentWeek, parseWeekOffset, weekOfDay, weekRange } from '../../../domain/time.ts'
 import type { AthleteId, ComplianceBand, DayOffset } from '../../../domain/types.ts'
 import { Button, EmptyState, IconButton, SportGlyph, StatusGlyph } from '../../../ui/core/index.ts'
 import type { SportKey, StatusKey } from '../../../ui/core/index.ts'
@@ -40,13 +40,6 @@ const BAND_STATUS: Record<ComplianceBand, StatusKey> = {
 }
 
 const PAST_MESSAGE = "Past days can't take new sessions."
-
-function parseOffset(raw: string | null): number | null {
-  if (raw === null || !/^-?\d+$/.test(raw)) return null
-  return Math.trunc(Number(raw))
-}
-
-const clampOffset = (offset: number): number => Math.max(1 - currentWeek(), Math.min(MAX_AHEAD, offset))
 
 const dayLabel = (day: DayOffset): string => `${WEEKDAYS[((day % 7) + 7) % 7]} ${fmtDay(day)}`
 
@@ -127,8 +120,8 @@ export default function CalendarPage() {
   const [focusDay, setFocusDay] = useState<DayOffset | null>(null)
 
   const athleteId: AthleteId = isAthleteId(params['athleteId']) ? params['athleteId'] : lastAthlete
-  const rawOffset = parseOffset(search.get('w'))
-  const offset = clampOffset(rawOffset ?? 0)
+  const rawOffset = parseWeekOffset(search.get('w'))
+  const offset = clampWeekOffset(rawOffset ?? 0, MAX_AHEAD)
   const week = currentWeek() + offset
   const today = currentDay()
   const { firstDay, lastDay } = weekRange(week)
@@ -163,7 +156,7 @@ export default function CalendarPage() {
     setSearch(
       (prev) => {
         const p = new URLSearchParams(prev)
-        const clamped = clampOffset(next)
+        const clamped = clampWeekOffset(next, MAX_AHEAD)
         if (clamped === 0) p.delete('w')
         else p.set('w', String(clamped))
         return p
