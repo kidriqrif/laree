@@ -7,6 +7,7 @@ import { emptyLiveData, useLaree } from '../data/store.ts'
 import type { Settings } from '../domain/types.ts'
 import { aiConsentRecorded, followAiConsent } from './aiConsent.ts'
 import type { ConsentServer } from './aiConsent.ts'
+import { useSyncStatus } from './sync/syncStatus.ts'
 
 const UID = '00000000-0000-4000-a000-0000000000a1'
 
@@ -58,6 +59,7 @@ const follow = (server: ConsentServer) => {
 
 beforeEach(() => {
   useLaree.setState({ data: emptyLiveData(), undoStack: [] })
+  useSyncStatus.setState({ lastSyncedAt: 1 })
 })
 
 afterEach(() => {
@@ -79,6 +81,32 @@ describe('the AI consent record', () => {
     setSwitch(false)
     await settle()
     expect(c.rows).toEqual([true, false])
+  })
+
+  it("does not record an old copy's grant over a withdrawal from another device", async () => {
+    const c = fakeConsents()
+    c.rows.push(true, false)
+    useSyncStatus.setState({ lastSyncedAt: null })
+    setSwitch(true)
+    follow(c.server)
+    await settle()
+    // The first sync brings the newer answer, then counts as done.
+    setSwitch(false)
+    useSyncStatus.setState({ lastSyncedAt: 2 })
+    await settle()
+    expect(c.rows).toEqual([true, false])
+  })
+
+  it('records a grant made before the first sync once that is done', async () => {
+    const c = fakeConsents()
+    useSyncStatus.setState({ lastSyncedAt: null })
+    follow(c.server)
+    setSwitch(true)
+    await settle()
+    expect(c.rows).toEqual([])
+    useSyncStatus.setState({ lastSyncedAt: 2 })
+    await settle()
+    expect(c.rows).toEqual([true])
   })
 
   it('records a withdrawal made before the grant was written', async () => {
