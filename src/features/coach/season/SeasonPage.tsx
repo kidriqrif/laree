@@ -171,10 +171,6 @@ function SeasonBody() {
     const change = changeMadeBy(action)
     if (change) seasonUndo.current = [...seasonUndo.current, change].slice(-30)
   }
-  const undoSeason = (): boolean => {
-    for (let change = seasonUndo.current.pop(); change; change = seasonUndo.current.pop()) if (putBack(change)) return true
-    return false
-  }
 
   const step = (dir: 1 | -1) => {
     const i = ATHLETES.findIndex((a) => a.id === athleteId)
@@ -193,8 +189,12 @@ function SeasonBody() {
         description: 'Undo the last change',
         handler: () => {
           // A Season edit (phases or races) first; otherwise a plan change made for this athlete.
-          if (undoSeason()) {
-            setNotice({ kind: 'text', text: `Undone. ${name}'s season is back as it was.` })
+          const change = seasonUndo.current.pop()
+          if (change) {
+            const text = putBack(change)
+              ? `Undone. ${name}'s season is back as it was.`
+              : 'Your last change here was changed again on another device, so it was left alone.'
+            setNotice({ kind: 'text', text })
             return
           }
           const top = useLaree.getState().undoStack.at(-1)

@@ -9,6 +9,7 @@ import { useLaree } from '../../../data/store.ts'
 import { currentWeek, dayToIso } from '../../../domain/time.ts'
 import { toChanges } from './fill.ts'
 import { EMPTY_SEASON } from './SeasonPage.tsx'
+import { changeMadeBy, putBack } from './seasonUndo.ts'
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
@@ -57,6 +58,30 @@ describe('fill from library', () => {
     expect(toChanges('amir', [week], templates, others)).toMatchObject([
       { kind: 'add', workout: { day, order: 3, keySession: true, title: templates[0]!.name, sourceTemplateId: templates[0]!.id } },
     ])
+  })
+})
+
+describe('undoing a change to the season', () => {
+  const race = (id: string) => useLaree.getState().data.races.find((r) => r.id === id)
+  const remote = (id: string, change: object) =>
+    useLaree.setState((s) => ({ data: { ...s.data, races: s.data.races.map((r) => (r.id === id ? { ...r, ...change } : r)) } }))
+
+  it('puts a race back, also after a sync handed it back with its keys in another order', () => {
+    const { id, name } = useLaree.getState().data.races[0]!
+    const change = changeMadeBy(() => useLaree.getState().updateRace(id, { name: 'Renamed' }))!
+    useLaree.setState((s) => ({
+      data: { ...s.data, races: s.data.races.map((r) => Object.fromEntries(Object.entries(r).toReversed()) as unknown as typeof r) },
+    }))
+    expect(putBack(change)).toBe(true)
+    expect(race(id)?.name).toBe(name)
+  })
+
+  it('leaves a race alone that another device changed since', () => {
+    const { id } = useLaree.getState().data.races[0]!
+    const change = changeMadeBy(() => useLaree.getState().updateRace(id, { name: 'Renamed' }))!
+    remote(id, { goalTimeS: 12_345 })
+    expect(putBack(change)).toBe(false)
+    expect(race(id)).toMatchObject({ name: 'Renamed', goalTimeS: 12_345 })
   })
 })
 
