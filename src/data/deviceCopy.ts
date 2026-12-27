@@ -9,8 +9,10 @@ import { setFailed } from './persist.ts'
 let db: ReturnType<typeof createStore> | undefined
 const copies = () => (db ??= createStore('laree-live', 'copy'))
 
-/** Nothing is written before the saved copy was read: an empty start must not replace it. */
+/** Nothing is written until the saved copy was read, or found missing: an empty start must not replace it. */
 let read = false
+/** A read that never answers must not keep the app closed. */
+const READ_LIMIT_MS = 5000
 /** The newest state not written yet. A state that a newer one replaced is never written. */
 let due: { name: string; value: unknown } | null = null
 let writing: Promise<void> | null = null
@@ -52,7 +54,6 @@ export const deviceCopySaved = (): Promise<void> => writing ?? Promise.resolve()
 
 /** Remove the copy (on sign-out). Rejects when it could not be removed. */
 export async function clearDeviceCopy(name: string): Promise<void> {
-  due = null
   await writing
   dropOldCopy(name)
   await del(name, copies())
@@ -61,15 +62,23 @@ export async function clearDeviceCopy(name: string): Promise<void> {
 export function createDeviceStorage<S>(): PersistStorage<S> {
   return {
     getItem: async (name) => {
+      let text: string | null | undefined
       try {
-        const text = (await get<string>(name, copies())) ?? oldCopy(name)
+        text = await new Promise<string | undefined>((resolve, reject) => {
+          setTimeout(() => reject(new Error('no answer')), READ_LIMIT_MS)
+          get<string>(name, copies()).then(resolve, reject)
+        })
+        read = true
+      } catch {
+        // It may still be there: keep it, and save nothing in this visit.
+        setFailed(true)
+      }
+      text ??= oldCopy(name)
+      try {
         return text ? (JSON.parse(text) as StorageValue<S>) : null
       } catch {
-        // Unreadable: the next sync brings everything again.
-        setFailed(true)
+        // Damaged: the next sync brings everything again and replaces it.
         return null
-      } finally {
-        read = true
       }
     },
     setItem: (name, value) => {

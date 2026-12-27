@@ -1,10 +1,14 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 
 // happy-dom has no IndexedDB: a map that answers when the test lets it.
-const idb = vi.hoisted(() => ({ rows: new Map<string, string>(), full: false, gate: Promise.resolve() }))
+const idb = vi.hoisted(() => ({ rows: new Map<string, string>(), full: false, broken: false, gate: Promise.resolve() }))
 vi.mock('idb-keyval', () => ({
   createStore: () => null,
-  get: async (key: string) => (await idb.gate, idb.rows.get(key)),
+  get: async (key: string) => {
+    await idb.gate
+    if (idb.broken) throw new DOMException('Connection lost', 'UnknownError')
+    return idb.rows.get(key)
+  },
   set: async (key: string, value: string) => {
     await idb.gate
     if (idb.full) throw new DOMException('full', 'QuotaExceededError')
@@ -20,7 +24,7 @@ beforeEach(() => {
   vi.resetModules()
   localStorage.clear()
   idb.rows.clear()
-  Object.assign(idb, { full: false, gate: Promise.resolve() })
+  Object.assign(idb, { full: false, broken: false, gate: Promise.resolve() })
 })
 
 it('moves the copy an earlier version kept in localStorage, and removes it once it is safe', async () => {
@@ -51,6 +55,27 @@ it('writes nothing before the copy was read, and always ends on the newest state
   storage.setItem(KEY, value(5))
   await deviceCopySaved()
   expect(await storage.getItem(KEY)).toEqual(value(5))
+})
+
+it('keeps a copy it could not read, and gives up on a read that never answers', async () => {
+  vi.useFakeTimers()
+  try {
+    for (const failure of [{ broken: true }, { gate: new Promise<void>(() => undefined) }]) {
+      vi.resetModules()
+      const { createDeviceStorage, deviceCopySaved } = await import('./deviceCopy.ts')
+      idb.rows.set(KEY, JSON.stringify(value(1)))
+      Object.assign(idb, { broken: false, gate: Promise.resolve() }, failure)
+      const storage = createDeviceStorage<{ n: number }>()
+      const got = storage.getItem(KEY)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await got).toBeNull()
+      storage.setItem(KEY, value(0))
+      await deviceCopySaved()
+      expect(idb.rows.get(KEY)).toBe(JSON.stringify(value(1)))
+    }
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it('leaves nothing behind after a sign-out, also when a write was on its way', async () => {

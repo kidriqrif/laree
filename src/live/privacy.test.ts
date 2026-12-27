@@ -9,6 +9,7 @@ const fake = vi.hoisted(() => ({
 // The export is tested up to its first network read: nothing here reaches a server.
 vi.mock('./session.ts', () => ({
   AI_LEFT: 'AI wording left',
+  COPY_LEFT: 'copy left',
   supabase: () => {
     if (!fake.client) throw new Error('the export read the server')
     return fake.client
@@ -57,6 +58,16 @@ describe('deleting the account', () => {
     deleted()
     expect(await deleteMyAccount()).toBeNull()
     expect(useAccount.getState().notice).toBe('Your account and your data are deleted.')
+  })
+
+  it('says so when the training data could not be removed from the device', async () => {
+    deleted()
+    fake.signOut = async () => {
+      useAccount.setState({ notice: 'copy left AI wording left' })
+      return null
+    }
+    expect(await deleteMyAccount()).toBeNull()
+    expect(useAccount.getState().notice).toContain('Some training data and AI summaries could not be removed')
   })
 
   it('keeps the warning when the AI wording could not be removed at sign-out', async () => {
