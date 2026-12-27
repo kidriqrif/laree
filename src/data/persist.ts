@@ -15,7 +15,7 @@ let failed = false
 let unreadable = false
 const listeners = new Set<Listener>()
 
-function setFailed(next: boolean): void {
+export function setFailed(next: boolean): void {
   if (failed === next) return
   failed = next
   for (const l of listeners) l(failed)

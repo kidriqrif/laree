@@ -34,6 +34,7 @@ import type {
   ThresholdSource,
   WorkoutTemplate,
 } from '../domain/types.ts'
+import { createDeviceStorage, deviceCopySaved } from './deviceCopy.ts'
 import { migrate, STORE_VERSION } from './migrations.ts'
 import {
   createLareeStorage,
@@ -503,16 +504,23 @@ export const useLaree = create<LareeState>()(
         setAiConsent: (owner, on) => {
           if (!(on ? canTurnOn : canTurnOff)(owner, useViewer.getState())) return false
           patch((d) => ({ settings: { ...d.settings, [owner]: { ...settingsOf(d.settings, owner), aiConsent: on } } }))
-          // The save above is synchronous, so its outcome is known here. A withdrawal that did not
-          // reach the main save is written as a small note of its own, which loading applies.
-          const missed = isStorageFailed() && !on
-          const note = noteAiWithdrawn(owner, missed)
-          const prev = get().aiUnsavedOwners
-          // A main save that worked holds every owner's current choice.
-          const owners = isStorageFailed() ? prev.filter((o) => o !== owner) : []
-          // A note kept only for this browser session still counts as unsaved: closing the browser drops it.
-          if (missed && note !== 'local') owners.push(owner)
-          if (owners.length !== prev.length || owners.some((o) => !prev.includes(o))) set({ aiUnsavedOwners: owners })
+          const saved = () => {
+            // A withdrawal that did not reach the main save is written as a small note of its own,
+            // which loading applies.
+            const missed = isStorageFailed() && !on
+            const note = noteAiWithdrawn(owner, missed)
+            const prev = get().aiUnsavedOwners
+            // A main save that worked holds every owner's current choice.
+            const owners = isStorageFailed() ? prev.filter((o) => o !== owner) : []
+            // A note kept only for this browser session still counts as unsaved: closing the browser drops it.
+            if (missed && note !== 'local') owners.push(owner)
+            if (owners.length !== prev.length || owners.some((o) => !prev.includes(o))) set({ aiUnsavedOwners: owners })
+          }
+          // The demo's save is done by now. The live one is on its way: the note stands until it lands.
+          if (__LIVE__) {
+            if (!on) noteAiWithdrawn(owner, true)
+            void deviceCopySaved().then(saved)
+          } else saved()
           return true
         },
         setSettings: (owner, change) =>
@@ -540,7 +548,7 @@ export const useLaree = create<LareeState>()(
     {
       name: isLive ? LIVE_STORE_KEY : STORE_KEY,
       version: STORE_VERSION,
-      storage: createLareeStorage<Persisted>(),
+      storage: __LIVE__ ? createDeviceStorage<Persisted>() : createLareeStorage<Persisted>(),
       partialize: (s) => ({ data: s.data, anchor: s.anchor }),
       migrate: (persisted, version): Persisted => {
         const m = migrate(persisted, version)

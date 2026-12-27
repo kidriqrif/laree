@@ -5,6 +5,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../app/mode.ts'
+import { clearDeviceCopy } from '../data/deviceCopy.ts'
 import { emptyLiveData, LIVE_STORE_KEY, useLaree } from '../data/store.ts'
 import { followAiConsent } from './aiConsent.ts'
 import { clearPolishedCache } from './aiText.ts'
@@ -238,8 +239,9 @@ export async function signOut(): Promise<string | null> {
   teardown()
   cacheAccount(null)
   const cleared = await clearPolishedCache()
+  // Kept when it cannot be removed: signing out emptied the store, and that is what is saved then.
+  await clearDeviceCopy(LIVE_STORE_KEY).catch(() => undefined)
   try {
-    localStorage.removeItem(LIVE_STORE_KEY)
     localStorage.removeItem(OWNER_KEY)
   } catch {
     // Nothing kept, nothing to clear.
