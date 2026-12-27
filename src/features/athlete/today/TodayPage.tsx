@@ -9,6 +9,7 @@ import { useLaree } from '../../../data/store.ts'
 import type { LapState } from '../../../domain/gamification.ts'
 import type { LoadThresholds } from '../../../domain/metrics/load.ts'
 import type { AthleteId } from '../../../domain/types.ts'
+import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { EmptyState, PlainButton } from '../../../ui/core/index.ts'
 import { IconChevronRight, IconPlus, IconRace } from '../../../ui/icons/icons-core.tsx'
 import { isSheetName, SHEET_PARAM } from '../../../ui/overlay/index.ts'
@@ -17,7 +18,6 @@ import { CheckInStrip } from './CheckInStrip.tsx'
 import { KudosSlot } from './KudosSlot.tsx'
 import { useOpenLog } from './logMatch.ts'
 import { MissedRow, RestBib, SessionBib, TomorrowRows, UnplannedResult } from './SessionBib.tsx'
-import { TileBoundary } from './TileBoundary.tsx'
 import { TodaySkeleton } from './TodaySkeleton.tsx'
 import { PHASE_LABEL, raceLine, todayModel } from './todayModel.ts'
 import type { TodayModel } from './todayModel.ts'
@@ -28,6 +28,9 @@ import styles from './TodayPage.module.css'
 const LogSheet = lazy(() => import('../log/LogSheet.tsx').then((m) => ({ default: m.LogSheet })))
 const CheckInSheet = lazy(() => import('../checkin/CheckInSheet.tsx').then((m) => ({ default: m.CheckInSheet })))
 const BadgeMoment = lazy(() => import('../badge-moment/BadgeMoment.tsx').then((m) => ({ default: m.BadgeMoment })))
+
+/** In place of a tile that failed: what could not be shown and where to find it instead. */
+const notShown = (message: string) => <output className={styles.tileError}>{message}</output>
 
 /** A1 Today: what do I do today, and am I on track this week? */
 export default function TodayPage() {
@@ -77,9 +80,9 @@ function TodayBody({ model, th, athleteId }: { model: TodayModel; th: LoadThresh
         )}
       </section>
 
-      <TileBoundary message="The morning check-in could not be shown here. Everything else on Today still works.">
+      <ErrorBoundary fallback={notShown('The morning check-in could not be shown here. Everything else on Today still works.')}>
         <CheckInStrip athleteId={athleteId} day={model.day} />
-      </TileBoundary>
+      </ErrorBoundary>
 
       {later.length > 0 || unplanned.length > 0 ? (
         <section aria-labelledby={alsoId} className={styles.hero}>
@@ -109,9 +112,9 @@ function TodayBody({ model, th, athleteId }: { model: TodayModel; th: LoadThresh
 
       {fresh ? null : <NextUp model={model} />}
 
-      <TileBoundary message="Kudos from Coach could not be shown here.">
+      <ErrorBoundary fallback={notShown('Kudos from Coach could not be shown here.')}>
         <KudosSlot key={athleteId} athleteId={athleteId} />
-      </TileBoundary>
+      </ErrorBoundary>
     </div>
   )
 }
@@ -125,11 +128,11 @@ function BadgeSlot({ athleteId }: { athleteId: AthleteId }) {
   return (
     <div aria-live="polite" className={styles.badgeSlot}>
       {unseen ? (
-        <TileBoundary message="Your new badge could not be shown here. It is on the Progress page.">
+        <ErrorBoundary fallback={notShown('Your new badge could not be shown here. It is on the Progress page.')}>
           <Suspense fallback={null}>
             <BadgeMoment />
           </Suspense>
-        </TileBoundary>
+        </ErrorBoundary>
       ) : null}
     </div>
   )
@@ -203,9 +206,9 @@ function LapSection({ lap }: { lap: LapState }) {
           <IconChevronRight size={20} />
         </Link>
       </h2>
-      <TileBoundary message="The lap could not be drawn. Week has the same numbers.">
+      <ErrorBoundary fallback={notShown('The lap could not be drawn. Week has the same numbers.')}>
         <TrackLap lap={lap} size="compact" className={styles.lap} />
-      </TileBoundary>
+      </ErrorBoundary>
     </section>
   )
 }

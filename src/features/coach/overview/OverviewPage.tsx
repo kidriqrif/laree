@@ -18,7 +18,7 @@
  * - Needs attention comes before the roster: it is the answer to the page's question, and with a
  *   long roster it would otherwise sit below the fold, out of sight on a phone.
  */
-import { Component, useMemo, useRef, useSyncExternalStore } from 'react'
+import { useMemo, useRef, useSyncExternalStore } from 'react'
 import type { FocusEvent, ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useHotkeys, useHotkeysContext } from '../../../app/keyboard/index.ts'
@@ -33,6 +33,7 @@ import { formBand } from '../../../domain/metrics/fitness.ts'
 import { weekdayIndex } from '../../../domain/time.ts'
 import type { ComplianceBand, Sport } from '../../../domain/types.ts'
 import { SportGlyph, StatusGlyph } from '../../../ui/core/index.ts'
+import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { SeverityGlyph } from '../../../ui/core/SeverityGlyph.tsx'
 import type { SportKey, StatusKey } from '../../../ui/core/index.ts'
 import { DataTable } from '../../../ui/data/index.ts'
@@ -105,25 +106,6 @@ function useWidth(): Width {
 }
 
 // ---------------------------------------------------------------- cells
-
-/** A sparkline that fails to draw leaves a dash in its cell; the row still renders. */
-class TrendBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false }
-
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true }
-  }
-
-  override render(): ReactNode {
-    if (!this.state.failed) return this.props.children
-    return (
-      <span className={styles.muted}>
-        {DASH}
-        <span className="sr-only"> Trend could not be drawn.</span>
-      </span>
-    )
-  }
-}
 
 const dash = (why: string) => (
   <span className={styles.muted}>
@@ -218,7 +200,7 @@ function FitnessCell({ e, trend }: { e: RosterEntry; trend: boolean }) {
   return (
     <span className={styles.fitness}>
       {trend && e.trend.length > 0 ? (
-        <TrendBoundary>
+        <ErrorBoundary fallback={dash('Trend could not be drawn.')}>
           <Sparkline
             values={e.trend}
             label={`${e.name}, Fitness, last ${TREND_WEEKS} weeks`}
@@ -227,7 +209,7 @@ function FitnessCell({ e, trend }: { e: RosterEntry; trend: boolean }) {
             color="var(--series-fitness)"
             className={styles.spark}
           />
-        </TrendBoundary>
+        </ErrorBoundary>
       ) : null}
       <span>{fmtNumber(e.fitness)}</span>
     </span>

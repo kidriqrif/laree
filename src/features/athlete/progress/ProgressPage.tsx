@@ -9,7 +9,7 @@ import { weekOfDay } from '../../../domain/time.ts'
 import { Bars, Sparkline, fmtDay, fmtNumber } from '../../../charts/index.ts'
 import type { BarDatum } from '../../../charts/index.ts'
 import { BibCard, Card, Chip, EmptyState } from '../../../ui/core/index.ts'
-import { ChartBoundary } from './ChartBoundary.tsx'
+import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import {
   BADGES,
   FITNESS_EXPLAINER,
@@ -28,6 +28,11 @@ import {
 import styles from './ProgressPage.module.css'
 
 const WINDOW_WEEKS = 16
+const notDrawn = (name: string) => (
+  <p className={styles.errorTile} role="alert">
+    The {name} chart could not be drawn. The rest of this page is fine.
+  </p>
+)
 const hoursText = (n: number) => `${fmtNumber(n, 1)} h`
 
 const STATUS_TEXT = {
@@ -120,7 +125,7 @@ export default function ProgressPage() {
             <>
               <p className={styles.sentence} data-testid="trend">{trendSentence(last.fitness, first.fitness, weeksSpan)}</p>
               <p className={styles.muted}>{FITNESS_EXPLAINER}</p>
-              <ChartBoundary name="Fitness">
+              <ErrorBoundary fallback={notDrawn('Fitness')}>
                 <div className={styles.spark}>
                   <Sparkline
                     values={past.map((p) => p.fitness)}
@@ -129,7 +134,7 @@ export default function ProgressPage() {
                     color="var(--series-fitness)"
                   />
                 </div>
-              </ChartBoundary>
+              </ErrorBoundary>
               {today < 42 ? <p className={styles.muted}>Fitness takes about six weeks to settle, so read this loosely for now.</p> : null}
               {hero && raceDayPoint ? (
                 <p className={styles.muted}>{raceDayFitness(raceDayPoint.fitness, last.fitness)}</p>
@@ -150,9 +155,9 @@ export default function ProgressPage() {
               <p className={styles.sentence}>
                 Last {recent.length} finished weeks: {hoursText(recentDone)} done, {hoursText(recentTarget)} planned.
               </p>
-              <ChartBoundary name="volume">
+              <ErrorBoundary fallback={notDrawn('volume')}>
                 <Bars data={volume} title="Weekly hours against target" measure="Hours" valueHeading="Hours" formatValue={hoursText} height={180} />
-              </ChartBoundary>
+              </ErrorBoundary>
               <Link className={styles.link} to="/athlete/week">Open this week</Link>
             </>
           ) : (

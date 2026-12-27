@@ -21,11 +21,11 @@ import type { FlagRecord } from '../../../domain/flags.ts'
 import { weekdayIndex, weekOfDay, weekRange } from '../../../domain/time.ts'
 import type { Activity, AthleteId } from '../../../domain/types.ts'
 import { buttonClass, Card, EmptyState, SPORT_LABEL } from '../../../ui/core/index.ts'
+import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { SeverityGlyph } from '../../../ui/core/SeverityGlyph.tsx'
 import { DataTable } from '../../../ui/data/index.ts'
 import { AthleteSwitcher } from '../AthleteSwitcher.tsx'
 import { FlagDrawerSlot } from './FlagDrawerSlot.tsx'
-import { TileBoundary } from './TileBoundary.tsx'
 import { formatThreshold, KIND_LABEL, EDITABLE_KINDS, SOURCE_LABEL, thresholdHistory, thresholdsLine } from './thresholds.ts'
 import styles from './AthletePage.module.css'
 
@@ -43,6 +43,11 @@ const PHASE_LABEL = {
 } as const
 const FLAG_PARAM = 'flag'
 const HISTORY_DAYS = 112
+const notDrawn = (name: string) => (
+  <p className={styles.errorTile} role="alert">
+    {name} could not be drawn. Reload the page to try again.
+  </p>
+)
 
 export default function AthletePage() {
   const { athleteId } = useParams()
@@ -260,7 +265,7 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
                 Ramp {fmtSigned(now.ramp, 1)}
               </p>
             ) : null}
-            <TileBoundary label="The fitness chart">
+            <ErrorBoundary fallback={notDrawn('The fitness chart')}>
               <PMC
                 points={points}
                 today={today}
@@ -268,13 +273,13 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
                 title={`${person?.name}'s Fitness, Fatigue and Form`}
                 height={260}
               />
-            </TileBoundary>
+            </ErrorBoundary>
             {aRace ? null : <p className={styles.empty}>No projection without an A race.</p>}
           </section>
 
           <section aria-labelledby="vol-h">
             <h2 id="vol-h">Volume against target</h2>
-            <TileBoundary label="The volume chart">
+            <ErrorBoundary fallback={notDrawn('The volume chart')}>
               <Bars
                 data={volume}
                 title="Weekly hours"
@@ -283,7 +288,7 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
                 formatValue={(n) => `${fmtNumber(n, 1)} h`}
                 height={200}
               />
-            </TileBoundary>
+            </ErrorBoundary>
           </section>
 
           <section aria-labelledby="act-h">

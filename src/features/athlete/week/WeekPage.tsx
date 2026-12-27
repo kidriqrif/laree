@@ -1,5 +1,5 @@
-import { Component, useEffect, useMemo, useRef } from 'react'
-import type { PointerEvent, ReactNode } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import type { PointerEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useViewer } from '../../../app/viewer.ts'
 import { TrackLap, fmtDay, fmtMinutesWords } from '../../../charts/index.ts'
@@ -19,6 +19,7 @@ import {
   weekdayIndex,
 } from '../../../domain/time.ts'
 import type { Activity, ComplianceBand, Sport } from '../../../domain/types.ts'
+import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { Button, Chip, EmptyState, IconButton, SportChip, StatusChip } from '../../../ui/core/index.ts'
 import type { SportKey, StatusKey } from '../../../ui/core/index.ts'
 import { IconChevronLeft, IconChevronRight } from '../../../ui/icons/index.ts'
@@ -42,20 +43,6 @@ const BAND_STATUS: Record<ComplianceBand, StatusKey> = {
 function SportTag({ sport }: { sport: Sport }) {
   const key: SportKey | null = sport === 'other' ? null : sport
   return key ? <SportChip sport={key} /> : <Chip>Other</Chip>
-}
-
-/** A chart that fails shows a notice in its own place. */
-class TileBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  override render() {
-    if (this.state.failed) {
-      return <div className={styles.tile}>The lap could not be drawn. The rest of the week is below.</div>
-    }
-    return this.props.children
-  }
 }
 
 function PlannedRow({ item }: { item: PlannedItem }) {
@@ -243,9 +230,11 @@ export default function WeekPage() {
       ) : null}
 
       <div className={styles.lap}>
-        <TileBoundary>
+        <ErrorBoundary
+          fallback={<div className={styles.tile}>The lap could not be drawn. The rest of the week is below.</div>}
+        >
           <TrackLap lap={lapState} size="full" />
-        </TileBoundary>
+        </ErrorBoundary>
       </div>
 
       {summary.unplanned && isFuture ? (

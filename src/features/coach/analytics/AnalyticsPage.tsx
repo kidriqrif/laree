@@ -1,5 +1,4 @@
-import { Component, useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useCoachReadOnly } from '../../../app/useCoachReadOnly.ts'
 import { useHotkeys } from '../../../app/keyboard/index.ts'
@@ -18,6 +17,7 @@ import type { ComplianceBand } from '../../../domain/types.ts'
 import { lastPlanWeek, relativeWeek, weekOfDay, weekRange } from '../../../domain/time.ts'
 import { Curve, FORM_BAND_LABEL, Heatmap, PMC, Bars, ZoneBar, fmtDay, fmtNumber, fmtPace, fmtSigned } from '../../../charts/index.ts'
 import type { BarDatum, HeatCell, HeatLevel, HeatRow } from '../../../charts/index.ts'
+import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { Card, Chip, Skeleton } from '../../../ui/core/index.ts'
 import { SegmentedControl } from '../../../ui/form/index.ts'
 import { AthleteSwitcher } from '../AthleteSwitcher.tsx'
@@ -38,22 +38,11 @@ const PREF_KEY = 'analyticsRange'
 const isRange = (v: unknown): v is RangeId => RANGES.some((r) => r.id === v)
 
 /** An error tile in place of one chart that failed to draw. */
-class TileBoundary extends Component<{ name: string; children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  override render() {
-    if (this.state.failed) {
-      return (
-        <div className={styles.errorTile} role="alert">
-          {this.props.name} could not be drawn. The rest of the page is fine.
-        </div>
-      )
-    }
-    return this.props.children
-  }
-}
+const notDrawn = (name: string) => (
+  <div className={styles.errorTile} role="alert">
+    {name} could not be drawn. The rest of the page is fine.
+  </div>
+)
 
 /** Status-scale level per band (Heatmap scale "status"): 0 on plan, 1 short or under, 2 over, 3 well over, 4 missed. */
 const BAND_LEVEL: Record<ComplianceBand, HeatLevel> = {
@@ -307,18 +296,18 @@ export default function AnalyticsPage() {
 
       <div className={styles.grid}>
         <Card className={`${styles.card} ${styles.wide}`}>
-          <TileBoundary name="The Fitness chart">
+          <ErrorBoundary fallback={notDrawn('The Fitness chart')}>
             {pmcPoints.length > 0 ? (
               <PMC points={pmcPoints} today={today} races={races} title={`${name}: Fitness, Fatigue and Form`} height={300} />
             ) : (
               <p className={styles.note}>No Fitness to show for this period.</p>
             )}
             {warmingUp ? <p className={styles.note}>Under six weeks of data: Fitness is still warming up.</p> : null}
-          </TileBoundary>
+          </ErrorBoundary>
         </Card>
 
         <Card className={styles.card}>
-          <TileBoundary name="The weekly load chart">
+          <ErrorBoundary fallback={notDrawn('The weekly load chart')}>
             {loadBars.some((b) => b.value > 0 || (b.target ?? 0) > 0) ? (
               <Bars
                 data={loadBars}
@@ -331,11 +320,11 @@ export default function AnalyticsPage() {
             ) : (
               <p className={styles.note}>No weekly Load in this period.</p>
             )}
-          </TileBoundary>
+          </ErrorBoundary>
         </Card>
 
         <Card className={styles.card}>
-          <TileBoundary name="The compliance chart">
+          <ErrorBoundary fallback={notDrawn('The compliance chart')}>
             {compWeeks.length > 0 ? (
               <Heatmap
                 title={`${name}: compliance by week`}
@@ -352,11 +341,11 @@ export default function AnalyticsPage() {
             ) : (
               <p className={styles.note}>No finished weeks in this period.</p>
             )}
-          </TileBoundary>
+          </ErrorBoundary>
         </Card>
 
         <Card className={styles.card}>
-          <TileBoundary name="The time in zones chart">
+          <ErrorBoundary fallback={notDrawn('The time in zones chart')}>
             {zones ? (
               zones.zonedS > 0 ? (
                 <>
@@ -374,12 +363,12 @@ export default function AnalyticsPage() {
             ) : (
               <div aria-busy="true"><Skeleton height="4rem" /></div>
             )}
-          </TileBoundary>
+          </ErrorBoundary>
         </Card>
 
         <Card className={`${styles.card} ${styles.wide}`}>
           <div className={styles.curves}>
-            <TileBoundary name="The power curve">
+            <ErrorBoundary fallback={notDrawn('The power curve')}>
               {!hasFtp ? (
                 <p className={styles.note}>{name} has no power data, so there is no power curve.</p>
               ) : power ? (
@@ -398,8 +387,8 @@ export default function AnalyticsPage() {
               ) : (
                 <div aria-busy="true"><Skeleton height="12rem" /></div>
               )}
-            </TileBoundary>
-            <TileBoundary name="The pace curve">
+            </ErrorBoundary>
+            <ErrorBoundary fallback={notDrawn('The pace curve')}>
               {pace ? (
                 pace.season.length > 0 ? (
                   <Curve
@@ -418,7 +407,7 @@ export default function AnalyticsPage() {
               ) : (
                 <div aria-busy="true"><Skeleton height="12rem" /></div>
               )}
-            </TileBoundary>
+            </ErrorBoundary>
           </div>
         </Card>
       </div>
