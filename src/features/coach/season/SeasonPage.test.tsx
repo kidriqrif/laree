@@ -6,7 +6,7 @@ import { routes } from '../../../app/router.tsx'
 import { useViewer } from '../../../app/viewer.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
-import { currentWeek } from '../../../domain/time.ts'
+import { currentWeek, dayToIso } from '../../../domain/time.ts'
 import { toChanges } from './fill.ts'
 import { EMPTY_SEASON } from './SeasonPage.tsx'
 
@@ -136,5 +136,25 @@ describe('Season page', () => {
     const before = amirPlanned().length
     fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
     await waitFor(() => expect(amirPlanned().length).toBeGreaterThan(before))
+  })
+
+  it('undoes only what was done here, not a race another device added since', async () => {
+    renderAt('/coach/season/amir')
+    fireEvent.click(await screen.findByRole('button', { name: 'Add race' }, T))
+    const dialog = await screen.findByRole('dialog', { name: 'Add race' }, T)
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /name/i }), { target: { value: 'Mine' } })
+    fireEvent.change(dialog.querySelector('input[type="date"]') as HTMLElement, { target: { value: dayToIso(currentDay() + 40) } })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^(Add|Save)/ }))
+    const names = () => useLaree.getState().data.races.filter((r) => r.athleteId === 'amir').map((r) => r.name)
+    await waitFor(() => expect(names()).toContain('Mine'))
+    act(() => {
+      useLaree.setState((s) => ({ data: { ...s.data, races: [...s.data.races, { ...raceBody('B', 6, 'Theirs'), id: 'remote' }] } }))
+    })
+    const undo = () => act(() => void fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true }))
+    undo()
+    expect(names()).not.toContain('Mine')
+    expect(names()).toContain('Theirs')
+    undo()
+    expect(names()).toContain('Theirs')
   })
 })

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -233,6 +233,21 @@ describe('Calendar page', () => {
     expect(await within(drawer).findByText('Give the session a title.')).toBeTruthy()
     expect(within(drawer).getByText('Duration must be more than zero.')).toBeTruthy()
     expect(planned('t-mon')?.title).toBe('Threshold run')
+  })
+
+  it('saves only what was changed here, and keeps an edit that arrives while it is open', async () => {
+    renderAt('/coach/calendar/amir?w=1')
+    fireEvent.click(await within(await grid()).findByRole('button', { name: 'Threshold run' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Threshold run' })
+    fireEvent.change(within(drawer).getByRole('textbox', { name: "Coach's note" }), { target: { value: 'Take it easy' } })
+    act(() => {
+      useLaree.setState((s) => ({
+        data: { ...s.data, planned: s.data.planned.map((p) => (p.id === 't-mon' ? { ...p, title: 'Hill repeats', plannedDurationS: 4200 } : p)) },
+      }))
+    })
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Save session' }))
+    await waitFor(() => expect(planned('t-mon')?.coachNote).toBe('Take it easy'))
+    expect(planned('t-mon')).toMatchObject({ title: 'Hill repeats', plannedDurationS: 4200, plannedLoad: 80 })
   })
 
   it('asks before closing with unsaved changes', async () => {

@@ -19,6 +19,8 @@ export interface RaceDialogProps {
   suggestDay?: DayOffset
   /** The sport a new race starts on. */
   defaultSport?: Race['sport']
+  /** Runs each change to the store, so the page can undo it. */
+  record: (change: () => void) => void
   onSaved: (race: Race, isNew: boolean) => void
   onDeleted: (race: Race) => void
 }
@@ -48,7 +50,7 @@ function startingDistances(race: Race | undefined, sport: RaceSport): number[] {
 }
 
 /** Add or edit a race (C7). Loaded on demand from the Season page. */
-export default function RaceDialog({ isOpen, onOpenChange, athleteId, race, suggestDay, defaultSport, onSaved, onDeleted }: RaceDialogProps) {
+export default function RaceDialog({ isOpen, onOpenChange, athleteId, race, suggestDay, defaultSport, record, onSaved, onDeleted }: RaceDialogProps) {
   const races = useLaree((s) => s.data.races)
   const addRace = useLaree((s) => s.addRace)
   const updateRace = useLaree((s) => s.updateRace)
@@ -94,19 +96,21 @@ export default function RaceDialog({ isOpen, onOpenChange, athleteId, race, sugg
     if (Number.isFinite(climbing) && climbing > 0) body.climbingM = climbing
     if (goal !== null && goal > 0) body.goalTimeS = goal
     if (race) {
-      // A patch cannot drop a field, so rebuild the optional ones explicitly.
-      updateRace(race.id, { ...body, climbingM: body.climbingM as number, goalTimeS: body.goalTimeS as number })
+      // Only what changed here: another device may have changed the rest since this opened. An
+      // emptied field is sent as undefined, because a patch cannot drop one.
+      const full = { ...body, climbingM: body.climbingM, goalTimeS: body.goalTimeS }
+      const changed = Object.entries(full).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(race[k as keyof Race]))
+      if (changed.length > 0) record(() => updateRace(race.id, Object.fromEntries(changed)))
       onSaved({ ...race, ...body }, false)
     } else {
-      const id = addRace(body)
-      onSaved({ ...body, id }, true)
+      record(() => onSaved({ ...body, id: addRace(body) }, true))
     }
     onOpenChange(false)
   }
 
   const remove = () => {
     if (!race) return
-    deleteRace(race.id)
+    record(() => deleteRace(race.id))
     onDeleted(race)
     onOpenChange(false)
   }
