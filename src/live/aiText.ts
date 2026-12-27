@@ -112,6 +112,8 @@ const apply = <T extends TextOut>(out: T, p: Polished): T => ({
   model: `${p.model} via ${p.provider}`,
 })
 
+const LIMIT_RETRY_MS = 60 * 60_000
+
 /** The reworded summary, or null when AI is not available (the rule-based text then stays). */
 export async function polish<T extends TextOut>(out: T): Promise<T | null> {
   const key = `${out.feature}:${out.athleteId}:${hash([out.headline, ...out.lines].join('\n'))}`
@@ -137,6 +139,8 @@ async function request(name: string, key: string, out: TextOut): Promise<Polishe
     // before the server knew AI was turned on, took no place: the next look may ask again.
     const status = (error as { context?: { status?: number } } | null)?.context?.status
     if (error && status !== 502 && status !== 429) asked.delete(name)
+    // The daily limit counts the last 24 hours, so room comes back during the day.
+    if (status === 429) setTimeout(() => asked.delete(name), LIMIT_RETRY_MS)
     return null
   }
   // Signed out or deleted while the request was on its way: the answer belongs to nobody here.

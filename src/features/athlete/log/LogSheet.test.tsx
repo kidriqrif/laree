@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useViewer } from '../../../app/viewer.ts'
@@ -243,6 +243,15 @@ describe('log sheet', () => {
     pick(new File([text], 'run.gpx'))
     await screen.findByText(/but this file is from/, undefined, { timeout: 5000 })
     expect(screen.queryByRole('button', { name: /^Move to/ }) === null).toBe(coached)
+    if (coached) return
+    // A coach accepted in another tab after the choice: the session stays, and the file saves on its own.
+    fireEvent.click(screen.getByRole('button', { name: /^Move to/ }))
+    expect(screen.queryByText(/will save on its own/)).toBeNull()
+    act(() => useViewer.setState({ coached: true }))
+    fireEvent.click(screen.getByRole('button', { name: /^Save/ }))
+    await waitFor(() => expect(data().activities.some((a) => a.athleteId === ME && a.source === 'file')).toBe(true))
+    expect(data().planned.find((w) => w.id === 'target')?.day).toBe(day)
+    expect(data().activities.some((a) => a.matchedWorkoutId === 'target')).toBe(false)
   })
 
   it('starts on a session with only a quick log, which the file then completes, but not on one with a file', () => {

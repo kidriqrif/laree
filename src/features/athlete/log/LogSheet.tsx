@@ -142,7 +142,9 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
   const [imp, setImp] = useState<ImportState>({ status: 'idle' })
   const [fileRpe, setFileRpe] = useState<number | null>(null)
   const [fileSports, setFileSports] = useState<Record<number, Sport>>({})
-  const [moveSession, setMoveSession] = useState(false)
+  const [moveChosen, setMoveSession] = useState(false)
+  // The athlete may get a coach while this is open: the plan is then the coach's to move.
+  const moveSession = moveChosen && !coached
   const reading = useRef(0)
   const worker = useRef<Worker | null>(null)
 

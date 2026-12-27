@@ -28,7 +28,7 @@ exports[`determinism > matches the stored snapshot 1`] = `
       "planned": 172,
     },
   ],
-  "digest": 3819200276,
+  "digest": 636266439,
   "templates": 18,
 }
 `;

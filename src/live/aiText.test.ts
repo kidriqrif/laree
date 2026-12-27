@@ -62,6 +62,20 @@ describe('AI wording on the device', () => {
     expect(invoke).toHaveBeenCalledTimes(1)
   })
 
+  it('asks again an hour after the daily limit was reached', async () => {
+    vi.useFakeTimers()
+    try {
+      invoke.mockResolvedValueOnce({ data: null, error: { context: { status: 429 } } }).mockResolvedValue(answer)
+      expect(await polish(draft)).toBeNull()
+      expect(await polish(draft)).toBeNull()
+      expect(invoke).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(60 * 60_000)
+      expect((await polish(draft))?.headline).toBe('Steady week')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('asks again after a request that never reached the server', async () => {
     invoke.mockResolvedValueOnce({ data: null, error: new TypeError('Failed to fetch') }).mockResolvedValue(answer)
     expect(await polish(draft)).toBeNull()

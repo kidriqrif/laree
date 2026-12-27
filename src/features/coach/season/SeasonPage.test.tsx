@@ -1,13 +1,14 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../../app/router.tsx'
 import { useViewer } from '../../../app/viewer.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { currentWeek, dayToIso } from '../../../domain/time.ts'
 import { toChanges } from './fill.ts'
+import RaceDialog from './RaceDialog.tsx'
 import { EMPTY_SEASON } from './SeasonPage.tsx'
 import { changeMadeBy, putBack } from './seasonUndo.ts'
 
@@ -161,6 +162,23 @@ describe('Season page', () => {
     const before = amirPlanned().length
     fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
     await waitFor(() => expect(amirPlanned().length).toBeGreaterThan(before))
+  })
+
+  it('refuses a second A race on the day another device moved this race to', async () => {
+    clearAmir()
+    const st = useLaree.getState()
+    st.addRace(raceBody('A', 20, 'Main'))
+    const id = st.addRace(raceBody('B', 10, 'Tune-up'))
+    const race = (key: string) => useLaree.getState().data.races.find((r) => r.id === key)!
+    const main = useLaree.getState().data.races.find((r) => r.name === 'Main')!
+    const onSaved = vi.fn<() => void>()
+    render(<RaceDialog isOpen onOpenChange={() => undefined} athleteId="amir" race={race(id)} record={(change) => change()} onSaved={onSaved} onDeleted={() => undefined} />)
+    act(() => useLaree.getState().updateRace(id, { day: main.day }))
+    fireEvent.click(screen.getByRole('radio', { name: /A race/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText(/Main is already the A race on/)).toBeTruthy()
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(race(id)).toMatchObject({ priority: 'B', day: main.day })
   })
 
   it('undoes only what was done here, not a race another device added since', async () => {

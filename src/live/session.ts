@@ -158,8 +158,9 @@ async function enter(session: Session): Promise<void> {
   const uid = session.user.id
   entered = { uid, at: Date.now() }
   const email = session.user.email ?? ''
-  // Offline or slow: open on the device's copy, then catch up.
-  const opened = openCopy(uid)
+  // Offline or slow: open on the device's copy, then catch up. An account the device could not save
+  // is open in memory only.
+  const opened = openCopy(uid) || useAccount.getState().account?.uid === uid
   try {
     const [a, invitations] = await Promise.all([loadAccount(supabase(), uid, email), loadInvitations(supabase())])
     if (mine !== attempt) return
