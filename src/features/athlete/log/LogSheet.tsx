@@ -7,6 +7,7 @@ import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { nowMinute } from '../../../domain/time.ts'
 import type { Sport } from '../../../domain/types.ts'
+import { MAX_BYTES } from '../../../io/import/types.ts'
 import type { ImportError, ImportResult, ParsedActivity } from '../../../io/import/types.ts'
 
 /**
@@ -107,6 +108,7 @@ type ImportState =
 
 function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChange: (open: boolean) => void }) {
   const athleteId = useViewer((s) => s.athleteId)
+  const coached = useViewer((s) => s.coached)
   const data = useLaree((s) => s.data)
   const logActivity = useLaree((s) => s.logActivity)
   const moveWorkout = useLaree((s) => s.moveWorkout)
@@ -254,6 +256,13 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
     setMoveSession(false)
     setImp({ status: 'reading', name: file.name })
     try {
+      // Before reading: a huge file would fill the phone's memory first.
+      if (file.size > MAX_BYTES) {
+        const { importError } = await import('../../../io/import/errors.ts')
+        if (ticket !== reading.current) return
+        setImp({ status: 'error', name: file.name, error: importError('too-large', file.name, { sizeMb: file.size / 1048576 }) })
+        return
+      }
       const bytes = await file.arrayBuffer()
       // A read that was cancelled or replaced while the file loaded must not start a worker:
       // starting one would stop the worker of the file picked after it.
@@ -472,11 +481,17 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
                   <div className={styles.note}>
                     <p>
                       You picked {dayText(workout.day)}&rsquo;s session, but this file is from {dayText(otherDay)}.{' '}
-                      {moveSession ? `The session will move to ${dayText(otherDay)} and match.` : `Move the session to ${dayText(otherDay)} and match it?`}
+                      {coached
+                        ? 'It will save on its own. Your coach can move the session.'
+                        : moveSession
+                          ? `The session will move to ${dayText(otherDay)} and match.`
+                          : `Move the session to ${dayText(otherDay)} and match it?`}
                     </p>
-                    <Button variant="secondary" onPress={() => setMoveSession((v) => !v)}>
-                      {moveSession ? 'Keep it where it is' : `Move to ${dayText(otherDay)}`}
-                    </Button>
+                    {coached ? null : (
+                      <Button variant="secondary" onPress={() => setMoveSession((v) => !v)}>
+                        {moveSession ? 'Keep it where it is' : `Move to ${dayText(otherDay)}`}
+                      </Button>
+                    )}
                   </div>
                 ) : null}
                 {sportClash ? (
@@ -492,8 +507,12 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
                   valueNames={EFFORT_NAMES}
                   showEnds
                 />
-                {plans[0]?.replaced?.source === 'manual' ? (
-                  <p className={styles.muted}>This session has a quick log. The file replaces its numbers and keeps your effort and note.</p>
+                {first?.replaced ? (
+                  <p className={styles.muted}>
+                    {first.replaced.source === 'manual'
+                      ? 'This session has a quick log. The file replaces its numbers and keeps your effort and note.'
+                      : 'This session already has an activity. Saving replaces it. To keep both, choose “Not planned” above.'}
+                  </p>
                 ) : null}
               </div>
             ) : null}

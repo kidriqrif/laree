@@ -184,6 +184,7 @@ export function applyAccount(a: Account): void {
     role: a.profile.role === 'coach' ? 'coach' : viewer.role === 'coach' && isSelfCoached(a) ? 'coach' : 'athlete',
     athleteId: a.profile.role === 'coach' ? first : a.uid,
     coachAthleteId,
+    coached: a.profile.role === 'athlete' && a.coach !== null,
     chosen: true,
   })
 }

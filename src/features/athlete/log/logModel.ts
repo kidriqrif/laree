@@ -123,7 +123,7 @@ export function matchOptions(data: LareeData, athleteId: AthleteId, today: DayOf
 export function defaultMatch(options: readonly MatchOption[], prematched: string | undefined, today: DayOffset): string {
   if (prematched && options.some((o) => o.workout.id === prematched)) return prematched
   const todays = options.filter((o) => o.workout.day === today)
-  return (todays.find((o) => !o.logged) ?? todays[0])?.workout.id ?? NOT_PLANNED
+  return todays.find((o) => !o.logged)?.workout.id ?? NOT_PLANNED
 }
 
 /** "Today · Run · Easy run": the sport is named once, so a "Run:" prefix on the title is dropped. */

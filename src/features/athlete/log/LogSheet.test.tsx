@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useViewer } from '../../../app/viewer.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import type { LareeData } from '../../../data/store.ts'
-import { setNow } from '../../../domain/time.ts'
+import { dayToIso, setNow } from '../../../domain/time.ts'
 import { sessionName } from '../../shared/activity/format.ts'
 import { LOG_MATCH_DRAFT } from '../today/logMatch.ts'
 import { LogSheet } from './LogSheet.tsx'
@@ -70,6 +70,7 @@ beforeEach(setUp)
 afterEach(() => {
   cleanup()
   setNow(null)
+  useViewer.setState({ coached: false })
 })
 
 describe('log sheet', () => {
@@ -194,6 +195,54 @@ describe('log sheet', () => {
       thresholds: {},
     })
     expect(again.summary.durationS).toBe(synced.summary.durationS)
+  })
+
+  it('keeps the first activity when a second file comes in on a day whose sessions are all logged', async () => {
+    const day = currentDay()
+    const run = data().planned.find((w) => w.athleteId === ME)!
+    const logged = { ...mine()[0]!, id: 'morning', day, sport: 'run' as const, source: 'file' as const, startMinute: 360 }
+    useLaree.setState((s) => ({
+      data: {
+        ...s.data,
+        planned: [...s.data.planned.filter((w) => w.athleteId !== ME || w.day !== day), { ...run, id: 'only', day, sport: 'run', order: 0 }],
+        activities: s.data.activities.filter((a) => a.athleteId !== ME || a.day !== day),
+      },
+    }))
+    useLaree.getState().logActivity(logged)
+    mount()
+    fireEvent.click(screen.getByText('Import file'))
+    const text = new TextDecoder().decode(fixture('run.gpx')).replace(/\d{4}-\d{2}-\d{2}T/g, `${dayToIso(day)}T`)
+    pick(new File([text], 'evening.gpx'))
+    const preview = await screen.findByTestId('import-preview', undefined, { timeout: 5000 })
+    expect(within(preview).queryByText(/Saving replaces it/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(mine().filter((a) => a.day === day)).toHaveLength(2))
+    expect(mine().some((a) => a.id === 'morning')).toBe(true)
+  })
+
+  it('turns a huge file away without reading it', async () => {
+    mount()
+    fireEvent.click(screen.getByText('Import file'))
+    const huge = new File(['x'], 'film.mp4')
+    const read = vi.fn<() => Promise<ArrayBuffer>>()
+    Object.defineProperties(huge, { size: { value: 2 * 1024 ** 3 }, arrayBuffer: { value: read } })
+    pick(huge)
+    expect((await screen.findByTestId('import-error')).textContent).toContain('2048.0 MB')
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it.each([false, true])('offers to move a session to the day of the file, unless a coach owns the plan (coached: %s)', async (coached) => {
+    useViewer.setState({ coached })
+    const day = currentDay()
+    const target = { ...data().planned.find((w) => w.athleteId === ME)!, id: 'target', day, sport: 'run' as const, order: 9 }
+    useLaree.setState((s) => ({ data: { ...s.data, planned: [...s.data.planned, target] } }))
+    useLaree.getState().setDraft(LOG_MATCH_DRAFT, { athleteId: ME, workoutId: 'target', chosenOn: day })
+    mount()
+    fireEvent.click(screen.getByText('Import file'))
+    const text = new TextDecoder().decode(fixture('run.gpx')).replace(/\d{4}-\d{2}-\d{2}T/g, `${dayToIso(day - 2)}T`)
+    pick(new File([text], 'run.gpx'))
+    await screen.findByText(/but this file is from/, undefined, { timeout: 5000 })
+    expect(screen.queryByRole('button', { name: /^Move to/ }) === null).toBe(coached)
   })
 
   it('formats the load line', () => {
