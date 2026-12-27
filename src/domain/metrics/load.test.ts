@@ -385,7 +385,16 @@ describe('currentLoad', () => {
     const load = sessionLoad({ sport: 'swim', timerS: 90.45, thresholds: css, summary: { distanceM: 100 } });
     const swim = activity({ sport: 'swim', summary: { durationS: 90, movingTimeS: 90, distanceM: 100 }, load });
     expect(currentLoad(swim, css)).toBe(load);
-    expect(currentLoad(swim, { cssSPer100m: 106 }).load).toBeLessThan(load.load);
+    const { gradedSpeedMps: _, ...older } = load;
+    expect(currentLoad({ ...swim, load: older }, css)).toBe(older);
+  });
+
+  it('scales a short swim by its exact speed, there and back', () => {
+    const swimAt = (cssSPer100m: number) => sessionLoad({ sport: 'swim', timerS: 90.45, thresholds: { cssSPer100m }, summary: { distanceM: 100 } });
+    const swim = activity({ sport: 'swim', summary: { durationS: 90, movingTimeS: 90, distanceM: 100 }, load: swimAt(108) });
+    const faster = currentLoad(swim, { cssSPer100m: 106 });
+    expect(faster.load).toBeCloseTo(swimAt(106).load, 9);
+    expect(currentLoad({ ...swim, load: faster }, { cssSPer100m: 108 }).load).toBeCloseTo(swim.load.load, 9);
   });
 
   it('leaves a recorded heart-rate load alone', () => {

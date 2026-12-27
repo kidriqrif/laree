@@ -128,6 +128,19 @@ it('loads the account again at the hourly renewal, when the first load failed', 
   expect(status()).toBe('ready')
 })
 
+it('keeps the app open when a renewal fails and the account could not be saved on the device', async () => {
+  api.online = true
+  localStorage.setItem('laree:auth', JSON.stringify(sessionOf(ME, T0 / 1000 + 3600)))
+  const { status } = await openAndLog()
+  await vi.advanceTimersByTimeAsync(5_000)
+  expect(status()).toBe('ready')
+  localStorage.removeItem('laree:live:account')
+  api.failing = true
+  await vi.advanceTimersByTimeAsync(61 * 60_000)
+  expect(api.renewals).toBeGreaterThan(0)
+  expect(status()).toBe('ready')
+})
+
 it('does not take another account signing in for the deletion of everything', async () => {
   api.online = true
   const { logged, verifyCode } = await openAndLog()
