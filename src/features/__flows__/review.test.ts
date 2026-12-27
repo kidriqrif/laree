@@ -63,7 +63,9 @@ describe('analytics digest', () => {
     expect(digestOf({ ...a }, th)).toBe(first)
     const replaced: Activity = { ...a, source: 'manual', day: a.day - 1, summary: { ...a.summary, durationS: 600 } }
     const second = digestOf(replaced, th)
-    expect(second).toMatchObject({ day: a.day - 1, durationS: 600, zones: null, power: null })
+    // The seeded stream is not this log's: all its time sits in the zone of its average.
+    expect(second).toMatchObject({ day: a.day - 1, durationS: 600, power: null })
+    expect(second.zones?.filter((s) => s > 0)).toEqual([600])
   })
 
   it('uses the file digest, not the seeded stream, when an import takes a seeded activity id', () => {
