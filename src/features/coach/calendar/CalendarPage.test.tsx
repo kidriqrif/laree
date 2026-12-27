@@ -90,6 +90,12 @@ describe('Calendar page', () => {
     await waitFor(() => expect(router.state.location.search).toBe(''))
   })
 
+  it('names how a finished session went in words', async () => {
+    renderAt('/coach/calendar/amir?w=-1')
+    const g = await grid()
+    expect(within(g).getAllByTitle('On plan').length).toBeGreaterThan(0)
+  })
+
   it('writes the remembered athlete into the address', async () => {
     useViewer.setState({ coachAthleteId: 'danial' })
     const router = renderAt('/coach/calendar')

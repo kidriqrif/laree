@@ -9,7 +9,7 @@ import { fmtDay, fmtDuration } from '../../../charts/index.ts'
 import { currentDay, selectRaces, selectWeek } from '../../../data/selectors.ts'
 import type { AthleteDay, PlannedItem } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
-import { displayPct } from '../../../domain/metrics/compliance.ts'
+import { BAND_LABELS, displayPct } from '../../../domain/metrics/compliance.ts'
 import {
   WEEKDAYS,
   WEEKDAYS_SHORT,
@@ -63,7 +63,7 @@ function SessionMarks({ item }: { item: PlannedItem }) {
     <>
       {item.workout.keySession ? <span className={styles.key}>Key</span> : null}
       {band ? (
-        <span className={styles.status} title={band}>
+        <span className={styles.status} title={BAND_LABELS[band]}>
           <StatusGlyph status={statusOf(band)} size={14} />
         </span>
       ) : null}
