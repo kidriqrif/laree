@@ -129,6 +129,7 @@ function ready(a: Account): void {
  * sign-out here and when another tab signs out (the auth client tells every tab).
  */
 function teardown(): void {
+  entered = null
   attempt++
   stopAiConsent?.()
   stopAiConsent = null
@@ -147,9 +148,13 @@ function openCopy(uid: string): boolean {
   return cached !== null
 }
 
+/** The account entered with a sign-in, not only opened from the device's copy. */
+let entered: string | null = null
+
 async function enter(session: Session): Promise<void> {
   const mine = ++attempt
   const uid = session.user.id
+  entered = uid
   const email = session.user.email ?? ''
   // Offline or slow: open on the device's copy, then catch up.
   const opened = openCopy(uid)
@@ -183,8 +188,12 @@ export function boot(): void {
     if (uid) void sendWaitingFiles(uid)
   })
   auth.onAuthStateChange((event, session) => {
-    // Also when an expired session is renewed: a device that opened offline is only now signed in.
-    if (session) return void enter(session)
+    if (session) {
+      // A renewal enters only a device that opened offline. On a fast clock every request renews the
+      // sign-in, and entering sends requests: following each renewal would never end.
+      if (event !== 'TOKEN_REFRESHED' || entered !== session.user.id) void enter(session)
+      return
+    }
     // An expired session that cannot be renewed offline is first reported as none, but stays saved
     // (a refused one is removed). The person is still signed in: keep the copy they opened.
     if (event === 'INITIAL_SESSION' && savedSessionUid() && useAccount.getState().account) return
