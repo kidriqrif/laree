@@ -78,10 +78,8 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
   const [closed, setClosed] = useState(false)
 
   const history = mine.filter((c) => c.day !== day)
-  // A new athlete has no stored baseline (0) and little history: no "usual" to compare with yet.
-  const known = (k: 'restingHr' | 'hrvMs') => stored[k] > 0 || baselineFromCheckIns(history, k, day) !== null
-  const hrNote = known('restingHr') ? baselineNote('restingHr', Number.isFinite(hr) ? hr : undefined, history, day, stored) : null
-  const hrvNote = known('hrvMs') ? baselineNote('hrvMs', Number.isFinite(hrv) ? hrv : undefined, history, day, stored) : null
+  const hrNote = baselineNote('restingHr', hr, history, day, stored)
+  const hrvNote = baselineNote('hrvMs', hrv, history, day, stored)
 
   const submit = () => {
     if (!canEditCheckIn(day)) {

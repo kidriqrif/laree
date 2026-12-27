@@ -114,8 +114,9 @@ export function simulateCheckIn(f: CheckInFacts): AiCheckInOutput {
   const lastHr = f.recent.toReversed().find((c) => c.restingHr !== undefined)
   const lastHrv = f.recent.toReversed().find((c) => c.hrvMs !== undefined)
   const bits: string[] = []
-  if (lastHr?.restingHr !== undefined) bits.push(`Resting HR ${lastHr.restingHr} bpm (baseline ${f.baselineRestingHr})`)
-  if (lastHrv?.hrvMs !== undefined) bits.push(`HRV ${lastHrv.hrvMs} ms (baseline ${f.baselineHrvMs})`)
+  const against = (baseline: number | null) => (baseline === null ? '' : ` (baseline ${baseline})`)
+  if (lastHr?.restingHr !== undefined) bits.push(`Resting HR ${lastHr.restingHr} bpm${against(f.baselineRestingHr)}`)
+  if (lastHrv?.hrvMs !== undefined) bits.push(`HRV ${lastHrv.hrvMs} ms${against(f.baselineHrvMs)}`)
   if (bits.length > 0) lines.push(`${bits.join('. ')}.`)
   if (f.recent.length > 0) {
     // The spread over the period, lowest to highest, not first day against last.

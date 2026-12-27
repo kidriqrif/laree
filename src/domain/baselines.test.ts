@@ -67,14 +67,14 @@ describe('check-in helpers', () => {
 
   it('falls back to the stored baseline when history is short', () => {
     const stored = { restingHr: 48, hrvMs: 72 };
-    expect(baselineOrStored(checkIns, 'hrvMs', 100, stored).source).toBe('history');
+    expect(baselineOrStored(checkIns, 'hrvMs', 100, stored)?.source).toBe('history');
     expect(baselineOrStored(checkIns, 'restingHr', 100, stored)).toEqual({
       mean: 48,
       sd: null,
       n: 0,
       source: 'stored',
     });
-    expect(baselineOrStored([], 'hrvMs', 100, stored).mean).toBe(72);
+    expect(baselineOrStored([], 'hrvMs', 100, stored)?.mean).toBe(72);
   });
 });
 

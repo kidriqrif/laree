@@ -59,8 +59,8 @@ describe('simulate', () => {
     const facts = buildCheckInFacts(data(), 'amir', today)
     const mine = data().checkIns.filter((c) => c.athleteId === 'amir')
     const stored = ATHLETES.find((a) => a.id === 'amir')!.baselines
-    expect(facts.baselineHrvMs).toBe(Math.round(baselineOrStored(mine, 'hrvMs', today, stored).mean))
-    expect(facts.baselineRestingHr).toBe(Math.round(baselineOrStored(mine, 'restingHr', today, stored).mean))
+    expect(facts.baselineHrvMs).toBe(Math.round(baselineOrStored(mine, 'hrvMs', today, stored)!.mean))
+    expect(facts.baselineRestingHr).toBe(Math.round(baselineOrStored(mine, 'restingHr', today, stored)!.mean))
   })
 
   it('declines a check-in summary with fewer than 3 check-ins', () => {

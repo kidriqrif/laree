@@ -2,7 +2,7 @@ import { ATHLETES } from '../../../app/people.ts'
 import { fmtDay, Sparkline } from '../../../charts/index.ts'
 import { selectCheckInSkipped } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
-import { baselineOrStored, usualLabel } from '../../../domain/baselines.ts'
+import { baselineOrStored, baselineShortfall, readingsOf, usualLabel } from '../../../domain/baselines.ts'
 import type { AthleteId, DayOffset } from '../../../domain/types.ts'
 import { Drawer } from '../../../ui/overlay/index.ts'
 import { CheckInSummaryPanel } from '../../shared/ai-panels/index.ts'
@@ -44,7 +44,8 @@ export default function CheckInDetailDrawer({ athleteId, day, onClose }: CheckIn
               {METRICS.map((m) => {
                 const v = m.value(checkIn)
                 const key = m.id === 'rhr' || m.id === 'hrv' ? baselineKey[m.id] : null
-                const usual = key ? usualLabel(key, baselineOrStored(mine, key, day, stored)) : null
+                const b = key && baselineOrStored(mine, key, day, stored)
+                const usual = key && (b ? usualLabel(key, b) : baselineShortfall(readingsOf(mine, key), day))
                 return (
                   <div key={m.id} className={styles.fact}>
                     <dt>{m.label}</dt>
