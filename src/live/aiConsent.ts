@@ -7,12 +7,15 @@
  *   newer one.
  * - A change that could not be recorded stays due and is tried again, at the latest when the
  *   device is back online. A withdrawal made offline is never forgotten.
+ * - A copy kept on the device may be older than an answer given on another one, so its "on" is not
+ *   recorded before the first sync has brought the newest settings.
  * - Every row names its account. If another account has signed in on this device meanwhile, the
  *   access rules refuse the row instead of filing it under that account.
  */
 import { useLaree } from '../data/store.ts'
 import { CONSENT_VERSION } from './account.ts'
 import { supabase } from './session.ts'
+import { useSyncStatus } from './sync/syncStatus.ts'
 
 export interface ConsentServer {
   /** The latest AI answer on record, false when there is none. Rejects when it cannot be read. */
@@ -84,6 +87,7 @@ export function followAiConsent(uid: string, server: ConsentServer = supabaseCon
     // The switch may change while a request is on its way: go round until the server agrees.
     while (!stopped && wanted !== null && recorded !== wanted) {
       const target = wanted
+      if (target && useSyncStatus.getState().lastSyncedAt === null) return
       const latest = await server.latest(uid)
       if (stopped) return
       if (latest !== target) await server.add(uid, target)
@@ -113,6 +117,9 @@ export function followAiConsent(uid: string, server: ConsentServer = supabaseCon
     wanted = now
     reconcile()
   })
+  const unsubscribeSync = useSyncStatus.subscribe((s, was) => {
+    if (s.lastSyncedAt !== null && was.lastSyncedAt === null) reconcile()
+  })
   globalThis.addEventListener?.('online', reconcile)
   reconcile()
 
@@ -128,6 +135,7 @@ export function followAiConsent(uid: string, server: ConsentServer = supabaseCon
     stopped = true
     clearTimeout(timer)
     unsubscribe()
+    unsubscribeSync()
     globalThis.removeEventListener?.('online', reconcile)
     if (followers.get(uid) === upToDate) followers.delete(uid)
   }
