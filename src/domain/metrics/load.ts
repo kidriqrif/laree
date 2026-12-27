@@ -3,7 +3,7 @@
  * Thresholds here use the spec's units (threshold pace in s/km, CSS in s/100 m) because that
  * is how coaches enter them; streams and results use SI units.
  */
-import type { Confidence, LoadMethod, LoadResult, Sport, Step, StepTargetKind } from '../types.ts';
+import type { Activity, Confidence, LoadMethod, LoadResult, Sport, Step, StepTargetKind } from '../types.ts';
 
 /** Thresholds in force on the activity's day. A missing value makes that method fail. */
 export interface LoadThresholds {
@@ -297,6 +297,38 @@ export function sessionLoad(input: LoadInput): LoadResult {
     finite(effortMethod(input)) ??
     durationMethod(input)
   );
+}
+
+const near = (a: number, b: number, share: number): boolean => Math.abs(a - b) <= share * Math.abs(b);
+
+/**
+ * A saved activity's load with the thresholds of its day as they are now: the same object when they
+ * change nothing. A quick log is worked out again in full. A recording keeps no per-second readings,
+ * so its load is scaled by its intensity.
+ * shortcut: a heart-rate load, and a recording made before its sport had any threshold, stay as they
+ * were; reading the kept original file again would be needed to change them.
+ */
+export function currentLoad(a: Activity, thresholds: LoadThresholds): LoadResult {
+  const { load, summary: s } = a;
+  if (a.source === 'manual' || (load.method === 'effort' && a.rpe !== undefined)) {
+    const input: LoadInput = { sport: a.sport, timerS: s.durationS, thresholds };
+    if (a.rpe !== undefined) input.rpe = a.rpe;
+    if (a.source === 'manual' && s.distanceM !== undefined) input.summary = { distanceM: s.distanceM };
+    const next = a.source === 'manual' ? sessionLoad(input) : (effortMethod(input) ?? load);
+    // A recording's timer is saved in whole seconds: a difference that small is not a change.
+    return next.method === load.method && near(next.load, load.load, a.source === 'manual' ? 1e-6 : 0.01) ? load : next;
+  }
+  const was = load.intensity;
+  if (!was) return load;
+  const { ftp, thresholdPaceSPerKm: pace, cssSPer100m: css } = thresholds;
+  let now: number | undefined;
+  if (load.method === 'power' && load.weightedPowerW && ftp) now = load.weightedPowerW / ftp;
+  if (load.method === 'pace' && load.gradedSpeedMps && pace) now = (load.gradedSpeedMps * pace) / 1000;
+  if (load.method === 'swim' && s.distanceM && css) now = ((s.distanceM / s.durationS) * css) / 100;
+  if (!now || (load.method !== 'power' && now > MAX_PLAUSIBLE_INTENSITY)) return load;
+  // A swim's speed comes from rounded values.
+  if (near(now, was, load.method === 'swim' ? 0.004 : 1e-6)) return load;
+  return { ...load, intensity: now, load: load.load * (now / was) ** (load.method === 'swim' ? 3 : 2) };
 }
 
 // ---------------------------------------------------------------- planned load

@@ -350,6 +350,57 @@ describe('sync', () => {
     expect(useLaree.getState().data.kudos[0]?.seenByAthlete).toBe(true)
   })
 
+  it("a coach's new threshold reaches the athlete, whose device works out the loads and sends them once", async () => {
+    const server = fakeServer()
+    const ride = (id: string, athleteId: string): Activity => ({
+      ...run(today() - 3), id, athleteId, sport: 'bike', source: 'file',
+      load: { load: 100, method: 'power', confidence: 'high', intensity: 1, weightedPowerW: 200 },
+    })
+    const theirs = { uid: OTHER, role: 'athlete' as const, selfCoached: false, athleteIds: [OTHER] }
+    const op = (a: Activity) => ({ table: 'activities', scope: 'athlete' as const, key: a.athleteId, id: a.id, day: null, body: { ...a } })
+    await server.as(athleteCtx).send('activities', 'athlete', [op(ride('mine', ATHLETE))])
+    await server.as(theirs).send('activities', 'athlete', [op(ride('other', OTHER))])
+    setRoster({ id: 'coach', name: 'Coach', blurb: '' }, [person, { ...person, id: OTHER }])
+    const loadOf = (id: string) => useLaree.getState().data.activities.find((a) => a.id === id)?.load.load
+
+    const c = signIn(server, coachOfTwoCtx)
+    await c.handle.syncNow()
+    useLaree.getState().changeThreshold(ATHLETE, 'ftp', 400, today() - 10)
+    expect(loadOf('mine')).toBeCloseTo(25)
+    await c.handle.syncNow()
+    // A row of the other athlete rebuilds every activity from the server's copy, which still has the old load.
+    await server.as(theirs).send('activities', 'athlete', [op(ride('later', OTHER))])
+    await c.handle.syncNow()
+    expect(loadOf('later')).toBe(100)
+    expect(loadOf('mine')).toBeCloseTo(25)
+    signOut()
+
+    const a = signIn(server, athleteCtx)
+    await a.handle.syncNow()
+    await a.handle.syncNow()
+    expect(server.tables.get('activities')?.get(`${ATHLETE}/mine`)?.body['load']).toMatchObject({ load: expect.closeTo(25) as number })
+    const sent = server.writes.length
+    await a.handle.syncNow()
+    await a.handle.syncNow()
+    expect(server.writes).toHaveLength(sent)
+  })
+
+  it('runs the flag rules again after midnight, with no new data', async () => {
+    const server = fakeServer()
+    const c = signIn(server, coachCtx)
+    await c.handle.syncNow()
+    // Two missed key sessions: yesterday's, and today's, which is missed only once the day is over.
+    for (const day of [today() - 1, today()])
+      useLaree.getState().applyPlanChanges([{ kind: 'add', workout: { ...workout(day), keySession: true } }], 'Added')
+    await c.handle.syncNow()
+    await c.handle.syncNow()
+    const open = () => useLaree.getState().data.flagsState[ATHLETE]?.flags.map((f) => f.ruleId) ?? []
+    expect(open()).toEqual([])
+    setNow(T0 + 86_400_000)
+    await c.handle.syncNow()
+    expect(open()).toEqual(['key-missed'])
+  })
+
   it('files a record under the row owner, whatever its body says', async () => {
     const server = fakeServer()
     await server.as(athleteCtx).send('check_ins', 'athlete', [

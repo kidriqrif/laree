@@ -14,6 +14,7 @@
  */
 import { useLaree } from '../../data/store.ts'
 import type { LareeData } from '../../data/store.ts'
+import { today } from '../../domain/time.ts'
 import { diffData } from './diff.ts'
 import type { Op } from './diff.ts'
 import { SPECS } from './docs.ts'
@@ -83,6 +84,8 @@ export function startSync(opts: SyncOptions): SyncHandle {
   let stopped = false
   let failures = 0
   let retryAt = 0
+  /** The day the rules last ran for everyone. They run again when it changes, so after midnight too. */
+  let ruledOn = -1
   /**
    * Tables to rebuild on the next pull even if nothing changed there: a refused write must be
    * undone, and a rebuild that failed must be tried again.
@@ -193,7 +196,8 @@ export function startSync(opts: SyncOptions): SyncHandle {
       }
     }
     forced.clear()
-    if (full) for (const id of ctx.athleteIds) touched.add(id)
+    // A rebuild of the activities puts back everyone's saved matches and loads: work them all out again.
+    if (full || tables.has('activities')) for (const id of ctx.athleteIds) touched.add(id)
     hydrated = true
     return touched
   }
@@ -221,8 +225,10 @@ export function startSync(opts: SyncOptions): SyncHandle {
       if (sent.stalled) throw new Error(sent.message ?? 'The server could not be reached')
       const touched = await pull()
       if (stopped) return
-      const changed = ctx.athleteIds.filter((id) => touched.has(id))
+      const day = today()
+      const changed = ctx.athleteIds.filter((id) => day !== ruledOn || touched.has(id))
       if (changed.length > 0) useLaree.getState().resettle(changed)
+      ruledOn = day
       failures = 0
       retryAt = 0
       setStatus({
