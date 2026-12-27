@@ -2,7 +2,6 @@
  * The pure part of the log sheet: which sessions it offers, and how each way in builds an Activity.
  * Nothing here reads the clock (the caller passes today and now) or touches the store.
  */
-import { thresholdsOn } from '../../../data/seed/people.ts'
 import { selectEvaluation } from '../../../data/selectors.ts'
 import type { LareeData } from '../../../data/store.ts'
 import { DEFAULT_INTENSITY, sessionLoad } from '../../../domain/metrics/load.ts'
@@ -148,10 +147,6 @@ export function existingFor(data: LareeData, athleteId: AthleteId, workoutId: st
   if (!workoutId) return undefined
   const e = selectEvaluation(data, athleteId, today).planned.find((p) => p.plannedId === workoutId)
   return e?.activityId ? data.activities.find((a) => a.id === e.activityId) : undefined
-}
-
-export function thresholdsFor(data: LareeData, athleteId: AthleteId, day: DayOffset): LoadThresholds {
-  return thresholdsOn(athleteId, day, data.thresholds)
 }
 
 /** A new id for a log. */

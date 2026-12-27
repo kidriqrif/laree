@@ -1,7 +1,5 @@
 import { useMemo } from 'react'
 import { ATHLETES } from '../../../app/people.ts'
-import type { LareeData } from '../../../data/store.ts'
-import { thresholdOn } from '../../../data/selectors.ts'
 import type { LoadThresholds } from '../../../domain/metrics/load.ts'
 import { formatPace } from '../../../domain/steps.ts'
 import type { AthleteId, PlainStep, Sport, Step } from '../../../domain/types.ts'
@@ -9,22 +7,6 @@ import { SegmentedControl } from '../../../ui/form/index.ts'
 import { durationLabel, distanceLabel, targetText } from '../../athlete/workout/targets.ts'
 import { KIND_NAMES } from './draft.ts'
 import styles from './BuilderPage.module.css'
-
-/** An athlete's thresholds on a day, in the units the load and step code take. */
-export function thresholdsFor(data: LareeData, athleteId: AthleteId, day: number): LoadThresholds {
-  const out: LoadThresholds = {}
-  const ftp = thresholdOn(data, athleteId, 'ftp', day)
-  const pace = thresholdOn(data, athleteId, 'thresholdPace', day)
-  const css = thresholdOn(data, athleteId, 'css', day)
-  const lthr = thresholdOn(data, athleteId, 'lthr', day)
-  const rhr = thresholdOn(data, athleteId, 'restingHr', day)
-  if (ftp !== undefined) out.ftp = ftp
-  if (pace) out.thresholdPaceSPerKm = 1000 / pace
-  if (css) out.cssSPer100m = 100 / css
-  if (lthr !== undefined) out.lthr = lthr
-  if (rhr !== undefined) out.restingHr = rhr
-  return out
-}
 
 /** The threshold a sport's targets lean on, in words: "FTP 255 W". */
 function basisLine(sport: Sport, th: LoadThresholds, name: string): string {

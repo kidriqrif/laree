@@ -1,11 +1,11 @@
 /** Loaded on demand by the calendar export, so the .ics writer stays out of the page bundle. */
+import { thresholdsOn } from '../../../data/seed/people.ts'
 import type { LareeData } from '../../../data/store.ts'
 import { now } from '../../../domain/time.ts'
 import type { AthleteId, DayOffset } from '../../../domain/types.ts'
 import { sessionIcs, weekIcs } from '../../../io/export/ics.ts'
 import type { ExportFile } from '../../../io/export/common.ts'
 import { ATHLETES } from '../../../app/people.ts'
-import { thresholdsFor } from '../builder/TargetPreview.tsx'
 
 function athleteOf(id: AthleteId) {
   return { id, name: ATHLETES.find((a) => a.id === id)?.name ?? id }
@@ -26,7 +26,7 @@ export function weekFile(data: LareeData, athleteId: AthleteId, weekStart: DayOf
     weekStart,
     sessions: data.planned.filter((p) => p.athleteId === athleteId),
     races: data.races.filter((r) => r.athleteId === athleteId),
-    thresholdsOn: (day) => thresholdsFor(data, athleteId, day),
+    thresholdsOn: (day) => thresholdsOn(athleteId, day, data.thresholds),
     linkOf: (s) => workoutLink(s.id),
     now: now(),
   })
@@ -38,7 +38,7 @@ export function sessionFile(data: LareeData, workoutId: string): ExportFile | un
   return sessionIcs({
     athlete: athleteOf(session.athleteId),
     session,
-    thresholds: thresholdsFor(data, session.athleteId, session.day),
+    thresholds: thresholdsOn(session.athleteId, session.day, data.thresholds),
     ...(workoutLink(session.id) ? { link: workoutLink(session.id) as string } : {}),
     now: now(),
   })

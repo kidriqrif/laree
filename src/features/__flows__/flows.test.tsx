@@ -15,13 +15,13 @@ import {
   selectRosterRows,
   selectWeek,
 } from '../../data/selectors.ts'
+import { thresholdsOn } from '../../data/seed/people.ts'
 import { useLaree } from '../../data/store.ts'
 import type { LareeData } from '../../data/store.ts'
 import { setNow, weekOfDay, weekRange } from '../../domain/time.ts'
 import type { AthleteId, Phase, PlainStep, WorkoutTemplate } from '../../domain/types.ts'
 import { sessionIcs } from '../../io/export/ics.ts'
 import { buildFile, buildInput } from '../coach/builder/exportFiles.ts'
-import { thresholdsFor } from '../coach/builder/TargetPreview.tsx'
 import { EMPTY_SEASON } from '../coach/season/SeasonPage.tsx'
 import { sessionFromTemplate } from '../coach/calendar/sessionModel.ts'
 import { SuggestSlot } from '../coach/calendar/SuggestSlot.tsx'
@@ -265,9 +265,9 @@ describe('7.5 Coach: build a workout and export it', () => {
     expect(saved?.name).toBe('Sweet spot 3 × 12')
 
     // Step 4: targets for Amir and Irfan come from their own FTP.
-    const input = buildInput(saved!, 'amir', 'Amir', thresholdsFor(data(), 'amir', today()))
+    const input = buildInput(saved!, 'amir', 'Amir', thresholdsOn('amir', today(), data().thresholds))
     expect(input.thresholds.ftp).toBeGreaterThan(0)
-    expect(thresholdsFor(data(), 'irfan', today()).ftp).not.toBe(input.thresholds.ftp)
+    expect(thresholdsOn('irfan', today(), data().thresholds).ftp).not.toBe(input.thresholds.ftp)
 
     for (const f of ['zwo', 'fit', 'mrc', 'erg'] as const) {
       const r = await buildFile(f, input)
@@ -290,7 +290,7 @@ describe('7.5 Coach: build a workout and export it', () => {
     const ics = sessionIcs({
       athlete: { id: 'amir', name: 'Amir' },
       session: planned,
-      thresholds: thresholdsFor(data(), 'amir', thursday),
+      thresholds: thresholdsOn('amir', thursday, data().thresholds),
       now: new Date(WEDNESDAY_10AM_KL),
     })
     const text = new TextDecoder().decode(ics.bytes)

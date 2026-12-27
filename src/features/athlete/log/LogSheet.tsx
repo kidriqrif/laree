@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useInRouterContext, useNavigate } from 'react-router'
 import { useViewer } from '../../../app/viewer.ts'
 import { ATHLETES } from '../../../app/people.ts'
+import { thresholdsOn } from '../../../data/seed/people.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { nowMinute } from '../../../domain/time.ts'
@@ -72,7 +73,6 @@ import {
   SPORT_NAMES,
   SPORTS,
   startOf,
-  thresholdsFor,
 } from './logModel.ts'
 import styles from './LogSheet.module.css'
 import { isLive } from '../../../app/mode.ts'
@@ -175,7 +175,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
 
   const effectiveSport: Sport = workout ? workout.sport : sport
   const effectiveDay = workout ? workout.day : day
-  const thresholds = thresholdsFor(data, athleteId, effectiveDay)
+  const thresholds = thresholdsOn(athleteId, effectiveDay, data.thresholds)
   const existing = existingFor(data, athleteId, workout?.id, today)
 
   const durationError = durationS === null || durationS < 60 ? 'Enter a duration of at least one minute.' : null
@@ -295,7 +295,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
     const replaced = matches ? existing : undefined
     const issue = s ? importIssue(p, s, data, athleteId, today, replaced?.id) : null
     const keptRpe = replaced?.source === 'manual' ? replaced.rpe : undefined
-    const load = s ? importLoad(p, s, thresholdsFor(data, athleteId, fileDay), fileRpe ?? keptRpe) : null
+    const load = s ? importLoad(p, s, thresholdsOn(athleteId, fileDay, data.thresholds), fileRpe ?? keptRpe) : null
     return { p, sport: s, issue, load, matches, replaced }
   })
   const first = plans[0]
@@ -322,7 +322,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
             athleteId,
             parsed: x.p,
             sport: x.sport,
-            thresholds: thresholdsFor(data, athleteId, fileDay),
+            thresholds: thresholdsOn(athleteId, fileDay, data.thresholds),
             title: importTitle(workout, x.sport, matches),
             ...(fileRpe !== null ? { rpe: fileRpe } : {}),
             ...(matches ? { matchedWorkoutId: workout.id } : {}),
