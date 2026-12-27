@@ -116,7 +116,7 @@ describe('persistence', () => {
   it('saves under laree:v1 with a version', () => {
     useLaree.getState().setPref('rosterSort', 'name')
     const saved = JSON.parse(localStorage.getItem(STORE_KEY)!)
-    expect(saved.version).toBe(2)
+    expect(saved.version).toBe(3)
     expect(saved.state.data.prefs.rosterSort).toBe('name')
     expect(saved.state.anchor).toBe(useLaree.getState().anchor)
   })

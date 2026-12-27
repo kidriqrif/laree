@@ -37,7 +37,7 @@ Rules for hosts: mount the slot unconditionally and let it decide whether to sho
 
 ## Store actions
 
-Saved shape is now version 2. `data.skippedCheckIns` and `data.activityNotes` are new; migration `v1ToV2` adds them.
+Saved shape is now version 3. `v1ToV2` added `data.skippedCheckIns` and `data.activityNotes`; `v2ToV3` drops `data.flags`.
 
 - `logActivity(activity)`: saves, re-matches the plan, re-runs the flag rules for that athlete, awards new badges. Re-saving the same id replaces.
 - `saveCheckIn(checkIn)`: replaces the day's check-in, clears a "Not today" for that day, re-runs the flag rules, awards badges.

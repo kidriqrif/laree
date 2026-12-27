@@ -11,7 +11,7 @@ describe('migrate', () => {
       thresholds: [{ athleteId: 'amir', kind: 'ftp', value: 245 }],
     }
     const out = migrate(v0, 0) as { anchor: number; data: Record<string, any> }
-    expect(STORE_VERSION).toBe(2)
+    expect(STORE_VERSION).toBe(3)
     expect(out.anchor).toBe(19000)
     expect(out.data['thresholds']).toEqual([
       { athleteId: 'amir', kind: 'ftp', value: 245, effectiveFromDay: 0, source: 'seed' },
@@ -47,6 +47,11 @@ describe('migrate', () => {
     expect(v0.data['settings'].coach.singleKeyShortcuts).toBe(true)
     // A payload with no settings map is left for the store to fill.
     expect((migrate({ anchor: 5, data: {} }, 1) as { data: Record<string, unknown> }).data['settings']).toBeUndefined()
+  })
+
+  it('drops the second copy of the flags from a v2 payload and keeps the records', () => {
+    const data = { planned: [1], flagsState: { amir: { flags: [{ id: 'f' }], quiet: {} } } }
+    expect(migrate({ anchor: 5, data: { ...data, flags: [{ id: 'f' }] } }, 2)).toEqual({ anchor: 5, data })
   })
 
   it('rejects unusable input and newer versions', () => {
