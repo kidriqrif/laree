@@ -45,6 +45,39 @@ describe('actions', () => {
     expect(useLaree.getState().data.activities.some((x) => x.id === 'new-act')).toBe(true)
   })
 
+  it('makes a change and all that follows from it in one update, which is one save', () => {
+    const w = workout()
+    const { logActivity, moveWorkout, undo, resettle, data } = useLaree.getState()
+    const actions = [
+      () => logActivity({ ...data.activities[0]!, id: 'new-act' }),
+      () => moveWorkout(w.id, w.day + 1),
+      () => undo(),
+      () => resettle(['amir', 'danial', 'irfan']),
+    ]
+    for (const run of actions) {
+      let updates = 0
+      const stop = useLaree.subscribe(() => updates++)
+      run()
+      stop()
+      expect(updates).toBe(1)
+    }
+  })
+
+  it('keeps what was just logged when the rules fail on an older record', () => {
+    const day = workout().day
+    const { summary: _missing, ...broken } = { ...useLaree.getState().data.activities[0]!, id: 'broken', athleteId: 'amir', day }
+    useLaree.setState((s) => ({ data: { ...s.data, activities: [...s.data.activities, broken as Activity] } }))
+    const run: Activity = { ...useLaree.getState().data.activities[0]!, id: 'new-act', athleteId: 'amir', day }
+    expect(() => useLaree.getState().logActivity(run)).toThrow('durationS')
+    expect(useLaree.getState().data.activities.some((a) => a.id === 'new-act')).toBe(true)
+  })
+
+  it('leaves the activities a change does not touch as they are', () => {
+    const before = useLaree.getState().data.activities
+    useLaree.getState().resettle(['amir', 'danial', 'irfan'])
+    expect(useLaree.getState().data.activities.every((a, i) => a === before[i])).toBe(true)
+  })
+
   it('acknowledges and resolves a flag', () => {
     const flags = () => Object.values(useLaree.getState().data.flagsState).flatMap((s) => s.flags)
     const rec = flags().find((f) => f.status === 'open')

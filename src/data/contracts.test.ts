@@ -87,7 +87,7 @@ describe('check-ins and flags', () => {
     expect(selectOpenFlagCount(data(), id)).toBeGreaterThan(0)
     // Running the rules again the same day changes nothing.
     const snapshot = structuredClone(data().flagsState[id])
-    st().resettle(id)
+    st().resettle([id])
     expect(data().flagsState[id]).toEqual(snapshot)
   })
 

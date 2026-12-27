@@ -21,7 +21,6 @@ import type {
   AthleteId,
   Badge,
   CheckIn,
-  ComplianceBand,
   DayOffset,
   Kudos,
   PersonId,
@@ -131,8 +130,8 @@ export interface LareeState extends Persisted {
   saveCheckIn: (checkIn: CheckIn) => void
   /** "Not today": the athlete skips the prompt. Recorded as no check-in. */
   skipCheckIn: (athleteId: AthleteId, day?: DayOffset) => void
-  /** Re-match activities, re-run the flag rules and award badges for one athlete, as after any change. */
-  resettle: (athleteId: AthleteId) => void
+  /** Re-match activities, re-run the flag rules and award badges for these athletes, as after any change. */
+  resettle: (athleteIds: readonly AthleteId[]) => void
   acknowledgeFlag: (flagId: string, athleteId: AthleteId, day?: DayOffset) => void
   resolveFlag: (flagId: string, athleteId: AthleteId, note?: string, day?: DayOffset) => void
   addFlagNote: (flagId: string, athleteId: AthleteId, text: string, day?: DayOffset) => void
@@ -259,32 +258,39 @@ function rematch(data: LareeData, athleteId: AthleteId, today: DayOffset): Activ
   const planned = data.planned.filter((w) => w.athleteId === athleteId)
   const mine = data.activities.filter((a) => a.athleteId === athleteId)
   const ev = evaluateCompliance(planned, mine, today)
-  const link = new Map<string, { plannedId: string; band?: ComplianceBand }>()
-  for (const e of ev.planned) {
-    if (e.status === 'matched' && e.activityId !== undefined) {
-      const entry: { plannedId: string; band?: ComplianceBand } = { plannedId: e.plannedId }
-      if (e.band) entry.band = e.band
-      link.set(e.activityId, entry)
-    }
-  }
+  const link = new Map(ev.planned.filter((e) => e.status === 'matched').map((e) => [e.activityId, e]))
   const unplanned = new Set(ev.unplannedActivityIds)
   return data.activities.map((a) => {
     if (a.athleteId !== athleteId) return a
-    const { matchedWorkoutId: _m, complianceBand: _c, ...base } = a
     const l = link.get(a.id)
-    if (l) return { ...base, matchedWorkoutId: l.plannedId, ...(l.band ? { complianceBand: l.band } : {}) }
-    return unplanned.has(a.id) ? { ...base, complianceBand: 'unplanned' as const } : base
+    const band = l ? l.band : unplanned.has(a.id) ? ('unplanned' as const) : undefined
+    // The same object when nothing changed, so the sync and the screens can skip it.
+    if (a.matchedWorkoutId === l?.plannedId && a.complianceBand === band) return a
+    const { matchedWorkoutId: _m, complianceBand: _c, ...base } = a
+    return { ...base, ...(l ? { matchedWorkoutId: l.plannedId } : {}), ...(band ? { complianceBand: band } : {}) }
   })
 }
 
+/** One step of a change: what it puts in place of the data so far. */
+type Step = (data: LareeData) => Partial<LareeData>
+
 /** Add rows for awards earned since the last look. Awards are never taken back. */
-function awardBadges(data: LareeData, athleteId: AthleteId, today: DayOffset): Badge[] {
-  const have = new Set(data.badges.map((b) => b.id))
-  const fresh = earnedAwards(data, athleteId, today)
-    .filter((a) => !have.has(a.id))
-    .map((a): Badge => ({ id: a.id, athleteId: a.athleteId, key: a.key, earnedDay: a.earnedDay, sourceItemId: a.sourceItemId }))
-  return fresh.length === 0 ? data.badges : [...data.badges, ...fresh]
-}
+const awardBadges =
+  (athleteId: AthleteId): Step =>
+  (data) => {
+    const have = new Set(data.badges.map((b) => b.id))
+    const fresh = earnedAwards(data, athleteId, clockToday())
+      .filter((a) => !have.has(a.id))
+      .map((a): Badge => ({ id: a.id, athleteId: a.athleteId, key: a.key, earnedDay: a.earnedDay, sourceItemId: a.sourceItemId }))
+    return fresh.length === 0 ? {} : { badges: [...data.badges, ...fresh] }
+  }
+
+/** After activities, check-ins or the plan change: re-match, re-run the flag rules, award badges. */
+const settle = (athleteId: AthleteId, evalDay: DayOffset = clockToday()): Step[] => [
+  (d) => ({ activities: rematch(d, athleteId, Math.max(clockToday(), evalDay)) }),
+  (d) => runFlags(d, athleteId, clockToday()),
+  awardBadges(athleteId),
+]
 
 const sameValue = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b)
 
@@ -325,21 +331,26 @@ function applyChanges(planned: readonly PlannedWorkout[], changes: readonly Plan
 export const useLaree = create<LareeState>()(
   persist(
     (set, get) => {
-      const patch = (fn: (d: LareeData) => Partial<LareeData>) => set((s) => ({ data: { ...s.data, ...fn(s.data) } }))
-      /** After activities, check-ins or the plan change: re-match, re-run the flag rules, award badges. */
-      const settle = (athleteId: AthleteId, evalDay: DayOffset = clockToday()) => {
-        patch((d) => ({ activities: rematch(d, athleteId, Math.max(clockToday(), evalDay)) }))
-        patch((d) => runFlags(d, athleteId, clockToday()))
-        patch((d) => ({ badges: awardBadges(d, athleteId, clockToday()) }))
+      /**
+       * Take these steps in order, as one update: every update saves the whole store. When a step
+       * fails, the ones before it are kept: a record the rules cannot read must not cost the person
+       * the one they just made.
+       */
+      const update = (steps: readonly Step[], rest: Partial<LareeState> = {}) => {
+        let { data } = get()
+        try {
+          for (const step of steps) data = { ...data, ...step(data) }
+        } finally {
+          set({ ...rest, data })
+        }
       }
+      const patch = (step: Step) => update([step])
       const applyBatch = (changes: readonly PlanChange[], label: string): string[] => {
         const r = applyChanges(get().data.planned, changes)
         if (r.before.length === 0 && r.added.length === 0) return []
-        patch(() => ({ planned: r.list }))
-        r.athleteIds.forEach((id) => settle(id))
-        set((s) => ({
-          undoStack: [...s.undoStack, { label, before: r.before, added: r.added, athleteIds: r.athleteIds }],
-        }))
+        update([() => ({ planned: r.list }), ...r.athleteIds.flatMap((id) => settle(id))], {
+          undoStack: [...get().undoStack, { label, before: r.before, added: r.added, athleteIds: r.athleteIds }],
+        })
         return r.added
       }
       return {
@@ -351,10 +362,11 @@ export const useLaree = create<LareeState>()(
         unreadable: isSavedDataUnreadable(),
         undoStack: [],
 
-        logActivity: (activity) => {
-          patch((d) => ({ activities: [...d.activities.filter((a) => a.id !== activity.id), activity] }))
-          settle(activity.athleteId, activity.day)
-        },
+        logActivity: (activity) =>
+          update([
+            (d) => ({ activities: [...d.activities.filter((a) => a.id !== activity.id), activity] }),
+            ...settle(activity.athleteId, activity.day),
+          ]),
         moveWorkout: (id, day, order) => {
           const w = get().data.planned.find((p) => p.id === id)
           if (!w) return
@@ -366,17 +378,16 @@ export const useLaree = create<LareeState>()(
           if (w) applyBatch([{ kind: 'delete', id }], `Removed ${w.title}`)
         },
         undo: () => {
-          const entry = get().undoStack[get().undoStack.length - 1]
+          const entry = get().undoStack.at(-1)
           if (!entry) return
-          set((s) => ({ undoStack: s.undoStack.slice(0, -1) }))
-          patch((d) => {
+          const putBack: Step = (d) => {
             const gone = new Set(entry.added)
             const restored = new Map(entry.before.map((w) => [w.id, w]))
             const kept = d.planned.filter((w) => !gone.has(w.id)).map((w) => restored.get(w.id) ?? w)
             const present = new Set(kept.map((w) => w.id))
             return { planned: [...kept, ...entry.before.filter((w) => !present.has(w.id))] }
-          })
-          entry.athleteIds.forEach((id) => settle(id))
+          }
+          update([putBack, ...entry.athleteIds.flatMap((id) => settle(id))], { undoStack: get().undoStack.slice(0, -1) })
         },
         saveTemplate: (template) =>
           patch((d) => ({
@@ -384,17 +395,18 @@ export const useLaree = create<LareeState>()(
               ? d.templates.map((t) => (t.id === template.id ? template : t))
               : [...d.templates, template],
           })),
-        saveCheckIn: (checkIn) => {
-          patch((d) => ({
-            // One check-in per athlete per day: saving again replaces it.
-            checkIns: [
-              ...d.checkIns.filter((c) => !(c.athleteId === checkIn.athleteId && c.day === checkIn.day)),
-              checkIn,
-            ].toSorted((a, b) => a.day - b.day),
-            skippedCheckIns: d.skippedCheckIns.filter((s) => !(s.athleteId === checkIn.athleteId && s.day === checkIn.day)),
-          }))
-          settle(checkIn.athleteId)
-        },
+        saveCheckIn: (checkIn) =>
+          update([
+            (d) => ({
+              // One check-in per athlete per day: saving again replaces it.
+              checkIns: [
+                ...d.checkIns.filter((c) => !(c.athleteId === checkIn.athleteId && c.day === checkIn.day)),
+                checkIn,
+              ].toSorted((a, b) => a.day - b.day),
+              skippedCheckIns: d.skippedCheckIns.filter((s) => !(s.athleteId === checkIn.athleteId && s.day === checkIn.day)),
+            }),
+            ...settle(checkIn.athleteId),
+          ]),
         skipCheckIn: (athleteId, day = clockToday()) =>
           patch((d) =>
             d.checkIns.some((c) => c.athleteId === athleteId && c.day === day) ||
@@ -402,7 +414,7 @@ export const useLaree = create<LareeState>()(
               ? {}
               : { skippedCheckIns: [...d.skippedCheckIns, { athleteId, day }] },
           ),
-        resettle: (athleteId) => settle(athleteId),
+        resettle: (athleteIds) => update(athleteIds.flatMap((id) => settle(id))),
         acknowledgeFlag: (flagId, athleteId, day = clockToday()) =>
           patch((d) => changeFlags(d, athleteId, (state) => acknowledgeFlag(state, flagId, day))),
         resolveFlag: (flagId, athleteId, note, day = clockToday()) =>
@@ -416,13 +428,10 @@ export const useLaree = create<LareeState>()(
           return true
         },
         sendKudos: (input, day = clockToday()) => {
-          patch((d) => {
-            const k: Kudos = { id: newId(), athleteId: input.athleteId, day, seenByAthlete: false }
-            if (input.activityId !== undefined) k.activityId = input.activityId
-            if (input.message !== undefined && input.message.trim() !== '') k.message = input.message.trim()
-            return { kudos: [...d.kudos, k] }
-          })
-          patch((d) => ({ badges: awardBadges(d, input.athleteId, clockToday()) }))
+          const k: Kudos = { id: newId(), athleteId: input.athleteId, day, seenByAthlete: false }
+          if (input.activityId !== undefined) k.activityId = input.activityId
+          if (input.message !== undefined && input.message.trim() !== '') k.message = input.message.trim()
+          update([(d) => ({ kudos: [...d.kudos, k] }), awardBadges(input.athleteId)])
         },
         markKudosSeen: (athleteId, kudosIds) =>
           patch((d) => ({
@@ -438,18 +447,19 @@ export const useLaree = create<LareeState>()(
             const { [activityId]: _old, ...rest } = d.activityNotes
             return { activityNotes: text ? { ...rest, [activityId]: text } : rest }
           }),
-        changeThreshold: (athleteId, kind, value, effectiveFromDay, source = 'coachEdit') => {
-          patch((d) => ({
-            // History is kept: a new row, except that the same kind on the same day is replaced.
-            thresholds: [
-              ...d.thresholds.filter(
-                (t) => !(t.athleteId === athleteId && t.kind === kind && t.effectiveFromDay === effectiveFromDay),
-              ),
-              { athleteId, kind, value, effectiveFromDay, source },
-            ],
-          }))
-          patch((d) => ({ badges: awardBadges(d, athleteId, clockToday()) }))
-        },
+        changeThreshold: (athleteId, kind, value, effectiveFromDay, source = 'coachEdit') =>
+          update([
+            (d) => ({
+              // History is kept: a new row, except that the same kind on the same day is replaced.
+              thresholds: [
+                ...d.thresholds.filter(
+                  (t) => !(t.athleteId === athleteId && t.kind === kind && t.effectiveFromDay === effectiveFromDay),
+                ),
+                { athleteId, kind, value, effectiveFromDay, source },
+              ],
+            }),
+            awardBadges(athleteId),
+          ]),
         addRace: (race) => {
           const id = newId()
           patch((d) => ({ races: [...d.races, { ...race, id }] }))
