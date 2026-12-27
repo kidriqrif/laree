@@ -6,7 +6,6 @@ import type { ComponentPropsWithoutRef, CSSProperties } from 'react';
 import { LANE_SPORTS, lapText, plannedHoursText, SPORT_NAMES } from '../domain/gamification.ts';
 import type { Lane, LapState } from '../domain/gamification.ts';
 import { displayPct } from '../domain/metrics/compliance.ts';
-import type { Sport } from '../domain/types.ts';
 import { SPORT_LABEL, StatusGlyph } from '../ui/core/glyphs.tsx';
 import styles from './TrackLap.module.css';
 
