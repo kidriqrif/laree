@@ -22,7 +22,7 @@ const sessionOf = (id: string, expiresAt = Date.now() / 1000 + 3600) => ({
 })
 
 /** The API as this app meets it: unreachable while offline, and 401 for anyone who is not signed in. */
-const api = { online: false, clockAheadS: 0, renewals: 0, tables: new Map<string, Map<string, Record<string, unknown>>>() }
+const api = { online: false, failing: false, clockAheadS: 0, renewals: 0, tables: new Map<string, Map<string, Record<string, unknown>>>() }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const answer = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   if (!api.online) throw new TypeError('Failed to fetch')
@@ -36,7 +36,7 @@ const answer = async (input: RequestInfo | URL, init?: RequestInit): Promise<Res
   if (uid !== ME && uid !== OTHER) return json({ code: '42501', message: 'permission denied for table activities' }, 401)
   const table = pathname.split('/').at(-1) ?? ''
   if (table === 'server_now') return json(new Date().toISOString())
-  if (table === 'profiles') return json(profileOf(uid))
+  if (table === 'profiles') return api.failing ? json({ message: 'try later' }, 500) : json(profileOf(uid))
   const rows = api.tables.get(table) ?? new Map<string, Record<string, unknown>>()
   api.tables.set(table, rows)
   if (init?.method === 'POST' && !pathname.includes('/rpc/')) {
@@ -51,7 +51,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: T0 })
   vi.stubGlobal('fetch', answer)
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-  Object.assign(api, { online: false, clockAheadS: 0, renewals: 0 })
+  Object.assign(api, { online: false, failing: false, clockAheadS: 0, renewals: 0 })
   api.tables.clear()
   // A device used before: signed in, its account cached, and the one-hour token long expired.
   const profile = profileOf(ME)
@@ -112,6 +112,20 @@ it('does not start over at every renewal when the device clock is two hours fast
   await vi.advanceTimersByTimeAsync(5_000)
   expect(api.renewals).toBe(settled)
   expect(api.tables.get('activities')?.has('run-1')).toBe(true)
+})
+
+it('loads the account again at the hourly renewal, when the first load failed', async () => {
+  api.online = true
+  localStorage.setItem('laree:auth', JSON.stringify(sessionOf(ME, T0 / 1000 + 3600)))
+  localStorage.removeItem('laree:live:account')
+  api.failing = true
+  const { status } = await openAndLog()
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(status()).toBe('error')
+  api.failing = false
+  await vi.advanceTimersByTimeAsync(61 * 60_000)
+  expect(api.renewals).toBeGreaterThan(0)
+  expect(status()).toBe('ready')
 })
 
 it('does not take another account signing in for the deletion of everything', async () => {
