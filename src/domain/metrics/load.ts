@@ -245,10 +245,11 @@ function swimMethod(input: LoadInput): LoadResult | null {
   const distance = input.summary?.distanceM;
   if (input.sport !== 'swim' || !css || css <= 0 || distance === undefined) return null;
   if (distance < 25) return null;
-  const intensity = distance / input.timerS / (100 / css);
+  const speed = distance / input.timerS;
+  const intensity = speed / (100 / css);
   if (intensity > MAX_PLAUSIBLE_INTENSITY) return null;
   const confidence: Confidence = input.openWater ? 'low' : 'medium';
-  return result((input.timerS / 3600) * intensity ** 3 * 100, 'swim', confidence, intensity);
+  return { ...result((input.timerS / 3600) * intensity ** 3 * 100, 'swim', confidence, intensity), gradedSpeedMps: speed };
 }
 
 /** Heart-rate impulse with b = 1: w(r) = r * e^(r - 1). */
@@ -324,10 +325,10 @@ export function currentLoad(a: Activity, thresholds: LoadThresholds): LoadResult
   let now: number | undefined;
   if (load.method === 'power' && load.weightedPowerW && ftp) now = load.weightedPowerW / ftp;
   if (load.method === 'pace' && load.gradedSpeedMps && pace) now = (load.gradedSpeedMps * pace) / 1000;
-  if (load.method === 'swim' && s.distanceM && css) now = ((s.distanceM / s.durationS) * css) / 100;
+  if (load.method === 'swim' && s.distanceM && css) now = ((load.gradedSpeedMps ?? s.distanceM / s.durationS) * css) / 100;
   if (!now || (load.method !== 'power' && now > MAX_PLAUSIBLE_INTENSITY)) return load;
-  // A swim's speed comes from a timer saved in whole seconds: half a second either way is not a change.
-  if (near(now, was, load.method === 'swim' ? 0.5 / s.durationS + 0.001 : 1e-6)) return load;
+  // An older swim has no saved speed, only a timer in whole seconds: half a second either way is not a change.
+  if (near(now, was, load.method === 'swim' && !load.gradedSpeedMps ? 0.5 / s.durationS + 0.001 : 1e-6)) return load;
   return { ...load, intensity: now, load: load.load * (now / was) ** (load.method === 'swim' ? 3 : 2) };
 }
 

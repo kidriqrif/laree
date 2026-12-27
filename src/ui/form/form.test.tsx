@@ -83,6 +83,20 @@ describe('DurationField', () => {
     expect(input.value).toBe('2:00:00')
   })
 
+  it('keeps a time being typed when the value changes from outside, and reports nothing that was not typed', () => {
+    const onChange = vi.fn<(v: number | null) => void>()
+    const field = (value: number) => <DurationField label="Duration" value={value} onChange={onChange} />
+    const { rerender } = render(field(3600))
+    const input = screen.getByRole('textbox', { name: 'Duration' }) as HTMLInputElement
+    fireEvent.blur(input)
+    expect(onChange).not.toHaveBeenCalled()
+    fireEvent.change(input, { target: { value: '1:15:00' } })
+    rerender(field(2700))
+    expect(input.value).toBe('1:15:00')
+    fireEvent.blur(input)
+    expect(onChange).toHaveBeenLastCalledWith(4500)
+  })
+
   it('shows an announced error for text that is not a time', () => {
     render(<DurationField label="Duration" />)
     const input = screen.getByRole('textbox', { name: 'Duration' })

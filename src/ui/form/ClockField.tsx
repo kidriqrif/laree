@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useState } from 'react'
+import { forwardRef, useEffect, useRef, useState } from 'react'
 import { Group } from 'react-aria-components/Group'
 import { Input } from 'react-aria-components/Input'
 import { TextField as AriaTextField } from 'react-aria-components/TextField'
@@ -37,10 +37,11 @@ const ClockField = forwardRef<HTMLDivElement, ClockInternalProps>(function Clock
   const initial = value ?? defaultValue
   const [text, setText] = useState(initial == null ? '' : format(initial))
   const [local, setLocal] = useState<string | null>(null)
+  const typing = useRef(false)
 
   // Follow outside changes, but never overwrite what the person is mid-way through typing.
   useEffect(() => {
-    if (value === undefined) return
+    if (value === undefined || typing.current) return
     setText((prev) => {
       const parsed = parse(prev)
       if (value === null) return parsed === null && prev.trim() !== '' ? prev : ''
@@ -49,6 +50,9 @@ const ClockField = forwardRef<HTMLDivElement, ClockInternalProps>(function Clock
   }, [value, parse, format])
 
   const commit = () => {
+    // Passing through the field without typing changes nothing.
+    if (!typing.current) return
+    typing.current = false
     if (text.trim() === '') {
       setLocal(null)
       onChange?.(null)
@@ -72,6 +76,7 @@ const ClockField = forwardRef<HTMLDivElement, ClockInternalProps>(function Clock
       ref={ref}
       value={text}
       onChange={(v) => {
+        typing.current = true
         setText(v)
         if (local) setLocal(null)
       }}

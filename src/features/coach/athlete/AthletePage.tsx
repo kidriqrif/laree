@@ -167,7 +167,7 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
             {' · '}
             {aRace ? (
               <>
-                {aRace.name}, {fmtDay(aRace.day)}, {weeksToGo === 0 ? 'this week' : `${weeksToGo} ${weeksToGo === 1 ? 'week' : 'weeks'} to go`}
+                {aRace.name}, {fmtDay(aRace.day)}, {weeksToGo === 0 ? 'this week' : weeksToGo === 1 ? 'next week' : `${weeksToGo} calendar weeks away`}
               </>
             ) : (
               <>

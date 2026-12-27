@@ -57,7 +57,7 @@ describe('summaryDigest', () => {
 
   it('puts a swim in the zone of its average pace', () => {
     const d = summaryDigest('swim', summary(2000, 2000), { cssSPer100m: 100 });
-    expect(d.zones?.filter((s) => s > 0)).toEqual([2000]);
+    expect(d.zones).toEqual([0, 0, 0, 2000, 0]);
     expect(d.run).toBeNull();
   });
 
