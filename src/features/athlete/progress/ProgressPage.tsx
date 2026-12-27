@@ -3,6 +3,7 @@ import { useViewer } from '../../../app/viewer.ts'
 import { currentDay, earnedAwards, selectFitnessSeries, selectProgress, selectWeek } from '../../../data/selectors.ts'
 import { ATHLETES } from '../../../app/people.ts'
 import { useLaree } from '../../../data/store.ts'
+import { hasHistory } from '../../../domain/flags.ts'
 import { BADGE_KEYS } from '../../../domain/gamification.ts'
 import type { BadgeKey } from '../../../domain/gamification.ts'
 import { weekOfDay } from '../../../domain/time.ts'
@@ -135,7 +136,7 @@ export default function ProgressPage() {
                   />
                 </div>
               </ErrorBoundary>
-              {today < 42 ? <p className={styles.muted}>Fitness takes about six weeks to settle, so read this loosely for now.</p> : null}
+              {!hasHistory(series, today) ? <p className={styles.muted}>Fitness takes about six weeks to settle, so read this loosely for now.</p> : null}
               {hero && raceDayPoint ? (
                 <p className={styles.muted}>{raceDayFitness(raceDayPoint.fitness, last.fitness)}</p>
               ) : null}

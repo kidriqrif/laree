@@ -10,6 +10,7 @@ import type { LareeData } from '../../../data/store.ts'
 import { useLaree } from '../../../data/store.ts'
 import { PLAN_LAST_WEEK } from '../../../data/seed/index.ts'
 import { thresholdsOn } from '../../../data/seed/people.ts'
+import { hasHistory } from '../../../domain/flags.ts'
 import { BAND_LABELS, band, displayPct, roundHalfAway } from '../../../domain/metrics/compliance.ts'
 import { formBand } from '../../../domain/metrics/fitness.ts'
 import type { PolarisationResult } from '../../../domain/metrics/zones.ts'
@@ -235,7 +236,7 @@ export default function AnalyticsPage() {
   const rampHigh = rampAboveCaution(ramp)
   const formNow = nowPoint ? formBand(nowPoint.form) : null
   const over = spec.weeks === 0 ? 'plan' : spec.label
-  const warmingUp = today < 42
+  const warmingUp = !hasHistory(analytics.fitness, today)
 
   return (
     <div className={styles.page} data-readonly={readOnly ? 'true' : undefined} data-athlete={athleteId}>

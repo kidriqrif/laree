@@ -4,6 +4,7 @@
  * come from metrics/compliance.ts.
  */
 
+import { SPORT_NAME } from './sports.ts';
 import type {
   Activity,
   AthleteId,
@@ -334,13 +335,8 @@ function isFullLap(ctx: Ctx, week: number, l: LapState): boolean {
   });
 }
 
-const SPORT_NAMES: Record<Sport, string> = {
-  swim: 'Swim',
-  bike: 'Bike',
-  run: 'Run',
-  strength: 'Strength',
-  other: 'Other activity',
-};
+/** The lap names an unplanned "other" session in a sentence, so it says more than "Other". */
+export const SPORT_NAMES: Record<Sport, string> = { ...SPORT_NAME, other: 'Other activity' };
 
 function hm(seconds: number): string {
   const m = Math.round(seconds / 60);
