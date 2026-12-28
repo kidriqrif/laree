@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(33);
+select plan(34);
 
 -- The stack may hold rows of its own.
 delete from reminders;
@@ -110,6 +110,15 @@ insert into private.reminder_emails select pg_temp.at() - interval '1 hour' from
 update reminders set sent_on = '2026-11-30' where user_id = '00000000-0000-4000-a000-0000000000a1';
 select is((select jsonb_object_agg(right(user_id::text, 2), jsonb_build_array(push, email)) from claim_reminders('00000000-0000-4000-a000-00000000000f', true, pg_temp.at())),
   '{"a1": [true, null], "b1": [false, "b1@example.test"]}'::jsonb, 'the last email goes to who waited longest; the push still goes');
+
+-- A1 took back the health agreement, and their reminder was somehow left on.
+delete from private.reminder_emails;
+set local session_replication_role = replica;
+insert into consents (user_id, purpose, granted, text_version) values ('00000000-0000-4000-a000-0000000000a1', 'health_data', false, '2026-11');
+select pg_temp.again();
+set local session_replication_role = origin;
+select is((select array_agg(right(user_id::text, 2)) from claim_reminders('00000000-0000-4000-a000-00000000000f', true, pg_temp.at())), array['b1'],
+  'nobody is reminded once they took the agreement back');
 
 select * from finish();
 rollback;

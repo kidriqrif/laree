@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
-import { CONSENT_VERSION, EMAIL, FREE_COACH_ATHLETES } from './account.ts'
+import { CONSENT_VERSION, EMAIL, FREE_COACH_ATHLETES, useAccount } from './account.ts'
 import type { Account, Invitation } from './account.ts'
 import { HEALTH_CONSENT } from './consentText.ts'
 import { deviceLocale, deviceTimeZone, inMalaysia } from './region.ts'
@@ -22,7 +22,9 @@ const MIN_AGE = 13
 
 async function start(): Promise<void> {
   await refreshAccount()
-  showToast('You’re all set. Welcome to Laree.')
+  // A reload that failed keeps the account as it was, and these steps on screen.
+  const opened = useAccount.getState().account?.profile.onboarded_at
+  showToast(opened ? 'You’re all set. Welcome to Laree.' : 'Saved. Open Laree again when you are online.')
 }
 
 /** First visit: the steps that set up the account. Later visits: invitations to accept. */

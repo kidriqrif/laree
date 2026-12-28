@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(10);
+select plan(12);
 
 insert into auth.users (id, email) values ('00000000-0000-4000-a000-00000000000a', 'coach@example.test');
 update profiles set role = 'coach' where id = '00000000-0000-4000-a000-00000000000a';
@@ -23,6 +23,10 @@ update reminders set push = true;
 select is((select push from reminders), false, 'reminders cannot come back on');
 select is((select count(*)::int from check_ins), 1, 'what was logged before stays');
 select lives_ok($$update check_ins set deleted_at = now() where id = 'ci-1'$$, 'and can still be deleted');
+update check_ins set body = '{"mood": 1}' where id = 'ci-1';
+insert into check_ins (athlete_id, id, day, body, deleted_at) values ('00000000-0000-4000-a000-00000000000a', 'ci-4', current_date, '{"mood": 1}', now());
+select is((select body from check_ins where id = 'ci-1'), '{}', 'a deleted record takes nothing new in');
+select is((select body from check_ins where id = 'ci-4'), '{}', 'nor does one that arrives deleted');
 
 insert into consents (user_id, purpose, granted, text_version) values ('00000000-0000-4000-a000-00000000000a', 'health_data', true, '2026-11');
 select lives_ok($$insert into check_ins (athlete_id, id, day, body) values ('00000000-0000-4000-a000-00000000000a', 'ci-3', current_date, '{}')$$, 'agreeing again starts it again');

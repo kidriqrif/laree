@@ -1,7 +1,8 @@
 name: App error alert
 
 # Fails when the live app reported errors yesterday, and GitHub then emails the owner about the failed
-# run. A whole day (UTC) is counted once, so a late run neither misses an error nor reports it twice.
+# run. It counts the whole day (UTC) before the run, so a few hours' delay changes nothing. A run GitHub
+# drops, or starts after the next midnight, leaves a day uncounted: the errors stay in the table for 30 days.
 # This repository is public, and so are these logs: print the count only, never what the errors say.
 on:
   schedule:

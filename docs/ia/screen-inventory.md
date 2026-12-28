@@ -30,7 +30,7 @@ Structure, routes, flows and naming live in `docs/ia/information-architecture.md
 - A "Skip to content" link comes first in the tab order, before the prototype switcher.
 - Landmarks: the switcher bar is a labelled region ("Prototype controls"), the bottom bar and the rail are `nav` landmarks, the content is `main`, and the calendar's library panel is a labelled `complementary` region.
 - Colour never carries meaning alone. Compliance bands, flags, Form bands, zones and sport colours always have a glyph or a text label as well.
-- Touch targets are at least 44 × 44 px on the athlete side. Coach rows are 28 px high (44 px on a phone or tablet), and every coach target is at least 24 × 24 px.
+- Touch targets are at least 44 × 44 px on the athlete side. Coach rows are 28 px high (44 px on a touch screen under 1024 px wide), and every coach target is at least 24 × 24 px.
 - Every chart has a one-sentence text summary and a "Show as table" control.
 - Animations (the track lap fill and the badge finish tape) respect `prefers-reduced-motion`. With reduced motion, the end state appears at once.
 - Every screen works at 200% zoom and with the keyboard alone.

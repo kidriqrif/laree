@@ -160,7 +160,7 @@ One token set serves both sides. The shell sets `data-register="athlete"` or `da
 | Display type | Anybody, expanded and italic | Anybody, condensed |
 | Numbers | Big, in the display face (assumption) | Atkinson Hyperlegible Mono, tabular and right-aligned |
 | Surfaces | Race-bib cards | Ruled sections with hairlines instead of cards |
-| Hit areas | 44 px touch targets | 28 px table rows; 44 px on a phone or tablet |
+| Hit areas | 44 px touch targets | 28 px table rows; 44 px on a touch screen under 1024 px wide |
 | Navigation | Bottom bar: Today · Week · [+ Log] · Progress · Me | Left rail, keyboard-first |
 | Motion | Playful: the track lap fills and badges get a finish tape | Quiet: short state changes only (assumption) |
 | One screen holds | One main idea | Many athletes and many numbers |
