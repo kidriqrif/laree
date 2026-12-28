@@ -173,6 +173,9 @@ export function simulateSuggestion(f: SuggestFacts): AiSuggestOutput {
   if (f.historyDays < 21) {
     return { ...base, status: 'declined', message: 'Under 21 days of history. A suggestion needs more training logged.' }
   }
+  if (f.unwell) {
+    return { ...base, status: 'declined', message: `This athlete is marked ${f.unwell}. Plan changes until they are well are your call.` }
+  }
   if (f.nextWeek.length === 0) {
     return { ...base, status: 'declined', message: 'There is no plan for next week to adjust.' }
   }

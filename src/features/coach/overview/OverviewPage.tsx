@@ -165,7 +165,7 @@ function TodayCell({ e }: { e: RosterEntry }) {
 }
 
 function checkInWords(e: RosterEntry): string {
-  if (e.checkedInToday) return 'Today'
+  if (e.checkedInToday) return e.day?.checkIn?.unwell ? `Today, ${e.day.checkIn.unwell.kind}` : 'Today'
   if (e.skippedToday) return 'Skipped today'
   if (e.daysSinceCheckIn === null) return 'None yet'
   if (e.daysSinceCheckIn === 1) return 'Yesterday'

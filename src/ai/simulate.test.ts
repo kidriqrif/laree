@@ -89,7 +89,7 @@ describe('simulate', () => {
       { id: 'c', weekday: 'Sunday', sport: 'bike', title: 'Race', durationS: 14400, load: 300, key: true },
     ] as const
     const facts: SuggestFacts = {
-      athleteId: 'irfan', historyDays: 60, firstDay: 70, nextWeek: [...sessions], form: -33, ramp: 5,
+      athleteId: 'irfan', historyDays: 60, unwell: null, firstDay: 70, nextWeek: [...sessions], form: -33, ramp: 5,
       phase: 'build', downWeek: false, flagRuleIds: ['form-deep'], raceWeekdays: ['Sunday'], race: null,
       sports: ['bike'], templates: [],
     }
@@ -105,6 +105,7 @@ describe('simulate', () => {
   it('declines with thin history or no plan', () => {
     const facts = buildSuggestFacts(data(), 'irfan', currentDay())
     expect(simulateSuggestion({ ...facts, historyDays: 10 }).status).toBe('declined')
+    expect(simulateSuggestion({ ...facts, unwell: 'ill' })).toMatchObject({ status: 'declined', message: expect.stringContaining('marked ill') as string })
     expect(simulateSuggestion({ ...facts, nextWeek: [] }).status).toBe('declined')
   })
 

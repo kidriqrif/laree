@@ -119,7 +119,7 @@ describe('suggest next week', () => {
     key,
   })
   const tired = (nextWeek: FactsSession[]): SuggestFacts => ({
-    athleteId: 'irfan', historyDays: 60, firstDay: 119, nextWeek, form: -33, ramp: 5,
+    athleteId: 'irfan', historyDays: 60, unwell: null, firstDay: 119, nextWeek, form: -33, ramp: 5,
     phase: 'build', downWeek: false, flagRuleIds: ['form-deep'], raceWeekdays: [], race: null,
     sports: ['bike'], templates: [],
   })

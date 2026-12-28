@@ -216,6 +216,8 @@ export interface CheckIn {
   restingHr?: number;
   hrvMs?: number;
   note?: string;
+  /** Set while the athlete says they are ill or injured. The note is only this day's. */
+  unwell?: { kind: 'ill' | 'injured'; note: string };
 }
 
 export interface Kudos {

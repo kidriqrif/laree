@@ -32,7 +32,7 @@ import type {
 } from '../../domain/types.ts';
 import { buildActivities } from './activities.ts';
 import { buildCheckIns } from './checkins.ts';
-import type { SeedCheckIn } from './checkins.ts';
+import type { CheckIn } from '../../domain/types.ts';
 import {
   ATHLETES,
   ATHLETE_IDS,
@@ -49,7 +49,6 @@ import { buildPlanned, phasesFor } from './schedule.ts';
 import { TEMPLATES } from './templates.ts';
 
 export type { ActivityStream } from './streams.ts';
-export type { SeedCheckIn } from './checkins.ts';
 export { ATHLETE_IDS, COACH, PLAN_LAST_WEEK, HISTORY_LAST_WEEK, CURRENT_WEEK, START_FORM } from './people.ts';
 
 
@@ -65,7 +64,7 @@ export interface Seed {
   /** Weeks 1 to 29: 16 of history, the current week and the 12 after it. */
   planned: PlannedWorkout[];
   activities: Activity[];
-  checkIns: SeedCheckIn[];
+  checkIns: CheckIn[];
   /** Flag records with their full lifecycle, per athlete, for the rules engine. */
   flagsState: Record<AthleteId, FlagsState>;
   kudos: Kudos[];
@@ -120,7 +119,7 @@ function replay(
   athlete: Athlete,
   planned: readonly PlannedWorkout[],
   activities: readonly Activity[],
-  checkIns: readonly SeedCheckIn[],
+  checkIns: readonly CheckIn[],
   fitness: readonly FitnessPoint[],
   today: DayOffset,
 ): FlagsState {
@@ -155,7 +154,7 @@ export function generateSeed(options: SeedOptions = {}): Seed {
   const phases: Phase[] = [];
   const planned: PlannedWorkout[] = [];
   const activities: Activity[] = [];
-  const checkIns: SeedCheckIn[] = [];
+  const checkIns: CheckIn[] = [];
   const flagsState = {} as Record<AthleteId, FlagsState>;
 
   for (const athlete of ATHLETES) {
