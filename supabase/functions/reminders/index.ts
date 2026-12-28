@@ -123,6 +123,9 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply(405, { ok: false, reason: 'method' })
   if (stop !== null) {
     if (!UUID.test(stop)) return reply(400, { ok: false, reason: 'key' })
+    // Set on an old project after a restore (docs/dev/runbook.md): the emails it sent still lead here.
+    const moved = Deno.env.get('REMINDERS_MOVED_TO')
+    if (moved) return fetch(`${moved}/functions/v1/reminders?stop=${stop}`, { method: 'POST' })
     const { error } = await asService().from('reminders').update({ email: false }).eq('stop_key', stop)
     return error ? reply(500, { ok: false, reason: 'stop' }) : reply(200, { ok: true })
   }
