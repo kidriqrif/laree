@@ -5,12 +5,13 @@ import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import type { PlanChange } from '../../../data/store.ts'
 import { fmtNumber } from '../../../charts/index.ts'
-import { relativeWeek } from '../../../domain/time.ts'
+import { PHASE_LABEL } from '../../../domain/plan.ts'
+import { WEEKDAYS_SHORT, relativeWeek } from '../../../domain/time.ts'
 import { Button } from '../../../ui/core/index.ts'
 import { Select } from '../../../ui/form/index.ts'
 import type { SelectOption } from '../../../ui/form/index.ts'
 import { Dialog } from '../../../ui/overlay/index.ts'
-import { PHASE_LABEL, WEEKDAYS, proposeFill, toChanges, weekTotal } from './fill.ts'
+import { proposeFill, toChanges, weekTotal } from './fill.ts'
 import type { FillCell, FillWeek } from './fill.ts'
 import styles from './SeasonPage.module.css'
 
@@ -112,7 +113,7 @@ export default function FillDialog({ isOpen, onOpenChange, athleteId, athleteNam
           <thead>
             <tr>
               <th scope="col">Week</th>
-              {WEEKDAYS.map((d) => (
+              {WEEKDAYS_SHORT.map((d) => (
                 <th key={d} scope="col">
                   {d}
                 </th>
@@ -160,7 +161,7 @@ export default function FillDialog({ isOpen, onOpenChange, athleteId, athleteNam
                       {c.kind === 'slot' ? (
                         <>
                           <Select
-                            label={<VisuallyHidden>{`Week ${w.week}, ${WEEKDAYS[c.weekday]}`}</VisuallyHidden>}
+                            label={<VisuallyHidden>{`Week ${w.week}, ${WEEKDAYS_SHORT[c.weekday]}`}</VisuallyHidden>}
                             options={optionsFor(c)}
                             value={c.templateId ?? NONE}
                             onChange={(id) => setCell(w.week, c.key, id === NONE ? null : id)}
@@ -175,7 +176,7 @@ export default function FillDialog({ isOpen, onOpenChange, athleteId, athleteNam
                         </>
                       ) : (
                         <span className={styles.fillMeta}>
-                          <VisuallyHidden>{`Week ${w.week}, ${WEEKDAYS[c.weekday]}: `}</VisuallyHidden>
+                          <VisuallyHidden>{`Week ${w.week}, ${WEEKDAYS_SHORT[c.weekday]}: `}</VisuallyHidden>
                           {c.kind === 'planned' ? `Already planned: ${c.note}` : c.kind === 'rest' ? c.note : c.note}
                         </span>
                       )}

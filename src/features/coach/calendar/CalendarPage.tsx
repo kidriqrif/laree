@@ -9,11 +9,21 @@ import { fmtDay, fmtDuration } from '../../../charts/index.ts'
 import { currentDay, selectRaces, selectWeek } from '../../../data/selectors.ts'
 import type { AthleteDay, PlannedItem } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
-import { displayPct } from '../../../domain/metrics/compliance.ts'
-import { clampWeekOffset, currentWeek, parseWeekOffset, weekOfDay, weekRange } from '../../../domain/time.ts'
-import type { AthleteId, ComplianceBand, DayOffset } from '../../../domain/types.ts'
+import { BAND_LABELS, displayPct } from '../../../domain/metrics/compliance.ts'
+import {
+  WEEKDAYS,
+  WEEKDAYS_SHORT,
+  clampWeekOffset,
+  currentWeek,
+  parseWeekOffset,
+  weekOfDay,
+  weekRange,
+  weekdayIndex,
+} from '../../../domain/time.ts'
+import type { AthleteId, DayOffset } from '../../../domain/types.ts'
 import { Button, EmptyState, IconButton, SportGlyph, StatusGlyph } from '../../../ui/core/index.ts'
-import type { SportKey, StatusKey } from '../../../ui/core/index.ts'
+import type { SportKey } from '../../../ui/core/index.ts'
+import { statusOf } from '../../shared/activity/format.ts'
 import { AthleteSwitcher } from '../AthleteSwitcher.tsx'
 import { DragGrid } from '../../../ui/data/index.ts'
 import type { DragGridColumn, DragGridMove } from '../../../ui/data/index.ts'
@@ -27,21 +37,10 @@ import { newSession, undoIfLatest, undoStepOf } from './sessionModel.ts'
 const SessionEditor = lazy(() => import('./SessionEditor.tsx'))
 
 const MAX_AHEAD = 26
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-
-const BAND_STATUS: Record<ComplianceBand, StatusKey> = {
-  onPlan: 'on-plan',
-  short: 'partial',
-  under: 'partial',
-  over: 'over',
-  wellOver: 'over',
-  missed: 'missed',
-  unplanned: 'unplanned',
-}
 
 const PAST_MESSAGE = "Past days can't take new sessions."
 
-const dayLabel = (day: DayOffset): string => `${WEEKDAYS[((day % 7) + 7) % 7]} ${fmtDay(day)}`
+const dayLabel = (day: DayOffset): string => `${WEEKDAYS[weekdayIndex(day)]} ${fmtDay(day)}`
 
 const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
 const km = (metres: number): string => (metres > 0 ? `${(metres / 1000).toFixed(1)} km` : '0 km')
@@ -64,8 +63,8 @@ function SessionMarks({ item }: { item: PlannedItem }) {
     <>
       {item.workout.keySession ? <span className={styles.key}>Key</span> : null}
       {band ? (
-        <span className={styles.status} title={band}>
-          <StatusGlyph status={BAND_STATUS[band]} size={14} />
+        <span className={styles.status} title={BAND_LABELS[band]}>
+          <StatusGlyph status={statusOf(band)} size={14} />
         </span>
       ) : null}
     </>
@@ -432,7 +431,7 @@ export default function CalendarPage() {
               </th>
               {summary.days.map((d) => (
                 <th key={d.day} scope="col" data-today={d.day === today || undefined}>
-                  {WEEKDAYS[((d.day % 7) + 7) % 7]?.slice(0, 3)}
+                  {WEEKDAYS_SHORT[weekdayIndex(d.day)]}
                 </th>
               ))}
               <th scope="col">Week</th>

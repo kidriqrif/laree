@@ -3,7 +3,7 @@
  * memoised on the identity of its inputs, so `useLaree((s) => selectWeek(s.data, ...))` returns
  * the same object until the data or the arguments change.
  */
-import { flagsOf, isActive } from '../domain/flags.ts'
+import { SEVERITY_RANK, flagsOf, isActive } from '../domain/flags.ts'
 import type { FlagRecord, FlagStatus } from '../domain/flags.ts'
 import { badges as computeBadges, lap, streak } from '../domain/gamification.ts'
 import type { BadgeAward, GamificationInput, LapState, StreakResult } from '../domain/gamification.ts'
@@ -266,8 +266,6 @@ export interface RosterRow {
   nextRace: Race | undefined
   aiConsent: boolean
 }
-
-export const SEVERITY_RANK: Record<Severity, number> = { info: 0, watch: 1, act: 2 }
 
 export const selectRosterRows = memoize(
   (data: LareeData, today: DayOffset): RosterRow[] =>

@@ -5,8 +5,8 @@ import { ATHLETES } from '../../../app/people.ts'
 import type { SeedCheckIn } from '../../../data/seed/index.ts'
 import { useLaree } from '../../../data/store.ts'
 import { baselineOrStored } from '../../../domain/baselines.ts'
-import { flagsOf, lifecycleOf, sameLifecycle } from '../../../domain/flags.ts'
-import type { FlagRecord, FlagRuleId, Severity } from '../../../domain/flags.ts'
+import { SEVERITY_RANK, flagsOf, lifecycleOf, sameLifecycle } from '../../../domain/flags.ts'
+import type { FlagRecord, FlagRuleId } from '../../../domain/flags.ts'
 import type { AthleteId, DayOffset } from '../../../domain/types.ts'
 import { showToast } from '../../../ui/overlay/index.ts'
 
@@ -140,9 +140,7 @@ export const STATUS_FILTERS: readonly { id: StatusFilter; label: string }[] = [
 ]
 export const isStatusFilter = (v: unknown): v is StatusFilter => STATUS_FILTERS.some((f) => f.id === v)
 
-export const SEVERITY_LABEL: Record<Severity, string> = { act: 'Act', watch: 'Watch', info: 'Info' }
 export const STATUS_TEXT = { open: 'Open', acknowledged: 'Acknowledged', resolved: 'Resolved' } as const
-const SEVERITY_RANK: Record<Severity, number> = { act: 2, watch: 1, info: 0 }
 const STATUS_RANK = { open: 0, acknowledged: 1, resolved: 2 } as const
 
 export const RESOLVED_WINDOW_DAYS = 28

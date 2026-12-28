@@ -21,21 +21,11 @@ import {
 } from '../../../domain/time.ts'
 import type { Activity, ActivitySummary, AthleteId, DayOffset, LoadResult, PlannedWorkout, Sport } from '../../../domain/types.ts'
 import type { ParsedActivity } from '../../../io/import/types.ts'
-import { sessionName } from '../../shared/activity/format.ts'
+import { sessionName, sportName } from '../../shared/activity/format.ts'
 import { newId } from '../../../data/ids.ts'
 
 export const NOT_PLANNED = 'none'
 export const LOG_BACK_DAYS = 7
-
-export const SPORT_NAMES: Record<Sport, string> = {
-  swim: 'Swim',
-  bike: 'Bike',
-  run: 'Run',
-  strength: 'Strength',
-  other: 'Other',
-}
-
-export const SPORTS: Sport[] = ['swim', 'bike', 'run', 'strength', 'other']
 
 export const EFFORT_NAMES = [
   'Very easy',
@@ -139,7 +129,7 @@ export function defaultMatch(options: readonly MatchOption[], prematched: string
 /** "Today · Run · Easy run": the sport is named once, so a "Run:" prefix on the title is dropped. */
 export function matchLabel(o: MatchOption, today: DayOffset): string {
   const { day, sport, title } = o.workout
-  return `${dayLabel(day, today)} · ${SPORT_NAMES[sport]} · ${sessionName(title, sport)}${o.logged ? ' (logged)' : ''}`
+  return `${dayLabel(day, today)} · ${sportName(sport)} · ${sessionName(title, sport)}${o.logged ? ' (logged)' : ''}`
 }
 
 /** The log the chosen session already has, if any. */
@@ -301,7 +291,7 @@ export function buildSyncedActivity(b: SyncBuild): Activity {
     day: b.day,
     startMinute: b.startMinute,
     sport: b.sport,
-    title: b.workout?.title ?? `${SPORT_NAMES[b.sport]} session`,
+    title: b.workout?.title ?? `${sportName(b.sport)} session`,
     source: 'simulatedDevice',
     summary,
     load,
@@ -439,12 +429,12 @@ export function importIssue(
     return {
       kind: 'duplicate',
       activityId: dup.id,
-      text: `You already have this session: ${SPORT_NAMES[dup.sport]}, ${dayText(dup.day)}, ${clockText(dup.startMinute)}.`,
+      text: `You already have this session: ${sportName(dup.sport)}, ${dayText(dup.day)}, ${clockText(dup.startMinute)}.`,
     }
   }
   return null
 }
 
 export function importTitle(workout: PlannedWorkout | undefined, sport: Sport, matched: boolean): string {
-  return matched && workout ? workout.title : `${SPORT_NAMES[sport]} session`
+  return matched && workout ? workout.title : `${sportName(sport)} session`
 }

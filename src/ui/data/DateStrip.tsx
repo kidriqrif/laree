@@ -1,10 +1,8 @@
 import { forwardRef, useRef } from 'react'
 import type { HTMLAttributes, KeyboardEvent, ReactNode } from 'react'
-import { dayToDate, today as todayFn, weekRange } from '../../domain/time.ts'
+import { WEEKDAYS, WEEKDAYS_SHORT, dayToDate, today as todayFn, weekRange } from '../../domain/time.ts'
 import styles from './DateStrip.module.css'
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
-const WEEKDAYS_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -68,7 +66,7 @@ export const DateStrip = forwardRef<HTMLDivElement, DateStripProps>(function Dat
         const selected = day === value
         const isToday = day === todayDay
         const mark = markLabels?.[day]
-        const label = `${WEEKDAYS_LONG[i]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${isToday ? ', today' : ''}${mark ? `, ${mark}` : ''}`
+        const label = `${WEEKDAYS[i]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${isToday ? ', today' : ''}${mark ? `, ${mark}` : ''}`
         return (
           <button
             key={day}
@@ -87,7 +85,7 @@ export const DateStrip = forwardRef<HTMLDivElement, DateStripProps>(function Dat
             }}
             onClick={() => onChange(day)}
           >
-            <span className={styles.weekday} aria-hidden="true">{WEEKDAYS[i]}</span>
+            <span className={styles.weekday} aria-hidden="true">{WEEKDAYS_SHORT[i]}</span>
             <span className={styles.date} aria-hidden="true">{d.getUTCDate()}</span>
             <span className={styles.mark} aria-hidden="true">
               {marks?.[day] ?? (isToday ? <span className={styles.todayDot} /> : null)}

@@ -16,9 +16,10 @@ import {
   selectWeek,
 } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
-import { flagValuesLine, RULES } from '../../../domain/flags.ts'
+import { flagValuesLine, RULES, SEVERITY_LABEL } from '../../../domain/flags.ts'
 import type { FlagRecord } from '../../../domain/flags.ts'
-import { weekdayIndex, weekOfDay, weekRange } from '../../../domain/time.ts'
+import { PHASE_LABEL } from '../../../domain/plan.ts'
+import { WEEKDAYS_SHORT, weekdayIndex, weekOfDay, weekRange } from '../../../domain/time.ts'
 import type { Activity, AthleteId } from '../../../domain/types.ts'
 import { buttonClass, Card, EmptyState, SPORT_LABEL } from '../../../ui/core/index.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
@@ -31,16 +32,6 @@ import styles from './AthletePage.module.css'
 
 const ThresholdsDialog = lazy(() => import('./ThresholdsDialog.tsx'))
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
-const SEVERITY_LABEL = { act: 'Act', watch: 'Watch', info: 'Info' } as const
-const PHASE_LABEL = {
-  base: 'Base',
-  build: 'Build',
-  peak: 'Peak',
-  taper: 'Taper',
-  race: 'Race week',
-  recovery: 'Recovery',
-} as const
 const FLAG_PARAM = 'flag'
 const HISTORY_DAYS = 112
 const notDrawn = (name: string) => (
@@ -247,7 +238,7 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
               {strip.map((d) => (
                 <li key={d.day} className={styles.day} data-today={d.day === today ? 'true' : undefined}>
                   <span className={styles.dayName}>
-                    {WEEKDAYS[weekdayIndex(d.day)]} {fmtDay(d.day)}
+                    {WEEKDAYS_SHORT[weekdayIndex(d.day)]} {fmtDay(d.day)}
                   </span>
                   <span data-numeric>
                     {d.activities.length} done of {d.planned.length} planned

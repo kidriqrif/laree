@@ -18,8 +18,10 @@ import {
 } from '../../../data/selectors.ts'
 import type { AthleteDay } from '../../../data/selectors.ts'
 import type { LareeData } from '../../../data/store.ts'
-import type { FlagRecord, Severity } from '../../../domain/flags.ts'
+import { SEVERITY_RANK } from '../../../domain/flags.ts'
+import type { FlagRecord } from '../../../domain/flags.ts'
 import { band, displayPct, roundHalfAway } from '../../../domain/metrics/compliance.ts'
+import { PHASE_LABEL } from '../../../domain/plan.ts'
 import { weekOfDay } from '../../../domain/time.ts'
 import type { AthleteId, ComplianceBand, DayOffset, PhaseKind, PlannedWorkout, Race } from '../../../domain/types.ts'
 
@@ -34,18 +36,6 @@ export const TREND_WEEKS = 8
 
 /** Key sessions missed this many days back still count as needing attention. */
 export const MISSED_WINDOW_DAYS = 7
-
-export const PHASE_LABEL: Record<PhaseKind, string> = {
-  base: 'Base',
-  build: 'Build',
-  peak: 'Peak',
-  taper: 'Taper',
-  race: 'Race week',
-  recovery: 'Recovery',
-}
-
-export const SEVERITY_LABEL: Record<Severity, string> = { act: 'Act', watch: 'Watch', info: 'Info' }
-const SEVERITY_RANK: Record<Severity, number> = { info: 0, watch: 1, act: 2 }
 
 export interface RosterEntry {
   id: AthleteId

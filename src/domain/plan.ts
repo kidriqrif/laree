@@ -2,6 +2,15 @@
 import { weekOfDay } from './time.ts';
 import type { Phase, PhaseKind, Race, WeeklyTarget } from './types.ts';
 
+export const PHASE_LABEL: Record<PhaseKind, string> = {
+  base: 'Base',
+  build: 'Build',
+  peak: 'Peak',
+  taper: 'Taper',
+  race: 'Race week',
+  recovery: 'Recovery',
+};
+
 export interface DeriveOptions {
   /** First plan week; phases are cut off here. Default 1. */
   firstWeek?: number;

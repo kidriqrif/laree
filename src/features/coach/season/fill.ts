@@ -4,6 +4,7 @@
  * Down weeks come out lighter because their weekly target is already lower (domain/plan.ts).
  */
 import type { PlanChange } from '../../../data/store.ts'
+import { PHASE_LABEL } from '../../../domain/plan.ts'
 import { weekRange } from '../../../domain/time.ts'
 import type {
   DayOffset,
@@ -16,25 +17,6 @@ import type {
   WorkoutTemplate,
 } from '../../../domain/types.ts'
 import { sessionFromTemplate } from '../calendar/sessionModel.ts'
-
-export const PHASE_LABEL: Record<PhaseKind, string> = {
-  base: 'Base',
-  build: 'Build',
-  peak: 'Peak',
-  taper: 'Taper',
-  race: 'Race week',
-  recovery: 'Recovery',
-}
-
-export const SPORT_NOUN: Record<Sport, string> = {
-  swim: 'swim',
-  bike: 'bike',
-  run: 'run',
-  strength: 'strength',
-  other: 'other',
-}
-
-export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 
 /** One training day in the weekly pattern. `long` days carry more of the week's load. */
 interface PatternDay {
@@ -134,7 +116,7 @@ export function candidatesFor(templates: readonly WorkoutTemplate[], sport: Spor
 }
 
 export function emptyNote(kind: PhaseKind, sport: Sport): string {
-  return `No library workout tagged for ${PHASE_LABEL[kind]} ${SPORT_NOUN[sport]} sessions.`
+  return `No library workout tagged for ${PHASE_LABEL[kind]} ${sport} sessions.`
 }
 
 function phaseOf(phases: readonly Phase[], week: number): Phase | undefined {

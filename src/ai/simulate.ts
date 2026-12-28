@@ -4,8 +4,8 @@
  * panels do not change when a real model arrives. Nothing here writes a flag.
  */
 import type { PlanChange } from '../data/store.ts'
+import { WEEKDAYS } from '../domain/time.ts'
 import type { PlannedWorkout, WorkoutTemplate } from '../domain/types.ts'
-import { WEEKDAYS } from './facts.ts'
 import type { CheckInFacts, FactsSession, RecapFacts, SuggestFacts } from './facts.ts'
 import { AI_LABEL, MODEL_PLAN, MODEL_SUMMARY } from './types.ts'
 import type { AiCheckInOutput, AiRecapOutput, AiSuggestOutput, SuggestedChange } from './types.ts'

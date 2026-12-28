@@ -6,8 +6,9 @@ import { Button } from '../../../ui/core/index.ts'
 import { DurationField, Select, Switch, TextField } from '../../../ui/form/index.ts'
 import { ConfirmDialog, Drawer, showUndoToast } from '../../../ui/overlay/index.ts'
 import type { Sport } from '../../../domain/types.ts'
+import { SPORT_OPTIONS, sportName } from '../../shared/activity/format.ts'
 import styles from './CalendarPage.module.css'
-import { SPORT_OPTIONS, buildPatch, isDirty, sportLabel, undoIfLatest, undoStepOf, valuesOf, validate } from './sessionModel.ts'
+import { buildPatch, isDirty, undoIfLatest, undoStepOf, valuesOf, validate } from './sessionModel.ts'
 import type { EditorValues } from './sessionModel.ts'
 
 export interface SessionEditorProps {
@@ -85,7 +86,7 @@ export default function SessionEditor({ workoutId, readOnly, onClose }: SessionE
         {readOnly ? (
           <dl className={styles.details}>
             <dt>Sport</dt>
-            <dd>{sportLabel(workout.sport)}</dd>
+            <dd>{sportName(workout.sport)}</dd>
             <dt>Day</dt>
             <dd>{fmtDay(workout.day)}</dd>
             <dt>Duration</dt>
@@ -107,7 +108,7 @@ export default function SessionEditor({ workoutId, readOnly, onClose }: SessionE
             />
             <Select
               label="Sport"
-              options={SPORT_OPTIONS.map((o) => ({ id: o.id, label: o.label }))}
+              options={SPORT_OPTIONS}
               value={values.sport}
               onChange={(id) => set({ sport: id as Sport })}
             />

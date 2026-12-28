@@ -26,23 +26,23 @@ import { useCoachReadOnly } from '../../../app/useCoachReadOnly.ts'
 import { DASH, FORM_BAND_LABEL, Sparkline, fmtDay, fmtNumber, fmtSigned } from '../../../charts/index.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
-import { flagValuesLine, RULES } from '../../../domain/flags.ts'
+import { flagValuesLine, RULES, SEVERITY_LABEL } from '../../../domain/flags.ts'
 import type { Severity } from '../../../domain/flags.ts'
 import { BAND_LABELS } from '../../../domain/metrics/compliance.ts'
 import { formBand } from '../../../domain/metrics/fitness.ts'
-import { weekdayIndex } from '../../../domain/time.ts'
-import type { ComplianceBand, Sport } from '../../../domain/types.ts'
+import { PHASE_LABEL } from '../../../domain/plan.ts'
+import { WEEKDAYS, weekdayIndex } from '../../../domain/time.ts'
+import type { Sport } from '../../../domain/types.ts'
 import { SportGlyph, StatusGlyph } from '../../../ui/core/index.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { SeverityGlyph } from '../../../ui/core/SeverityGlyph.tsx'
-import type { SportKey, StatusKey } from '../../../ui/core/index.ts'
+import type { SportKey } from '../../../ui/core/index.ts'
 import { DataTable } from '../../../ui/data/index.ts'
 import type { DataTableColumn } from '../../../ui/data/index.ts'
 import { IconChevronRight, IconFlag, IconWarning } from '../../../ui/icons/index.ts'
+import { statusOf } from '../../shared/activity/format.ts'
 import {
   DEFAULT_SORT,
-  PHASE_LABEL,
-  SEVERITY_LABEL,
   SORT_PREF,
   SORT_VALUE,
   TREND_WEEKS,
@@ -58,20 +58,8 @@ import {
 import type { AttentionItem, RosterEntry, RosterSort, SortColumn, TeamStatus } from './roster.ts'
 import styles from './OverviewPage.module.css'
 
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-
 /** A check-in gap this many days long gets the caution colour. */
 const CHECKIN_CAUTION_DAYS = 3
-
-const BAND_STATUS: Record<ComplianceBand, StatusKey> = {
-  onPlan: 'on-plan',
-  short: 'partial',
-  under: 'partial',
-  over: 'over',
-  wellOver: 'over',
-  missed: 'missed',
-  unplanned: 'unplanned',
-}
 
 const SPORTS = new Set<Sport>(['swim', 'bike', 'run', 'strength'])
 const isSportKey = (s: Sport): s is SportKey => SPORTS.has(s)
@@ -147,8 +135,8 @@ function DaysCell({ e }: { e: RosterEntry }) {
 function WeekCell({ e }: { e: RosterEntry }) {
   if (e.complianceShown === null || e.complianceBand === null) return dash('Nothing due yet this week.')
   return (
-    <span className={styles.withGlyph} data-band={BAND_STATUS[e.complianceBand]}>
-      <StatusGlyph status={BAND_STATUS[e.complianceBand]} size={12} />
+    <span className={styles.withGlyph} data-band={statusOf(e.complianceBand)}>
+      <StatusGlyph status={statusOf(e.complianceBand)} size={12} />
       <span>{fmtNumber(e.complianceShown)}%</span>
       <span className="sr-only">, {BAND_LABELS[e.complianceBand].toLowerCase()}</span>
     </span>
@@ -166,8 +154,8 @@ function TodayCell({ e }: { e: RosterEntry }) {
       {isSportKey(sport) ? <SportGlyph sport={sport} size={14} /> : null}
       <span className={styles.todayTitle}>{first.workout.title}</span>
       {band ? (
-        <span className={styles.withGlyph} data-band={BAND_STATUS[band]}>
-          <StatusGlyph status={BAND_STATUS[band]} size={12} />
+        <span className={styles.withGlyph} data-band={statusOf(band)}>
+          <StatusGlyph status={statusOf(band)} size={12} />
           <span className="sr-only">{BAND_LABELS[band]}</span>
         </span>
       ) : null}

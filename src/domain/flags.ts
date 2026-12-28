@@ -7,7 +7,7 @@ import { baseline, readingsOf } from './baselines.ts';
 import type { Baseline } from './baselines.ts';
 import { roundHalfAway } from './metrics/fitness.ts';
 import type { FitnessPoint } from './metrics/fitness.ts';
-import { weekdayIndex, weekOfDay } from './time.ts';
+import { WEEKDAYS_SHORT, weekdayIndex, weekOfDay } from './time.ts';
 import type { ComplianceBand } from './types.ts';
 
 // ---------------------------------------------------------------- types
@@ -23,6 +23,9 @@ export type FlagRuleId =
   | 'key-missed';
 
 export type Severity = 'info' | 'watch' | 'act';
+export const SEVERITY_LABEL: Record<Severity, string> = { act: 'Act', watch: 'Watch', info: 'Info' };
+/** Higher is more serious. */
+export const SEVERITY_RANK: Record<Severity, number> = { info: 0, watch: 1, act: 2 };
 export type FlagStatus = 'open' | 'acknowledged' | 'resolved';
 export type FlagResolution = 'auto' | 'coach' | 'no-data' | 'week-ended';
 export type FlagValues = Record<string, number | string>;
@@ -378,7 +381,6 @@ function formDeep(ctx: Ctx): Outcome {
   return { state: fires ? 'true' : 'false', values, clear: !fires };
 }
 
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 const SPORT_NAMES: Record<string, string> = {
   swim: 'Swim',
   bike: 'Bike',
@@ -400,7 +402,7 @@ function keyMissed(ctx: Ctx, athleteId: string): Outcome {
   const missed = keys.filter((p) => p.day < ctx.d && band.get(p.id) === 'missed').sort((a, b) => a.day - b.day);
   const done = keys.filter((p) => p.day < ctx.d && band.get(p.id) !== undefined && band.get(p.id) !== 'missed').length;
   const list = missed
-    .map((p) => `${DAY_NAMES[weekdayIndex(p.day)] ?? ''} ${SPORT_NAMES[p.sport] ?? p.sport} ${p.title}`)
+    .map((p) => `${WEEKDAYS_SHORT[weekdayIndex(p.day)] ?? ''} ${SPORT_NAMES[p.sport] ?? p.sport} ${p.title}`)
     .join(', ');
   const values: FlagValues = { count: missed.length, missed: list, done, planned: keys.length };
   const fires = missed.length >= 2;
