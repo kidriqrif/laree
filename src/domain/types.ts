@@ -21,7 +21,7 @@ export interface LoadResult {
   intensity: number | null;
   /** Power method only. */
   weightedPowerW?: number;
-  /** Pace method only. */
+  /** Pace method, and the plain average speed of a swim. */
   gradedSpeedMps?: number;
 }
 

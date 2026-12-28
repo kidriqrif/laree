@@ -26,14 +26,14 @@ const TIMEOUT_MS = 20_000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // Free OpenRouter models, tried in turn: a busy free model answers 429 and the next one is asked.
-// Thinking is switched off where a model has it: it would spend the whole answer on thinking.
+// Thinking is switched off, or set low where it cannot be: it counts towards max_tokens.
 const OPENROUTER = { baseUrl: 'https://openrouter.ai/api/v1', keyEnv: 'OPENROUTER_API_KEY' }
 const DEFAULT_PROVIDERS: Provider[] = [
   { name: 'OpenRouter', ...OPENROUTER, model: 'nvidia/nemotron-3-ultra-550b-a55b:free', extra: { reasoning: { enabled: false } } },
   { name: 'OpenRouter', ...OPENROUTER, model: 'google/gemma-4-31b-it:free' },
   { name: 'OpenRouter', ...OPENROUTER, model: 'google/gemma-4-26b-a4b-it:free' },
-  { name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', keyEnv: 'GROQ_API_KEY' },
-  { name: 'Google', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash', keyEnv: 'GEMINI_API_KEY' },
+  { name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b', keyEnv: 'GROQ_API_KEY', extra: { reasoning_effort: 'low' } },
+  { name: 'Google', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.6-flash', keyEnv: 'GEMINI_API_KEY', extra: { reasoning_effort: 'low' } },
 ]
 
 function providers(): Provider[] {
@@ -105,7 +105,8 @@ async function ask(p: Provider, key: string, draft: Draft): Promise<Outcome> {
         ...p.extra,
         model: p.model,
         temperature: 0.2,
-        max_tokens: 400,
+        // About 400 for the answer, the rest for models that must think first.
+        max_tokens: 1500,
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: SYSTEM(draft.feature) },

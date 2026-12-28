@@ -14,11 +14,13 @@
  */
 import { useLaree } from '../../data/store.ts'
 import type { LareeData } from '../../data/store.ts'
-import { diffData } from './diff.ts'
+import { today } from '../../domain/time.ts'
+import { diffData, opKey } from './diff.ts'
 import type { Op } from './diff.ts'
 import { SPECS } from './docs.ts'
 import type { Row, Scope, SyncContext } from './docs.ts'
-import type { Outbox, SendBatch } from './outbox.ts'
+import { memoryOutboxStore, Outbox } from './outbox.ts'
+import type { SendBatch } from './outbox.ts'
 import { useSyncStatus } from './syncStatus.ts'
 import type { SyncStatus } from './syncStatus.ts'
 
@@ -83,6 +85,10 @@ export function startSync(opts: SyncOptions): SyncHandle {
   let stopped = false
   let failures = 0
   let retryAt = 0
+  /** What the calculations after a pull change, kept apart from what a person changed (`correct`). */
+  let corrections: Op[] | null = null
+  /** The day the rules last ran for everyone. They run again when it changes, so after midnight too. */
+  let ruledOn = -1
   /**
    * Tables to rebuild on the next pull even if nothing changed there: a refused write must be
    * undone, and a rebuild that failed must be tried again.
@@ -119,6 +125,10 @@ export function startSync(opts: SyncOptions): SyncHandle {
     const ops = diffData(baseline, state.data, ctx)
     baseline = state.data
     if (ops.length === 0) return
+    if (corrections) {
+      corrections.push(...ops)
+      return
+    }
     void outbox.add(ops)
     setStatus({})
     schedule()
@@ -193,7 +203,8 @@ export function startSync(opts: SyncOptions): SyncHandle {
       }
     }
     forced.clear()
-    if (full) for (const id of ctx.athleteIds) touched.add(id)
+    // A rebuild of the activities puts back everyone's saved matches and loads: work them all out again.
+    if (full || tables.has('activities')) for (const id of ctx.athleteIds) touched.add(id)
     hydrated = true
     return touched
   }
@@ -210,6 +221,33 @@ export function startSync(opts: SyncOptions): SyncHandle {
     }
   }
 
+  /**
+   * Work out loads, matches and flags again after a pull, and send what that changes at once. It is
+   * a whole row and there is no check for a newer one, so it must not wait in the queue: hours later
+   * it would replace a file or a coach's decision saved on another device. What cannot be sent now
+   * is dropped, and worked out again from the rows of the next pull.
+   */
+  async function correct(athleteIds: readonly string[]): Promise<void> {
+    const found: Op[] = []
+    corrections = found
+    try {
+      useLaree.getState().resettle(athleteIds)
+    } finally {
+      corrections = null
+    }
+    if (found.length === 0) return
+    // A row with an edit still waiting goes with that edit.
+    const waiting = new Set(outbox.pending.map(opKey))
+    void outbox.add(found.filter((op) => waiting.has(opKey(op))))
+    const now = new Outbox(memoryOutboxStore(found.filter((op) => !waiting.has(opKey(op)))))
+    await now.load()
+    const sent = await now.flush(backend.send, isStopped)
+    for (const op of [...sent.rejected, ...now.pending]) forced.add(op.table)
+    if (stopped) return
+    if (sent.rejected.length > 0) opts.onRejected?.(sent.rejected, sent.message)
+    if (sent.stalled) throw new Error(sent.message ?? 'The server could not be reached')
+  }
+
   async function round(): Promise<void> {
     if (!(await queueRead()) || stopped) return
     setStatus({ syncing: true })
@@ -221,8 +259,13 @@ export function startSync(opts: SyncOptions): SyncHandle {
       if (sent.stalled) throw new Error(sent.message ?? 'The server could not be reached')
       const touched = await pull()
       if (stopped) return
-      const changed = ctx.athleteIds.filter((id) => touched.has(id))
-      if (changed.length > 0) useLaree.getState().resettle(changed)
+      const day = today()
+      const changed = ctx.athleteIds.filter((id) => day !== ruledOn || touched.has(id))
+      // Until it has gone through, the next round works everyone out again.
+      ruledOn = -1
+      if (changed.length > 0) await correct(changed)
+      if (stopped) return
+      ruledOn = day
       failures = 0
       retryAt = 0
       setStatus({

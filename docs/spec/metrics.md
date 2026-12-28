@@ -53,6 +53,8 @@ Each threshold (FTP, threshold run pace, CSS, LTHR and resting heart rate) is a 
 
 When the coach saves a new value, loads from its effective day onwards are recomputed. Loads before that day are never touched. For example, Amir's FTP rises from 245 W to 255 W in history week 9: rides before the effective day keep the loads they got with 245 W.
 
+A recording's per-second readings are not kept, so its power, pace or swim load is scaled by its intensity. Its heart-rate load, and one made before the sport had any threshold, stay as they were. A quick log is worked out again in full. In the live app the athlete's device does this when it next syncs.
+
 ### 1.5 Numbers
 
 - Keep full double precision through every calculation. Round only for display, and for the band and rule comparisons that say so.

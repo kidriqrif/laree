@@ -284,7 +284,7 @@ async function attempt(send: SendBatch, ops: readonly Op[]): Promise<SendResult>
   }
 }
 
-/** A store in memory, for tests. Outboxes on one store share its lock, as tabs share a queue. */
+/** A store in memory, for writes that must not outlive a round (engine.ts) and for tests. Outboxes on one store share its lock, as tabs share a queue. */
 export function memoryOutboxStore(initial: Op[] = []): OutboxStore & { saved: Op[] } {
   let held: Promise<unknown> = Promise.resolve()
   const box = {

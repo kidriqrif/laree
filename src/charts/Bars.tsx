@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { SPORT_NAME } from '../domain/sports.ts';
 import type { Sport } from '../domain/types.ts';
 import { Axis } from './Axis.tsx';
 import { ChartFrame } from './ChartFrame.tsx';
@@ -32,14 +33,6 @@ export interface BarsProps {
   height?: number;
   className?: string;
 }
-
-const SPORT_NAME: Record<Sport, string> = {
-  swim: 'Swim',
-  bike: 'Bike',
-  run: 'Run',
-  strength: 'Strength',
-  other: 'Other',
-};
 
 /** Texture per sport: swim horizontal lines, bike diagonal, strength cross-hatch, run solid. */
 function texture(sport: Sport | undefined): 'h' | 'd' | 'x' | null {

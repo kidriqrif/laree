@@ -61,9 +61,11 @@ describe('analytics digest', () => {
     expect(first.zones).not.toBeNull()
     // The store relinks activities into new objects; the digest must survive that.
     expect(digestOf({ ...a }, th)).toBe(first)
-    const replaced: Activity = { ...a, source: 'manual', day: a.day - 1, summary: { ...a.summary, durationS: 600 } }
-    const second = digestOf(replaced, th)
-    expect(second).toMatchObject({ day: a.day - 1, durationS: 600, zones: null, power: null })
+    const replaced: Activity = { ...a, source: 'manual', day: a.day - 1, summary: { durationS: 600, movingTimeS: 600, avgPowerW: 130 } }
+    const second = digestOf(replaced, { ftp: 200 })
+    // The seeded stream is not this log's: all its time sits in the zone of its average.
+    expect(second).toMatchObject({ day: a.day - 1, durationS: 600, power: null })
+    expect(second.zones).toEqual([0, 600, 0, 0, 0])
   })
 
   it('uses the file digest, not the seeded stream, when an import takes a seeded activity id', () => {

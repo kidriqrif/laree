@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setRoster } from '../../app/people.ts'
 import type { Athlete } from '../../app/people.ts'
 import { emptyLiveData, useLaree } from '../../data/store.ts'
-import { setNow, today } from '../../domain/time.ts'
+import { dayToIso, setNow, today } from '../../domain/time.ts'
 import type { Activity, CheckIn, PlannedWorkout } from '../../domain/types.ts'
 import { opKey } from './diff.ts'
 import type { Op } from './diff.ts'
@@ -348,6 +348,80 @@ describe('sync', () => {
     const c2 = signIn(server, coachCtx)
     await c2.handle.syncNow()
     expect(useLaree.getState().data.kudos[0]?.seenByAthlete).toBe(true)
+  })
+
+  it("a coach's new threshold reaches the athlete, whose device works out the loads and sends them once", async () => {
+    const server = fakeServer()
+    const ride = (id: string, athleteId: string): Activity => ({
+      ...run(today() - 3), id, athleteId, sport: 'bike', source: 'file',
+      load: { load: 100, method: 'power', confidence: 'high', intensity: 1, weightedPowerW: 200 },
+    })
+    const theirs = { uid: OTHER, role: 'athlete' as const, selfCoached: false, athleteIds: [OTHER] }
+    const op = (a: Activity) => ({ table: 'activities', scope: 'athlete' as const, key: a.athleteId, id: a.id, day: null, body: { ...a } })
+    await server.as(athleteCtx).send('activities', 'athlete', [op(ride('mine', ATHLETE))])
+    await server.as(theirs).send('activities', 'athlete', [op(ride('other', OTHER))])
+    setRoster({ id: 'coach', name: 'Coach', blurb: '' }, [person, { ...person, id: OTHER }])
+    const loadOf = (id: string) => useLaree.getState().data.activities.find((a) => a.id === id)?.load.load
+
+    const c = signIn(server, coachOfTwoCtx)
+    await c.handle.syncNow()
+    useLaree.getState().changeThreshold(ATHLETE, 'ftp', 400, today() - 10)
+    expect(loadOf('mine')).toBeCloseTo(25)
+    await c.handle.syncNow()
+    // A row of the other athlete rebuilds every activity from the server's copy, which still has the old load.
+    await server.as(theirs).send('activities', 'athlete', [op(ride('later', OTHER))])
+    await c.handle.syncNow()
+    expect(loadOf('later')).toBe(100)
+    expect(loadOf('mine')).toBeCloseTo(25)
+    signOut()
+
+    const a = signIn(server, athleteCtx)
+    await a.handle.syncNow()
+    await a.handle.syncNow()
+    expect(server.tables.get('activities')?.get(`${ATHLETE}/mine`)?.body['load']).toMatchObject({ load: expect.closeTo(25) as number })
+    const sent = server.writes.length
+    await a.handle.syncNow()
+    await a.handle.syncNow()
+    expect(server.writes).toHaveLength(sent)
+  })
+
+  it('runs the flag rules again after midnight, with no new data', async () => {
+    const server = fakeServer()
+    const c = signIn(server, coachCtx)
+    await c.handle.syncNow()
+    // Two missed key sessions: yesterday's, and today's, which is missed only once the day is over.
+    for (const day of [today() - 1, today()])
+      useLaree.getState().applyPlanChanges([{ kind: 'add', workout: { ...workout(day), keySession: true } }], 'Added')
+    await c.handle.syncNow()
+    await c.handle.syncNow()
+    const open = () => useLaree.getState().data.flagsState[ATHLETE]?.flags.map((f) => f.ruleId) ?? []
+    expect(open()).toEqual([])
+    setNow(T0 + 86_400_000)
+    await c.handle.syncNow()
+    expect(open()).toEqual(['key-missed'])
+  })
+
+  it('never sends a correction worked out before another device replaced the activity', async () => {
+    const server = fakeServer()
+    const old: Activity = { ...run(today()), load: { ...run(0).load, load: 1 } }
+    const save = (a: Activity) =>
+      server.as(athleteCtx).send('activities', 'athlete', [{ table: 'activities', scope: 'athlete', key: ATHLETE, id: a.id, day: dayToIso(a.day), body: { ...a } }])
+    await save(old)
+    const loadOf = () => useLaree.getState().data.activities[0]?.load.load
+    // The connection goes just after the pull: the corrected load is shown here, but cannot be sent.
+    server.hooks.beforeSend = () => {
+      throw new TypeError('Failed to fetch')
+    }
+    const { handle, outbox } = signIn(server, athleteCtx)
+    await handle.syncNow()
+    expect(loadOf()).toBeGreaterThan(1)
+    expect(outbox.pending).toEqual([])
+    delete server.hooks.beforeSend
+    await save({ ...old, title: 'From the watch' })
+    await handle.syncNow()
+    expect(useLaree.getState().data.activities[0]).toMatchObject({ title: 'From the watch' })
+    expect(server.tables.get('activities')?.get(`${ATHLETE}/${old.id}`)?.body).toMatchObject({ title: 'From the watch', load: { load: loadOf() } })
+    expect(loadOf()).toBeGreaterThan(1)
   })
 
   it('files a record under the row owner, whatever its body says', async () => {

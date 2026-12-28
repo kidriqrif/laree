@@ -2,7 +2,7 @@ import { seededStream } from '../../../data/seed/onDemand.ts'
 import { buildCurve, POWER_WINDOWS_S, RUN_DISTANCES_M } from '../../../domain/metrics/curves.ts'
 import type { ActivityBests } from '../../../domain/metrics/curves.ts'
 import type { LoadThresholds } from '../../../domain/metrics/load.ts'
-import { streamDigest } from '../../../domain/metrics/streamDigest.ts'
+import { streamDigest, summaryDigest } from '../../../domain/metrics/streamDigest.ts'
 import { collapseToThreeZones, polarisationIndex } from '../../../domain/metrics/zones.ts'
 import type { PolarisationResult } from '../../../domain/metrics/zones.ts'
 import type { Activity, DayOffset, StreamDigest } from '../../../domain/types.ts'
@@ -21,12 +21,12 @@ interface CacheEntry {
   source: Activity['source']
   /** The stored digest the entry was built from, compared by reference. */
   stored: StreamDigest | undefined
+  /** Compared by reference too: an edited log has a new one. */
+  summary: Activity['summary']
 }
 
 /** One entry per activity id and threshold set. A hit is used only while the activity still matches it. */
 const cache = new Map<string, CacheEntry>()
-
-const NO_STREAM: StreamDigest = { zones: null, power: null, run: null }
 
 /** True when the cached digest was built from this same activity, not an older log under the same id. */
 function fresh(e: CacheEntry, a: Activity): boolean {
@@ -34,10 +34,10 @@ function fresh(e: CacheEntry, a: Activity): boolean {
   return (
     e.source === a.source &&
     e.stored === a.streamDigest &&
+    e.summary === a.summary &&
     d.day === a.day &&
     d.startMinute === a.startMinute &&
-    d.sport === a.sport &&
-    d.durationS === a.summary.durationS
+    d.sport === a.sport
   )
 }
 
@@ -47,7 +47,8 @@ export function digestOf(a: Activity, th: LoadThresholds): ActivityDigest {
   if (hit && fresh(hit, a)) return hit.digest
   // Seeded activities make their stream on demand. An imported file keeps the digest it was given on import.
   const stream = seededStream(a)
-  const detail = stream ? streamDigest(a.sport, stream, th) : (a.streamDigest ?? NO_STREAM)
+  const kept = a.streamDigest && (a.streamDigest.zones ?? a.streamDigest.power ?? a.streamDigest.run) ? a.streamDigest : null
+  const detail = stream ? streamDigest(a.sport, stream, th) : (kept ?? summaryDigest(a.sport, a.summary, th))
   const digest: ActivityDigest = {
     id: a.id,
     day: a.day,
@@ -58,7 +59,7 @@ export function digestOf(a: Activity, th: LoadThresholds): ActivityDigest {
     power: detail.power,
     run: detail.run,
   }
-  cache.set(key, { digest, source: a.source, stored: a.streamDigest })
+  cache.set(key, { digest, source: a.source, stored: a.streamDigest, summary: a.summary })
   return digest
 }
 

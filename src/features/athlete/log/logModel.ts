@@ -102,6 +102,8 @@ export interface MatchOption {
   workout: PlannedWorkout
   /** Already matched by a logged session. */
   logged: boolean
+  /** That log is a quick log, which a file of the same session completes. */
+  quick: boolean
 }
 
 /**
@@ -111,19 +113,20 @@ export interface MatchOption {
  */
 export function matchOptions(data: LareeData, athleteId: AthleteId, today: DayOffset, alsoId?: string): MatchOption[] {
   const ev = selectEvaluation(data, athleteId, today)
-  const loggedIds = new Set(ev.planned.filter((e) => e.activityId !== undefined).map((e) => e.plannedId))
+  const logs = new Map(ev.planned.filter((e) => e.activityId !== undefined).map((e) => [e.plannedId, e.activityId]))
+  const quick = new Set(data.activities.filter((a) => a.source === 'manual').map((a) => a.id))
   return data.planned
     .filter((w) => w.athleteId === athleteId && w.day <= today && (w.day >= today - LOG_BACK_DAYS || w.id === alsoId))
-    .filter((w) => w.day === today || !loggedIds.has(w.id))
+    .filter((w) => w.day === today || !logs.has(w.id))
     .toSorted((a, b) => (a.day === today ? 0 : 1) - (b.day === today ? 0 : 1) || b.day - a.day || a.order - b.order)
-    .map((workout) => ({ workout, logged: loggedIds.has(workout.id) }))
+    .map((workout) => ({ workout, logged: logs.has(workout.id), quick: quick.has(logs.get(workout.id) ?? '') }))
 }
 
-/** The pre-matched session if it is on offer, else today's first unlogged session, else "Not planned". */
+/** The pre-matched session if it is on offer, else today's first one without a log, or with only a quick log, else "Not planned". */
 export function defaultMatch(options: readonly MatchOption[], prematched: string | undefined, today: DayOffset): string {
   if (prematched && options.some((o) => o.workout.id === prematched)) return prematched
   const todays = options.filter((o) => o.workout.day === today)
-  return (todays.find((o) => !o.logged) ?? todays[0])?.workout.id ?? NOT_PLANNED
+  return (todays.find((o) => !o.logged) ?? todays.find((o) => o.quick))?.workout.id ?? NOT_PLANNED
 }
 
 /** "Today · Run · Easy run": the sport is named once, so a "Run:" prefix on the title is dropped. */

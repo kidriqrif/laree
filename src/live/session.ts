@@ -148,16 +148,19 @@ function openCopy(uid: string): boolean {
   return cached !== null
 }
 
-/** The account entered with a sign-in, not only opened from the device's copy. */
-let entered: string | null = null
+/** The last sign-in that was followed: whose, and when. */
+let entered: { uid: string; at: number } | null = null
+/** Renewals come every hour or so. Closer together, they come from the requests themselves. */
+const RENEWAL_GAP_MS = 10 * 60_000
 
 async function enter(session: Session): Promise<void> {
   const mine = ++attempt
   const uid = session.user.id
-  entered = uid
+  entered = { uid, at: Date.now() }
   const email = session.user.email ?? ''
-  // Offline or slow: open on the device's copy, then catch up.
-  const opened = openCopy(uid)
+  // Offline or slow: open on the device's copy, then catch up. An account the device could not save
+  // is open in memory only.
+  const opened = openCopy(uid) || useAccount.getState().account?.uid === uid
   try {
     const [a, invitations] = await Promise.all([loadAccount(supabase(), uid, email), loadInvitations(supabase())])
     if (mine !== attempt) return
@@ -189,9 +192,11 @@ export function boot(): void {
   })
   auth.onAuthStateChange((event, session) => {
     if (session) {
-      // A renewal enters only a device that opened offline. On a fast clock every request renews the
-      // sign-in, and entering sends requests: following each renewal would never end.
-      if (event !== 'TOKEN_REFRESHED' || entered !== session.user.id) void enter(session)
+      // A renewal loads the account again: it may have failed to load, or a coach and an athlete may
+      // have parted. Not every renewal: on a fast clock each request renews the sign-in, and entering
+      // sends requests, so that would never end.
+      const recent = entered?.uid === session.user.id && Date.now() - entered.at < RENEWAL_GAP_MS
+      if (event !== 'TOKEN_REFRESHED' || !recent) void enter(session)
       return
     }
     // An expired session that cannot be renewed offline is first reported as none, but stays saved

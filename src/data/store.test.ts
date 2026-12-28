@@ -68,7 +68,7 @@ describe('actions', () => {
     const { summary: _missing, ...broken } = { ...useLaree.getState().data.activities[0]!, id: 'broken', athleteId: 'amir', day }
     useLaree.setState((s) => ({ data: { ...s.data, activities: [...s.data.activities, broken as Activity] } }))
     const run: Activity = { ...useLaree.getState().data.activities[0]!, id: 'new-act', athleteId: 'amir', day }
-    expect(() => useLaree.getState().logActivity(run)).toThrow('durationS')
+    expect(() => useLaree.getState().logActivity(run)).toThrow('undefined')
     expect(useLaree.getState().data.activities.some((a) => a.id === 'new-act')).toBe(true)
   })
 
@@ -76,6 +76,16 @@ describe('actions', () => {
     const before = useLaree.getState().data.activities
     useLaree.getState().resettle(['amir', 'danial', 'irfan'])
     expect(useLaree.getState().data.activities.every((a, i) => a === before[i])).toBe(true)
+  })
+
+  it('works out loads again from the day a new threshold starts, and not before', () => {
+    const rides = () => useLaree.getState().data.activities.filter((a) => a.athleteId === 'amir' && a.load.method === 'power')
+    const before = new Map(rides().map((a) => [a.id, a.load.load]))
+    useLaree.getState().changeThreshold('amir', 'ftp', 400, 90)
+    expect(rides().some((a) => a.day >= 90)).toBe(true)
+    const same = (a: Activity) => a.load.load === before.get(a.id)
+    const lower = (a: Activity) => a.load.load < before.get(a.id)!
+    expect(rides().every((a) => (a.day < 90 ? same(a) : lower(a)))).toBe(true)
   })
 
   it('acknowledges and resolves a flag', () => {

@@ -3,10 +3,9 @@
 
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComponentPropsWithoutRef, CSSProperties } from 'react';
-import { LANE_SPORTS, lapText, plannedHoursText } from '../domain/gamification.ts';
+import { LANE_SPORTS, lapText, plannedHoursText, SPORT_NAMES } from '../domain/gamification.ts';
 import type { Lane, LapState } from '../domain/gamification.ts';
 import { displayPct } from '../domain/metrics/compliance.ts';
-import type { Sport } from '../domain/types.ts';
 import { SPORT_LABEL, StatusGlyph } from '../ui/core/glyphs.tsx';
 import styles from './TrackLap.module.css';
 
@@ -139,14 +138,6 @@ const ADVANCE = 0.5;
 
 const FILL_TRANSITION =
   'stroke-dashoffset var(--lap-fill-duration, var(--dur-fill)) var(--lap-fill-ease, var(--ease-lap))';
-
-const SPORT_NAME: Record<Sport, string> = {
-  swim: 'Swim',
-  bike: 'Bike',
-  run: 'Run',
-  strength: 'Strength',
-  other: 'Other activity',
-};
 
 function hm(seconds: number): string {
   const m = Math.round(Math.max(0, seconds) / 60);
@@ -537,7 +528,7 @@ export function TrackLap({ lap: l, size = 'full', announce = true, className, ..
           ))}
           {l.unlaned.map((u) => (
             <li key={`unlaned-${u.sport}`} className={styles.aside}>
-              {`${SPORT_NAME[u.sport]}: not in this week's plan`}
+              {`${SPORT_NAMES[u.sport]}: not in this week's plan`}
             </li>
           ))}
         </ul>
@@ -568,7 +559,7 @@ export function TrackLap({ lap: l, size = 'full', announce = true, className, ..
             <li key={line}>{line}</li>
           ))}
           {l.unlaned.map((u) => (
-            <li key={`unlaned-${u.sport}`}>{`${SPORT_NAME[u.sport]}: not in this week's plan.`}</li>
+            <li key={`unlaned-${u.sport}`}>{`${SPORT_NAMES[u.sport]}: not in this week's plan.`}</li>
           ))}
         </ul>
       ) : null}

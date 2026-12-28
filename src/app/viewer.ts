@@ -10,6 +10,8 @@ export interface ViewerState {
   athleteId: AthleteId
   /** The last athlete the coach looked at: default for the optional-id coach routes. */
   coachAthleteId: AthleteId
+  /** Not saved. Live: this athlete's plan belongs to their coach, so they cannot change it. */
+  coached: boolean
   /** True once a role has been picked, so the role picker can offer "Continue as". */
   chosen: boolean
   viewAs: (choice: ViewerChoice) => void
@@ -40,6 +42,7 @@ export const useViewer = create<ViewerState>()(
       role: 'athlete',
       athleteId: 'amir',
       coachAthleteId: 'amir',
+      coached: false,
       chosen: false,
       viewAs: (choice) =>
         set(choice === 'coach' ? { role: 'coach', chosen: true } : { role: 'athlete', athleteId: choice, chosen: true }),

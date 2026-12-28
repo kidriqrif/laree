@@ -3,6 +3,7 @@ import {
   cleanDistance,
   cleanHr,
   cleanPower,
+  currentLoad,
   gradeFactor,
   gradedDistance,
   plannedLoad,
@@ -10,7 +11,7 @@ import {
   weightedPowerFromStream,
 } from './load.ts';
 import type { LoadThresholds } from './load.ts';
-import type { Step } from '../types.ts';
+import type { Activity, Step } from '../types.ts';
 
 const AMIR: LoadThresholds = {
   ftp: 245,
@@ -344,5 +345,60 @@ describe('engine check: non-finite inputs never produce a non-finite load', () =
     const r = plannedLoad({ sport: 'run', steps, thresholds: AMIR });
     expect(Number.isFinite(r.load)).toBe(true);
     expect(Number.isFinite(r.durationS)).toBe(true);
+  });
+});
+
+describe('currentLoad', () => {
+  const activity = (over: Partial<Activity>): Activity => ({
+    id: 'a', athleteId: 'amir', day: 10, startMinute: 0, sport: 'bike', title: '', source: 'file',
+    summary: { durationS: 3600, movingTimeS: 3600 },
+    load: { load: 64, method: 'power', confidence: 'high', intensity: 0.8, weightedPowerW: 196 },
+    ...over,
+  });
+
+  it('follows a new threshold, and gives back the same load when nothing changed', () => {
+    const ride = activity({});
+    expect(currentLoad(ride, AMIR)).toBe(ride.load);
+    const next = currentLoad(ride, { ...AMIR, ftp: 392 });
+    expect(next).toMatchObject({ method: 'power', intensity: 0.5 });
+    expect(next.load).toBeCloseTo(25, 9);
+    expect(currentLoad({ ...ride, load: next }, { ...AMIR, ftp: 392 })).toBe(next);
+  });
+
+  it('scales a run by the square of its pace and a swim by the cube', () => {
+    const run = activity({ sport: 'run', load: { load: 100, method: 'pace', confidence: 'high', intensity: 1, gradedSpeedMps: 4 } });
+    expect(currentLoad(run, { thresholdPaceSPerKm: 200 }).load).toBeCloseTo(64, 9);
+    const swim = activity({ sport: 'swim', summary: { durationS: 3600, movingTimeS: 3600, distanceM: 3600 }, load: { load: 100, method: 'swim', confidence: 'medium', intensity: 1 } });
+    expect(currentLoad(swim, { cssSPer100m: 100 })).toBe(swim.load);
+    expect(currentLoad(swim, { cssSPer100m: 90 }).load).toBeCloseTo(72.9, 9);
+  });
+
+  it('works a quick log out again, from its effort or from a pace threshold it now has', () => {
+    const log = activity({ sport: 'run', source: 'manual', rpe: 7, summary: { durationS: 3600, movingTimeS: 3600, distanceM: 12_000 }, load: { load: 100, method: 'effort', confidence: 'medium', intensity: null } });
+    expect(currentLoad(log, {})).toBe(log.load);
+    expect(currentLoad({ ...log, rpe: 3 }, {}).load).toBeCloseTo(300 / 7, 9);
+    expect(currentLoad(log, { thresholdPaceSPerKm: 300 })).toMatchObject({ method: 'pace', intensity: 1 });
+  });
+
+  it('does not take the rounding of a short swim for a new threshold', () => {
+    const css = { cssSPer100m: 108 };
+    const load = sessionLoad({ sport: 'swim', timerS: 90.45, thresholds: css, summary: { distanceM: 100 } });
+    const swim = activity({ sport: 'swim', summary: { durationS: 90, movingTimeS: 90, distanceM: 100 }, load });
+    expect(currentLoad(swim, css)).toBe(load);
+    const { gradedSpeedMps: _, ...older } = load;
+    expect(currentLoad({ ...swim, load: older }, css)).toBe(older);
+  });
+
+  it('scales a short swim by its exact speed, there and back', () => {
+    const swimAt = (cssSPer100m: number) => sessionLoad({ sport: 'swim', timerS: 90.45, thresholds: { cssSPer100m }, summary: { distanceM: 100 } });
+    const swim = activity({ sport: 'swim', summary: { durationS: 90, movingTimeS: 90, distanceM: 100 }, load: swimAt(108) });
+    const faster = currentLoad(swim, { cssSPer100m: 106 });
+    expect(faster.load).toBeCloseTo(swimAt(106).load, 9);
+    expect(currentLoad({ ...swim, load: faster }, { cssSPer100m: 108 }).load).toBeCloseTo(swim.load.load, 9);
+  });
+
+  it('leaves a recorded heart-rate load alone', () => {
+    const hr = activity({ load: { load: 50, method: 'heartRate', confidence: 'medium', intensity: null } });
+    expect(currentLoad(hr, { ...AMIR, lthr: 150 })).toBe(hr.load);
   });
 });

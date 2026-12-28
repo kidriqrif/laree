@@ -20,6 +20,8 @@ import type { DataTableColumn } from '../../../ui/data/index.ts'
 import { PhaseSlider } from '../../../ui/form/index.ts'
 import { AthleteSwitcher } from '../AthleteSwitcher.tsx'
 import { ConfirmDialog, showUndoToast } from '../../../ui/overlay/index.ts'
+import { changeMadeBy, putBack } from './seasonUndo.ts'
+import type { SeasonChange } from './seasonUndo.ts'
 import styles from './SeasonPage.module.css'
 
 const RaceDialog = lazy(() => import('./RaceDialog.tsx'))
@@ -164,42 +166,10 @@ function SeasonBody() {
   }))
 
   // The store's undo stack only holds plan changes, so Season keeps its own for phases and races.
-  const seasonUndo = useRef<{ athleteId: AthleteId; races: Race[]; phases: Phase[] }[]>([])
-  const restoring = useRef(false)
-  useEffect(() => {
-    const slice = (d: { races: Race[]; phases: Phase[] }) => ({
-      races: d.races.filter((r) => r.athleteId === athleteId),
-      phases: d.phases.filter((p) => p.athleteId === athleteId),
-    })
-    const same = <T,>(a: T[], b: T[]) => a.length === b.length && a.every((x, i) => x === b[i])
-    return useLaree.subscribe((state, prev) => {
-      if (restoring.current) return
-      if (state.data.races === prev.data.races && state.data.phases === prev.data.phases) return
-      const before = slice(prev.data)
-      const after = slice(state.data)
-      if (same(before.races, after.races) && same(before.phases, after.phases)) return
-      seasonUndo.current.push({ athleteId, ...before })
-      if (seasonUndo.current.length > 30) seasonUndo.current.shift()
-    })
-  }, [athleteId])
-  const undoSeason = (): boolean => {
-    const i = seasonUndo.current.findLastIndex((e) => e.athleteId === athleteId)
-    const entry = seasonUndo.current[i]
-    if (!entry) return false
-    seasonUndo.current.splice(i, 1)
-    restoring.current = true
-    try {
-      useLaree.setState((s) => ({
-        data: {
-          ...s.data,
-          races: [...s.data.races.filter((r) => r.athleteId !== athleteId), ...entry.races],
-          phases: [...s.data.phases.filter((p) => p.athleteId !== athleteId), ...entry.phases],
-        },
-      }))
-    } finally {
-      restoring.current = false
-    }
-    return true
+  const seasonUndo = useRef<SeasonChange[]>([])
+  const record = (action: () => void) => {
+    const change = changeMadeBy(action)
+    if (change) seasonUndo.current = [...seasonUndo.current, change].slice(-30)
   }
 
   const step = (dir: 1 | -1) => {
@@ -219,8 +189,12 @@ function SeasonBody() {
         description: 'Undo the last change',
         handler: () => {
           // A Season edit (phases or races) first; otherwise a plan change made for this athlete.
-          if (undoSeason()) {
-            setNotice({ kind: 'text', text: `Undone. ${name}'s season is back as it was.` })
+          const change = seasonUndo.current.pop()
+          if (change) {
+            const text = putBack(change)
+              ? `Undone. ${name}'s season is back as it was.`
+              : 'Your last change here was changed again on another device, so it was left alone.'
+            setNotice({ kind: 'text', text })
             return
           }
           const top = useLaree.getState().undoStack.at(-1)
@@ -247,7 +221,10 @@ function SeasonBody() {
       .map((w) => selectWeek(data, athleteId, w, today))
     const load = recent.reduce((s, w) => s + w.doneLoad, 0) / (recent.length || 1)
     const hours = recent.reduce((s, w) => s + w.doneDurationS / 3600, 0) / (recent.length || 1)
-    const made = derivePhasesFromRace(aRace.id, load > 0 && hours > 0 ? { baseLoad: Math.round(load), baseHours: Math.round(hours * 2) / 2 } : {})
+    let made: Phase[] = []
+    record(() => {
+      made = derivePhasesFromRace(aRace.id, load > 0 && hours > 0 ? { baseLoad: Math.round(load), baseHours: Math.round(hours * 2) / 2 } : {})
+    })
     setNotice({ kind: 'text', text: made.length > 0 ? `Phases built back from ${aRace.name}.` : 'No phases could be built from that race.' })
   }
 
@@ -267,7 +244,7 @@ function SeasonBody() {
         weeklyTargets: weeklyTargets(p.kind, a, b, base?.load, base?.hours),
       }
     })
-    setPhases(athleteId, next)
+    record(() => setPhases(athleteId, next))
   }
 
   const raceColumns: DataTableColumn<Race>[] = [
@@ -525,6 +502,7 @@ function SeasonBody() {
             athleteId={athleteId}
             race={raceDialog.race}
             defaultSport={DEFAULT_SPORT[athleteId]}
+            record={record}
             onSaved={(r, isNew) => {
               if (r.priority === 'A') {
                 setNotice({ kind: 'text', text: `${isNew ? 'Added' : 'Saved'} ${r.name} as the A race.` })
@@ -537,9 +515,7 @@ function SeasonBody() {
             }}
             onDeleted={(r) => {
               const { id: _id, ...rest } = r
-              showUndoToast(`Deleted ${r.name}`, () => {
-                addRace(rest)
-              })
+              showUndoToast(`Deleted ${r.name}`, () => record(() => addRace(rest)))
             }}
           />
         ) : null}

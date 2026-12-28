@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { streamDigest } from './streamDigest.ts';
+import { streamDigest, summaryDigest } from './streamDigest.ts';
 
 const fill = (n: number, v: number): number[] => Array.from({ length: n }, () => v);
 
@@ -49,5 +49,20 @@ describe('streamDigest', () => {
     expect(streamDigest('strength', { hrBpm: hr }, { lthr: 165 }).zones?.reduce((a, b) => a + b, 0)).toBe(2);
     expect(streamDigest('strength', { hrBpm: hr }, {})).toEqual({ zones: null, power: null, run: null });
     expect(streamDigest('swim', {}, { cssSPer100m: 100, lthr: 160 })).toEqual({ zones: null, power: null, run: null });
+  });
+});
+
+describe('summaryDigest', () => {
+  const summary = (distanceM: number, durationS: number) => ({ durationS, movingTimeS: durationS, distanceM, avgSpeedMps: distanceM / durationS });
+
+  it('puts a swim in the zone of its average pace', () => {
+    const d = summaryDigest('swim', summary(2000, 2000), { cssSPer100m: 100 });
+    expect(d.zones).toEqual([0, 0, 0, 2000, 0]);
+    expect(d.run).toBeNull();
+  });
+
+  it('counts a run as a best only at about a race distance', () => {
+    expect(summaryDigest('run', summary(5000, 1200), {}).run).toMatchObject({ '5 km': 1200, '1 km': null, '10 km': null });
+    expect(summaryDigest('run', summary(5200, 1200), {}).run?.['5 km']).toBeNull();
   });
 });

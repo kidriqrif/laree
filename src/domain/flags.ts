@@ -8,7 +8,8 @@ import type { Baseline } from './baselines.ts';
 import { roundHalfAway } from './metrics/fitness.ts';
 import type { FitnessPoint } from './metrics/fitness.ts';
 import { WEEKDAYS_SHORT, weekdayIndex, weekOfDay } from './time.ts';
-import type { ComplianceBand } from './types.ts';
+import { SPORT_NAME } from './sports.ts';
+import type { ComplianceBand, Sport } from './types.ts';
 
 // ---------------------------------------------------------------- types
 
@@ -54,7 +55,7 @@ export interface FlagPlanned {
   id: string;
   athleteId?: string;
   day: number;
-  sport: string;
+  sport: Sport;
   title: string;
   keySession: boolean;
 }
@@ -242,10 +243,10 @@ function pointOn(ctx: Ctx, day: number): FitnessPoint | undefined {
   return ctx.data.fitness.find((p) => p.day === day);
 }
 
-/** True when day `d` has at least 42 days of training history behind it. */
-function hasHistory(ctx: Ctx): boolean {
-  const first = ctx.data.fitness[0];
-  return first !== undefined && ctx.d - first.day >= MIN_HISTORY_DAYS;
+/** True when day `d` has at least 42 days of training behind it, counted from the first day with any Fitness. */
+export function hasHistory(fitness: readonly FitnessPoint[], d: number): boolean {
+  const first = fitness.find((p) => p.fitness > 0);
+  return first !== undefined && d - first.day >= MIN_HISTORY_DAYS;
 }
 
 const avg = (xs: readonly number[]): number => xs.reduce((s, v) => s + v, 0) / xs.length;
@@ -350,7 +351,7 @@ function moodLow(ctx: Ctx): Outcome {
   const c = ctx.byDay.get(ctx.d);
   if (!c) return noData();
   if (c.mood > 2) return { state: 'false', values: { mood: c.mood }, clear: true };
-  const p = hasHistory(ctx) ? pointOn(ctx, ctx.d) : undefined;
+  const p = hasHistory(ctx.data.fitness, ctx.d) ? pointOn(ctx, ctx.d) : undefined;
   if (!p) return noData({ mood: c.mood });
   const values: FlagValues = { mood: c.mood, form: p.form, fitness: p.fitness, fatigue: p.fatigue, ramp: p.ramp };
   const fires = p.form < -25;
@@ -358,7 +359,7 @@ function moodLow(ctx: Ctx): Outcome {
 }
 
 function rampHigh(ctx: Ctx): Outcome {
-  const p = hasHistory(ctx) ? pointOn(ctx, ctx.d - 1) : undefined;
+  const p = hasHistory(ctx.data.fitness, ctx.d) ? pointOn(ctx, ctx.d - 1) : undefined;
   if (!p) return noData();
   let load7 = 0;
   for (let day = ctx.d - 7; day <= ctx.d - 1; day++) load7 += pointOn(ctx, day)?.load ?? 0;
@@ -368,7 +369,7 @@ function rampHigh(ctx: Ctx): Outcome {
 }
 
 function formDeep(ctx: Ctx): Outcome {
-  const p = hasHistory(ctx) ? pointOn(ctx, ctx.d) : undefined;
+  const p = hasHistory(ctx.data.fitness, ctx.d) ? pointOn(ctx, ctx.d) : undefined;
   if (!p) return noData();
   let daysBelow = 0;
   for (let day = ctx.d; ; day--) {
@@ -380,14 +381,6 @@ function formDeep(ctx: Ctx): Outcome {
   const fires = p.form < -30;
   return { state: fires ? 'true' : 'false', values, clear: !fires };
 }
-
-const SPORT_NAMES: Record<string, string> = {
-  swim: 'Swim',
-  bike: 'Bike',
-  run: 'Run',
-  strength: 'Strength',
-  other: 'Other',
-};
 
 function keyMissed(ctx: Ctx, athleteId: string): Outcome {
   const weekStart = ctx.d - weekdayIndex(ctx.d);
@@ -402,7 +395,7 @@ function keyMissed(ctx: Ctx, athleteId: string): Outcome {
   const missed = keys.filter((p) => p.day < ctx.d && band.get(p.id) === 'missed').sort((a, b) => a.day - b.day);
   const done = keys.filter((p) => p.day < ctx.d && band.get(p.id) !== undefined && band.get(p.id) !== 'missed').length;
   const list = missed
-    .map((p) => `${WEEKDAYS_SHORT[weekdayIndex(p.day)] ?? ''} ${SPORT_NAMES[p.sport] ?? p.sport} ${p.title}`)
+    .map((p) => `${WEEKDAYS_SHORT[weekdayIndex(p.day)] ?? ''} ${SPORT_NAME[p.sport]} ${p.title}`)
     .join(', ');
   const values: FlagValues = { count: missed.length, missed: list, done, planned: keys.length };
   const fires = missed.length >= 2;

@@ -31,7 +31,7 @@ import type { Severity } from '../../../domain/flags.ts'
 import { BAND_LABELS } from '../../../domain/metrics/compliance.ts'
 import { formBand } from '../../../domain/metrics/fitness.ts'
 import { PHASE_LABEL } from '../../../domain/plan.ts'
-import { WEEKDAYS, weekdayIndex } from '../../../domain/time.ts'
+import { WEEKDAYS, weekdayIndex, weekOfDay } from '../../../domain/time.ts'
 import type { Sport } from '../../../domain/types.ts'
 import { SportGlyph, StatusGlyph } from '../../../ui/core/index.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
@@ -418,7 +418,7 @@ function Attention({ items }: { items: AttentionItem[] }) {
           </li>
         ) : (
           <li key={item.workout.id}>
-            <Link to={`/coach/calendar/${item.athleteId}`} className={styles.attnRow}>
+            <Link to={`/coach/calendar/${item.athleteId}?w=${weekOfDay(item.workout.day) - weekOfDay(today)}`} className={styles.attnRow}>
               <span className={`${styles.withGlyph} ${styles.attnSev}`} data-band="missed">
                 <StatusGlyph status="missed" size={12} />
                 Missed

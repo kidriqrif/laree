@@ -1,16 +1,9 @@
 /** Small formatters shared by the workout and activity screens. */
 import { BAND_LABELS } from '../../../domain/metrics/compliance.ts'
+import { SPORT_NAME } from '../../../domain/sports.ts'
 import { dayToDate } from '../../../domain/time.ts'
 import type { ActivitySource, ComplianceBand, DayOffset, LoadMethod, Sport } from '../../../domain/types.ts'
 import type { StatusKey } from '../../../ui/core/index.ts'
-
-const SPORT_NAME: Record<Sport, string> = {
-  swim: 'Swim',
-  bike: 'Bike',
-  run: 'Run',
-  strength: 'Strength',
-  other: 'Other',
-}
 
 export function sportName(sport: Sport): string {
   return SPORT_NAME[sport]

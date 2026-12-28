@@ -5,6 +5,7 @@ import { selectHasCheckedIn, selectOpenFlagCount, currentDay } from '../data/sel
 import { useLaree } from '../data/store.ts'
 import type { AthleteId } from '../domain/types.ts'
 import { Logo } from '../ui/brand/Logo.tsx'
+import { EmptyState } from '../ui/core/index.ts'
 import {
   IconAnalytics,
   IconCalendar,
@@ -41,6 +42,9 @@ const BOTTOM: RailItem[] = [
   { to: '/coach/check-ins', label: 'Check-ins', icon: <IconCheckIns size={24} />, hint: 'g i' },
   { to: '/coach/settings', label: 'Settings', icon: <IconSettings size={24} /> },
 ]
+
+/** Pages about one athlete. With no athlete there is nobody to plan for, and nothing added there could be saved. */
+const NEEDS_ATHLETE = /^\/coach\/(athlete|calendar|season|analytics|check-ins)(\/|$)/
 
 /** Coach shell, "results sheet" register: left rail from 1024 px, top bar with a Sections menu below. */
 export default function CoachShell() {
@@ -81,6 +85,8 @@ function Shell() {
   const { pathname } = useLocation()
   const { athleteId } = useParams()
   const setCoachAthlete = useViewer((s) => s.setCoachAthlete)
+  // The roster itself wakes no screen. This changes with it, when the first athlete joins.
+  useViewer((s) => s.coachAthleteId)
   const section = useRouteTitle()
   // The Sections menu is open for one pathname only, so it closes when the coach moves on.
   const [openFor, setOpenFor] = useState<string | null>(null)
@@ -190,7 +196,15 @@ function Shell() {
             Everything here is read-only on a small touch screen. Plan and edit on a wider screen or with a mouse.
           </p>
           <main id="main" tabIndex={-1} className={styles.main}>
-            <Outlet />
+            {ATHLETES.length === 0 && NEEDS_ATHLETE.test(pathname) ? (
+              <EmptyState
+                title="No athletes yet"
+                description="Planning starts with an athlete. Invite one from Settings."
+                action={<Link to="/coach/settings">Open Settings</Link>}
+              />
+            ) : (
+              <Outlet />
+            )}
           </main>
         </div>
         <Toasts register="coach" />

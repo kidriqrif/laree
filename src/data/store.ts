@@ -13,6 +13,7 @@ import { acknowledgeFlag, addFlagNote, flagsOf, resolveFlag, stepFlags, undoFlag
 import type { AthleteData, FlagLifecycle, FlagsState } from '../domain/flags.ts'
 import type { BadgeSeen, WeekExcuse } from '../domain/gamification.ts'
 import { evaluateCompliance } from '../domain/metrics/compliance.ts'
+import { currentLoad } from '../domain/metrics/load.ts'
 import { derivePhases } from '../domain/plan.ts'
 import type { DeriveOptions } from '../domain/plan.ts'
 import { runtimeStartEpochDay, today as clockToday, weekOfDay, weekRange } from '../domain/time.ts'
@@ -50,6 +51,7 @@ import type { SeedCheckIn } from './seed/index.ts'
 import { earnedAwards, selectFitnessSeries } from './selectors.ts'
 import { settingsOf } from '../domain/settings.ts'
 import { newId } from './ids.ts'
+import { thresholdsOn } from './seed/people.ts'
 import { TEMPLATES } from './seed/templates.ts'
 
 /** Everything that is saved. */
@@ -271,6 +273,17 @@ function rematch(data: LareeData, athleteId: AthleteId, today: DayOffset): Activ
   })
 }
 
+/** One athlete's loads with the thresholds as they are now (docs/spec/metrics.md 1.4). */
+const reload = (data: LareeData, athleteId: AthleteId): Activity[] =>
+  data.activities.map((a) => {
+    if (a.athleteId !== athleteId) return a
+    const load = currentLoad(a, thresholdsOn(athleteId, a.day, data.thresholds))
+    // The same object when nothing changed, so the sync and the screens can skip it.
+    if (load === a.load) return a
+    const intensity = a.summary.intensity !== undefined && load.intensity !== null ? { intensity: load.intensity } : {}
+    return { ...a, load, summary: { ...a.summary, ...intensity } }
+  })
+
 /** One step of a change: what it puts in place of the data so far. */
 type Step = (data: LareeData) => Partial<LareeData>
 
@@ -285,8 +298,9 @@ const awardBadges =
     return fresh.length === 0 ? {} : { badges: [...data.badges, ...fresh] }
   }
 
-/** After activities, check-ins or the plan change: re-match, re-run the flag rules, award badges. */
+/** After activities, thresholds, check-ins or the plan change: loads, matches, the flag rules, badges. */
 const settle = (athleteId: AthleteId, evalDay: DayOffset = clockToday()): Step[] => [
+  (d) => ({ activities: reload(d, athleteId) }),
   (d) => ({ activities: rematch(d, athleteId, Math.max(clockToday(), evalDay)) }),
   (d) => runFlags(d, athleteId, clockToday()),
   awardBadges(athleteId),
@@ -458,7 +472,7 @@ export const useLaree = create<LareeState>()(
                 { athleteId, kind, value, effectiveFromDay, source },
               ],
             }),
-            awardBadges(athleteId),
+            ...settle(athleteId),
           ]),
         addRace: (race) => {
           const id = newId()

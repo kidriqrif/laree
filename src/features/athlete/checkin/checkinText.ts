@@ -31,6 +31,7 @@ export function baselineNote(
 ): string | null {
   if (value === undefined || !Number.isFinite(value)) return null
   const b = baselineOrStored(history, metric, day, baselines)
+  if (!b) return null
   const gap = Math.abs(value - b.mean)
   // Far means over two usual swings, or without history a gap of 6 bpm or 20 per cent.
   const far = b.sd !== null && b.sd > 0 ? gap > 2 * b.sd : gap > (metric === 'restingHr' ? 6 : 0.2 * b.mean)

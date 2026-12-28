@@ -86,17 +86,17 @@ export interface DisplayBaseline {
   source: 'history' | 'stored';
 }
 
-/** For display: history when there is enough, else the athlete's stored baseline. */
+/** For display: history when there is enough, else the athlete's stored baseline. Null when neither is known. */
 export function baselineOrStored(
   checkIns: readonly BaselineCheckIn[],
   metric: BaselineMetric,
   e: number,
   stored: Baselines,
-): DisplayBaseline {
+): DisplayBaseline | null {
   const b = baselineFromCheckIns(checkIns, metric, e);
   if (b) return { mean: b.mean, sd: b.sd, n: b.n, source: 'history' };
   const mean = metric === 'hrvMs' ? stored.hrvMs : stored.restingHr;
-  return { mean, sd: null, n: 0, source: 'stored' };
+  return mean > 0 ? { mean, sd: null, n: 0, source: 'stored' } : null;
 }
 
 /** "Most days" range: mean plus or minus one SD, whole numbers. */

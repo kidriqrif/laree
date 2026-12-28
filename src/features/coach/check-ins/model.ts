@@ -122,6 +122,8 @@ export function cellFor(
       const key = metric === 'rhr' ? 'restingHr' : 'hrvMs'
       const stored = ATHLETES.find((a) => a.id === athleteId)?.baselines ?? { restingHr: 50, hrvMs: 70 }
       const b = baselineOrStored(history, key, checkIn.day, stored)
+      // Nothing to compare with yet: the middle colour, no arrow.
+      if (!b) return cell(2, false)
       const sd = b.sd && b.sd > 0 ? b.sd : metric === 'rhr' ? 1.5 : b.mean * 0.07
       const z = (v - b.mean) / sd
       const worse = metric === 'rhr' ? z > 1 : z < -1

@@ -53,6 +53,7 @@ export function AddToCalendarSlot({ template }: AddToCalendarSlotProps) {
     <>
       <Button
         variant="secondary"
+        isDisabled={ATHLETES.length === 0}
         onPress={() => {
           setAthleteId(previewAthlete)
           setOpen(true)

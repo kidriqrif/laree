@@ -1,7 +1,7 @@
-import { bestPowerCurve, bestRunCurve } from './curves.ts';
+import { bestPowerCurve, bestRunCurve, RUN_DISTANCES_M, runBestWithoutStream } from './curves.ts';
 import type { LoadThresholds } from './load.ts';
-import { timeInZones } from './zones.ts';
-import type { Sport, StreamDigest } from '../types.ts';
+import { timeInZones, timeInZonesFromAverage } from './zones.ts';
+import type { ActivitySummary, Sport, StreamDigest } from '../types.ts';
 
 /** The per-second readings a digest is worked out from. Arrays may hold NaN where a reading is missing. */
 export interface DigestStream {
@@ -34,11 +34,32 @@ function fiveZones(sport: Sport, stream: DigestStream, th: LoadThresholds): numb
   else if (sport === 'run' && speed && th.thresholdPaceSPerKm) secs = timeInZones('runPace', speed, 1000 / th.thresholdPaceSPerKm);
   else if (sport === 'swim' && speed && th.cssSPer100m) secs = timeInZones('swim', speed, 100 / th.cssSPer100m);
   else if (hr && th.lthr) secs = timeInZones('heartRate', hr, th.lthr);
-  if (!secs) return null;
+  return secs && toFive(secs);
+}
+
+/** Zones 1 to 5, with everything above zone 5 counted in it. */
+function toFive(secs: readonly number[]): number[] {
   const five = secs.slice(0, 5);
   while (five.length < 5) five.push(0);
   five[4] = (five[4] ?? 0) + secs.slice(5).reduce((x, y) => x + y, 0);
   return five;
+}
+
+/** The digest of an activity with no per-second readings: all of it in the zone of its average, and a race distance as a best. */
+export function summaryDigest(sport: Sport, s: ActivitySummary, th: LoadThresholds): StreamDigest {
+  const all = (system: Parameters<typeof timeInZonesFromAverage>[0], average: number, threshold: number) =>
+    toFive(timeInZonesFromAverage(system, average, s.durationS, threshold));
+  let zones: number[] | null = null;
+  if (sport === 'bike' && s.avgPowerW && th.ftp) zones = all('power', s.avgPowerW, th.ftp);
+  else if (sport === 'run' && s.avgSpeedMps && th.thresholdPaceSPerKm) zones = all('runPace', s.avgSpeedMps, 1000 / th.thresholdPaceSPerKm);
+  else if (sport === 'swim' && s.avgSpeedMps && th.cssSPer100m) zones = all('swim', s.avgSpeedMps, 100 / th.cssSPer100m);
+  else if (s.avgHr && th.lthr) zones = all('heartRate', s.avgHr, th.lthr);
+  const { distanceM } = s;
+  const run =
+    sport === 'run' && distanceM !== undefined
+      ? Object.fromEntries(Object.entries(RUN_DISTANCES_M).map(([k, d]) => [k, runBestWithoutStream(distanceM, s.durationS, d)]))
+      : null;
+  return { zones, power: null, run };
 }
 
 /**

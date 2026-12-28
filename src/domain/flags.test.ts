@@ -239,6 +239,13 @@ describe('ramp-high', () => {
     expect(r?.values).toMatchObject({ ramp: 8.01, fitness: 58.4, load7: 350 });
   });
 
+  it('counts the history from the first training, not from the first day of the app', () => {
+    const idle = fit(0, 69).map((p) => ({ ...p, load: 0, fitness: 0 }));
+    const started = (d: number) => state('ramp-high', d, data({ fitness: [...idle, ...fit(70, 130, { [d - 1]: { ramp: 12 } })] }))?.state;
+    expect(started(111)).toBe('no-data');
+    expect(started(112)).toBe('true');
+  });
+
   it('is no-data for Ramp 12 with 30 days of history', () => {
     const r = state('ramp-high', 30, data({ fitness: fit(0, 29, { 29: { ramp: 12 } }) }));
     expect(r?.state).toBe('no-data');

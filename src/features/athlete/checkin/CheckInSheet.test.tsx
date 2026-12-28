@@ -92,6 +92,8 @@ describe('check-in sheet and strip', () => {
     expect(baselineNote('restingHr', 52, [], currentDay(), { restingHr: 44, hrvMs: 88 })).toBe(
       'Resting HR 52 bpm, usual 44 bpm.',
     )
+    // A new athlete: nothing stored, no history.
+    expect(baselineNote('restingHr', 52, [], currentDay(), { restingHr: 0, hrvMs: 0 })).toBeNull()
     expect(baselineNote('restingHr', 45, [], currentDay(), { restingHr: 44, hrvMs: 88 })).toBeNull()
   })
 

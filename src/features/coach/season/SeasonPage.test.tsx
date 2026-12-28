@@ -1,14 +1,16 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../../app/router.tsx'
 import { useViewer } from '../../../app/viewer.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
-import { currentWeek } from '../../../domain/time.ts'
+import { currentWeek, dayToIso } from '../../../domain/time.ts'
 import { toChanges } from './fill.ts'
+import RaceDialog from './RaceDialog.tsx'
 import { EMPTY_SEASON } from './SeasonPage.tsx'
+import { changeMadeBy, putBack } from './seasonUndo.ts'
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
@@ -57,6 +59,30 @@ describe('fill from library', () => {
     expect(toChanges('amir', [week], templates, others)).toMatchObject([
       { kind: 'add', workout: { day, order: 3, keySession: true, title: templates[0]!.name, sourceTemplateId: templates[0]!.id } },
     ])
+  })
+})
+
+describe('undoing a change to the season', () => {
+  const race = (id: string) => useLaree.getState().data.races.find((r) => r.id === id)
+  const remote = (id: string, change: object) =>
+    useLaree.setState((s) => ({ data: { ...s.data, races: s.data.races.map((r) => (r.id === id ? { ...r, ...change } : r)) } }))
+
+  it('puts a race back, also after a sync handed it back with its keys in another order', () => {
+    const { id, name } = useLaree.getState().data.races[0]!
+    const change = changeMadeBy(() => useLaree.getState().updateRace(id, { name: 'Renamed' }))!
+    useLaree.setState((s) => ({
+      data: { ...s.data, races: s.data.races.map((r) => Object.fromEntries(Object.entries(r).toReversed()) as unknown as typeof r) },
+    }))
+    expect(putBack(change)).toBe(true)
+    expect(race(id)?.name).toBe(name)
+  })
+
+  it('leaves a race alone that another device changed since', () => {
+    const { id } = useLaree.getState().data.races[0]!
+    const change = changeMadeBy(() => useLaree.getState().updateRace(id, { name: 'Renamed' }))!
+    remote(id, { goalTimeS: 12_345 })
+    expect(putBack(change)).toBe(false)
+    expect(race(id)).toMatchObject({ name: 'Renamed', goalTimeS: 12_345 })
   })
 })
 
@@ -136,5 +162,42 @@ describe('Season page', () => {
     const before = amirPlanned().length
     fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
     await waitFor(() => expect(amirPlanned().length).toBeGreaterThan(before))
+  })
+
+  it('refuses a second A race on the day another device moved this race to', async () => {
+    clearAmir()
+    const st = useLaree.getState()
+    st.addRace(raceBody('A', 20, 'Main'))
+    const id = st.addRace(raceBody('B', 10, 'Tune-up'))
+    const race = (key: string) => useLaree.getState().data.races.find((r) => r.id === key)!
+    const main = useLaree.getState().data.races.find((r) => r.name === 'Main')!
+    const onSaved = vi.fn<() => void>()
+    render(<RaceDialog isOpen onOpenChange={() => undefined} athleteId="amir" race={race(id)} record={(change) => change()} onSaved={onSaved} onDeleted={() => undefined} />)
+    act(() => useLaree.getState().updateRace(id, { day: main.day }))
+    fireEvent.click(screen.getByRole('radio', { name: /A race/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText(/Main is already the A race on/)).toBeTruthy()
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(race(id)).toMatchObject({ priority: 'B', day: main.day })
+  })
+
+  it('undoes only what was done here, not a race another device added since', async () => {
+    renderAt('/coach/season/amir')
+    fireEvent.click(await screen.findByRole('button', { name: 'Add race' }, T))
+    const dialog = await screen.findByRole('dialog', { name: 'Add race' }, T)
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /name/i }), { target: { value: 'Mine' } })
+    fireEvent.change(dialog.querySelector('input[type="date"]') as HTMLElement, { target: { value: dayToIso(currentDay() + 40) } })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^(Add|Save)/ }))
+    const names = () => useLaree.getState().data.races.filter((r) => r.athleteId === 'amir').map((r) => r.name)
+    await waitFor(() => expect(names()).toContain('Mine'))
+    act(() => {
+      useLaree.setState((s) => ({ data: { ...s.data, races: [...s.data.races, { ...raceBody('B', 6, 'Theirs'), id: 'remote' }] } }))
+    })
+    const undo = () => act(() => void fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true }))
+    undo()
+    expect(names()).not.toContain('Mine')
+    expect(names()).toContain('Theirs')
+    undo()
+    expect(names()).toContain('Theirs')
   })
 })

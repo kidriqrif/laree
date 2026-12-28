@@ -55,8 +55,9 @@ export interface RecapFacts {
 export interface CheckInFacts {
   athleteId: AthleteId
   checkInsLast7: number
-  baselineRestingHr: number
-  baselineHrvMs: number
+  /** Null until the athlete has a usual value. */
+  baselineRestingHr: number | null
+  baselineHrvMs: number | null
   /** Oldest first, last 14 days. */
   recent: Array<{
     weekday: string
@@ -166,7 +167,10 @@ export function buildCheckInFacts(data: LareeData, athleteId: AthleteId, today: 
   const stored = ATHLETES.find((a) => a.id === athleteId)?.baselines ?? { restingHr: 0, hrvMs: 0 }
   // The same usual values the check-in drawer and the flags show: the last 28 days, else the stored baseline.
   const mine = data.checkIns.filter((c) => c.athleteId === athleteId)
-  const usual = (metric: BaselineMetric): number => Math.round(baselineOrStored(mine, metric, today, stored).mean)
+  const usual = (metric: BaselineMetric): number | null => {
+    const b = baselineOrStored(mine, metric, today, stored)
+    return b && Math.round(b.mean)
+  }
   const recent = data.checkIns
     .filter((c) => c.athleteId === athleteId && c.day <= today && c.day > today - 14)
     .toSorted((a, b) => a.day - b.day)

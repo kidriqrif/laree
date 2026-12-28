@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { AthleteId } from '../../../app/people.ts'
+import { fmtDay } from '../../../charts/index.ts'
 import { useLaree } from '../../../data/store.ts'
 import { dateToDay, dayToIso } from '../../../domain/time.ts'
 import type { DayOffset, Race, RacePriority } from '../../../domain/types.ts'
@@ -19,6 +20,8 @@ export interface RaceDialogProps {
   suggestDay?: DayOffset
   /** The sport a new race starts on. */
   defaultSport?: Race['sport']
+  /** Runs each change to the store, so the page can undo it. */
+  record: (change: () => void) => void
   onSaved: (race: Race, isNew: boolean) => void
   onDeleted: (race: Race) => void
 }
@@ -48,7 +51,7 @@ function startingDistances(race: Race | undefined, sport: RaceSport): number[] {
 }
 
 /** Add or edit a race (C7). Loaded on demand from the Season page. */
-export default function RaceDialog({ isOpen, onOpenChange, athleteId, race, suggestDay, defaultSport, onSaved, onDeleted }: RaceDialogProps) {
+export default function RaceDialog({ isOpen, onOpenChange, athleteId, race, suggestDay, defaultSport, record, onSaved, onDeleted }: RaceDialogProps) {
   const races = useLaree((s) => s.data.races)
   const addRace = useLaree((s) => s.addRace)
   const updateRace = useLaree((s) => s.updateRace)
@@ -76,13 +79,6 @@ export default function RaceDialog({ isOpen, onOpenChange, athleteId, race, sugg
     const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(dateToDay(date))
     if (!validDate) found.date = 'Choose the race date.'
     const day = validDate ? dateToDay(date) : 0
-    if (validDate && priority === 'A') {
-      const clash = races.find((r) => r.athleteId === athleteId && r.priority === 'A' && r.day === day && r.id !== race?.id)
-      if (clash) found.date = `${clash.name} is already the A race on that day. Pick another day or another priority.`
-    }
-    setErrors(found)
-    if (found.name || found.date) return
-
     const body: Omit<Race, 'id'> = {
       athleteId,
       name: trimmed,
@@ -93,20 +89,34 @@ export default function RaceDialog({ isOpen, onOpenChange, athleteId, race, sugg
     }
     if (Number.isFinite(climbing) && climbing > 0) body.climbingM = climbing
     if (goal !== null && goal > 0) body.goalTimeS = goal
+    let changed: Partial<Race> = body
     if (race) {
-      // A patch cannot drop a field, so rebuild the optional ones explicitly.
-      updateRace(race.id, { ...body, climbingM: body.climbingM as number, goalTimeS: body.goalTimeS as number })
-      onSaved({ ...race, ...body }, false)
+      // Only what changed here: another device may have changed the rest since this opened. An
+      // emptied field is sent as undefined, because a patch cannot drop one.
+      const full = { ...body, climbingM: body.climbingM, goalTimeS: body.goalTimeS }
+      changed = Object.fromEntries(Object.entries(full).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(race[k as keyof Race])))
+    }
+    // Checked as it will be saved, with what another device changed meanwhile.
+    const saved = { ...body, ...races.find((r) => r.id === race?.id), ...changed }
+    if (validDate && saved.priority === 'A') {
+      const clash = races.find((r) => r.athleteId === athleteId && r.priority === 'A' && r.day === saved.day && r.id !== race?.id)
+      if (clash) found.date = `${clash.name} is already the A race on ${saved.day === day ? 'that day' : fmtDay(saved.day)}. Pick another day or another priority.`
+    }
+    setErrors(found)
+    if (found.name || found.date) return
+
+    if (race) {
+      if (Object.keys(changed).length > 0) record(() => updateRace(race.id, changed))
+      onSaved({ ...saved, id: race.id }, false)
     } else {
-      const id = addRace(body)
-      onSaved({ ...body, id }, true)
+      record(() => onSaved({ ...body, id: addRace(body) }, true))
     }
     onOpenChange(false)
   }
 
   const remove = () => {
     if (!race) return
-    deleteRace(race.id)
+    record(() => deleteRace(race.id))
     onDeleted(race)
     onOpenChange(false)
   }

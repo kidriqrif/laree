@@ -124,7 +124,7 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
   const aRace = races.find((r) => r.priority === 'A' && r.day >= today)
   const thisWeek = weekOfDay(today)
   const week = selectWeek(data, athleteId, thisWeek, today)
-  const weeksToGo = aRace ? Math.max(0, Math.ceil((aRace.day - today) / 7)) : null
+  const weeksToGo = aRace ? weekOfDay(aRace.day) - thisWeek : null
 
   // ---- fitness chart
   const series = selectFitnessSeries(data, athleteId, today)
@@ -167,7 +167,7 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
             {' · '}
             {aRace ? (
               <>
-                {aRace.name}, {fmtDay(aRace.day)}, {weeksToGo} {weeksToGo === 1 ? 'week' : 'weeks'} to go
+                {aRace.name}, {fmtDay(aRace.day)}, {weeksToGo === 0 ? 'this week' : weeksToGo === 1 ? 'next week' : `${weeksToGo} calendar weeks away`}
               </>
             ) : (
               <>

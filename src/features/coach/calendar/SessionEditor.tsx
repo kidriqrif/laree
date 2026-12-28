@@ -22,15 +22,17 @@ export interface SessionEditorProps {
 export default function SessionEditor({ workoutId, readOnly, onClose }: SessionEditorProps) {
   const workout = useLaree((s) => s.data.planned.find((p) => p.id === workoutId))
   const activity = useLaree((s) => s.data.activities.find((a) => a.matchedWorkoutId === workoutId))
-  const [values, setValues] = useState<EditorValues | null>(() => (workout ? valuesOf(workout) : null))
+  // Only what the coach changed, so saving keeps an edit that arrives from another device meanwhile.
+  const [changed, setChanged] = useState<Partial<EditorValues>>({})
   const [tried, setTried] = useState(false)
   const [asking, setAsking] = useState(false)
 
-  if (!workout || !values) return null
+  if (!workout) return null
   const original = valuesOf(workout)
+  const values = { ...original, ...changed }
   const dirty = isDirty(original, values)
   const errors = validate(values)
-  const set = (patch: Partial<EditorValues>) => setValues((v) => (v ? { ...v, ...patch } : v))
+  const set = (patch: Partial<EditorValues>) => setChanged((c) => ({ ...c, ...patch }))
 
   const requestClose = () => {
     if (!readOnly && dirty) setAsking(true)
