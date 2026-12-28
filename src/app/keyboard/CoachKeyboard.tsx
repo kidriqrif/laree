@@ -41,6 +41,8 @@ export function CoachKeyboard({ children, singleKeys = true }: CoachKeyboardProp
 function Inner({ children }: { children?: ReactNode }) {
   const navigate = useNavigate()
   const athleteId = useViewer((s) => s.coachAthleteId)
+  // The number keys follow the roster.
+  useViewer((s) => s.rosterKey)
   const [jumpOpen, setJumpOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
 

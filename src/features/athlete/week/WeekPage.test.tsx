@@ -82,7 +82,7 @@ describe('Week page', () => {
     }))
     renderAt('/athlete/week?w=1')
     await h1()
-    expect(screen.getByText("Coach hasn't planned this week yet.")).toBeTruthy()
+    expect(screen.getByText("Nothing is planned for this week yet.")).toBeTruthy()
     expect(screen.getAllByText('Not planned yet')).toHaveLength(7)
     expect(screen.queryByText('Rest')).toBeNull()
   })

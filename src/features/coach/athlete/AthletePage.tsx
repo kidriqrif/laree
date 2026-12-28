@@ -27,6 +27,7 @@ import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { SeverityGlyph } from '../../../ui/core/SeverityGlyph.tsx'
 import { DataTable } from '../../../ui/data/index.ts'
 import { AthleteSwitcher } from '../AthleteSwitcher.tsx'
+import { CoachPhoto } from './CoachPhoto.tsx'
 import { FlagDrawerSlot } from './FlagDrawerSlot.tsx'
 import { Nickname } from './Nickname.tsx'
 import { formatThreshold, KIND_LABEL, EDITABLE_KINDS, SOURCE_LABEL, thresholdHistory, thresholdsLine } from './thresholds.ts'
@@ -167,7 +168,12 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
           <div className={styles.who}>
             <Avatar id={athleteId} name={person?.name ?? ''} size={40} />
             <h1 id="athlete-name">{person?.name}</h1>
-            {readOnly || person?.self ? null : <Nickname athleteId={athleteId} />}
+            {readOnly || person?.self ? null : (
+              <>
+                <Nickname athleteId={athleteId} />
+                <CoachPhoto athleteId={athleteId} />
+              </>
+            )}
           </div>
           <p className={styles.sub}>
             {person?.self || person?.name === ownName ? '' : `${ownName} · `}

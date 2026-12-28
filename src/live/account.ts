@@ -38,7 +38,10 @@ export interface Account {
   athletes: Profile[]
   /** Their own coach, when they have one. */
   coach: Profile | null
-  /** A coach who agreed that Laree keeps their health data, and so logs their own training too. */
+  /**
+   * A coach who agreed that Laree keeps their health data, and so logs their own training too. Never
+   * with a coach of their own: that coach writes their plan, and the coach pages would offer to change it.
+   */
   trains?: boolean
   links: Link[]
 }
@@ -95,7 +98,7 @@ export async function loadAccount(client: SupabaseClient, uid: string, email: st
     const mine = new Set(links.filter((l) => l.coach_id === uid).map((l) => l.athlete_id))
     const { data: trains, error: consentError } = await client.rpc('has_consent', { person: uid, what: 'health_data' })
     if (consentError) throw new Error(consentError.message)
-    return { uid, email, profile, athletes: people.filter((p) => mine.has(p.id)).toSorted(byName), coach, trains: trains === true, links }
+    return { uid, email, profile, athletes: people.filter((p) => mine.has(p.id)).toSorted(byName), coach, trains: trains === true && !coach, links }
   }
   return { uid, email, profile, athletes: [profile], coach, links }
 }
@@ -193,6 +196,7 @@ export function applyAccount(a: Account): void {
   const coachAthleteId = roster.some((p) => p.id === viewer.coachAthleteId) ? viewer.coachAthleteId : first
   const plans = a.profile.role === 'coach' || isSelfCoached(a)
   useViewer.setState({
+    rosterKey: roster.map((p) => p.id).join(),
     // Someone with both sides stays on the one they are on.
     role: !hasTraining(a) || (plans && viewer.role === 'coach') ? 'coach' : 'athlete',
     athleteId: hasTraining(a) ? a.uid : first,

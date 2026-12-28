@@ -93,7 +93,7 @@ function Shell() {
   const { athleteId } = useParams()
   const setCoachAthlete = useViewer((s) => s.setCoachAthlete)
   // The roster itself wakes no screen. This changes with it, when the first athlete joins.
-  useViewer((s) => s.coachAthleteId)
+  useViewer((s) => s.coachAthleteId + s.rosterKey)
   // Nor do the names in it: this changes with them.
   useLaree((s) => s.data.settings['coach']?.nicknames)
   const section = useRouteTitle()

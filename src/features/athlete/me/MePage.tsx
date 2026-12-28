@@ -10,8 +10,9 @@ import type { ThemePreference } from '../../../domain/types.ts'
 import { Button, Card, SPORT_LABEL } from '../../../ui/core/index.ts'
 import { SegmentedControl } from '../../../ui/form/index.ts'
 import { showToast } from '../../../ui/overlay/index.ts'
+import { Avatar } from '../../../app/Avatar.tsx'
+import { PhotoButtons } from '../../shared/photo/PhotoButtons.tsx'
 import { AiSection } from './AiSection.tsx'
-import { PhotoField } from './PhotoField.tsx'
 import { changeLines, currentOf, historyOf, kindsFor, valueText, zoneRows } from './thresholds.ts'
 import styles from './MePage.module.css'
 
@@ -55,6 +56,8 @@ function jump(id: string) {
 
 export default function MePage() {
   const athleteId = useViewer((s) => s.athleteId)
+  // The demo always has a coach.
+  const coached = useViewer((s) => s.coached) || !isLive
   const data = useLaree((s) => s.data)
   const setSettings = useLaree((s) => s.setSettings)
   const setPref = useLaree((s) => s.setPref)
@@ -104,7 +107,11 @@ export default function MePage() {
           Profile
         </h2>
         <Card>
-          <PhotoField athleteId={athleteId} name={personName(athleteId)} />
+          <div className={styles.row}>
+            <Avatar id={athleteId} name={personName(athleteId)} size={64} own />
+            <PhotoButtons photo={data.settings[athleteId]?.photo} onChange={(photo) => setSettings(athleteId, { photo })} />
+          </div>
+          {coached ? <p className={styles.note}>Your coach sees your photo too.</p> : null}
           <dl className={styles.list}>
             <div className={styles.row}>
               <dt className={styles.label}>Name</dt>
@@ -123,10 +130,12 @@ export default function MePage() {
                   .join(', ')}
               </dd>
             </div>
-            <div className={styles.row}>
-              <dt className={styles.label}>Coach</dt>
-              <dd className={styles.dd}>Coach</dd>
-            </div>
+            {coached ? (
+              <div className={styles.row}>
+                <dt className={styles.label}>Coach</dt>
+                <dd className={styles.dd}>Coach</dd>
+              </div>
+            ) : null}
           </dl>
         </Card>
       </section>
@@ -135,7 +144,7 @@ export default function MePage() {
         <h2 id="me-thresholds-h" className={styles.h}>
           Thresholds
         </h2>
-        <p className={styles.sub}>Coach sets these. They decide your zones and how hard a session counts.</p>
+        <p className={styles.sub}>{coached ? 'Coach sets these. ' : ''}They decide your zones and how hard a session counts.</p>
         <ul className={styles.list}>
           {kindsFor(athlete.sports).map((k) => {
             const history = historyOf(data.thresholds, athleteId, k.kind)
@@ -150,7 +159,7 @@ export default function MePage() {
                     {cur ? (
                       <span className={styles.num}>{valueText(k.kind, cur.value)}</span>
                     ) : (
-                      <span>Not set. Coach can add it.</span>
+                      <span>Not set. {coached ? 'Coach can add it.' : <Link to={`/coach/athlete/${athleteId}`}>Set it</Link>}</span>
                     )}
                   </div>
                   {lines.length > 0 ? (

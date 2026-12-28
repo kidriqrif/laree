@@ -262,6 +262,8 @@ export interface Settings {
   singleKeyShortcuts?: boolean;
   /** Coach only: their own names for their athletes, by athlete. Nobody they coach can read them. */
   nicknames?: Record<string, string>;
+  /** Coach only: their own pictures of their athletes, shown to them in place of the athlete's. As `photo`. */
+  photos?: Record<string, string>;
   /** The person's picture, a small JPEG as a data URL. Empty when removed. */
   photo?: string;
 }

@@ -12,6 +12,8 @@ export interface ViewerState {
   coachAthleteId: AthleteId
   /** Not saved. Live: this athlete's plan belongs to their coach, so they cannot change it. */
   coached: boolean
+  /** Not saved. Changes with who is on the roster, so screens that read it (people.ts) draw again. */
+  rosterKey: string
   /** True once a role has been picked, so the role picker can offer "Continue as". */
   chosen: boolean
   viewAs: (choice: ViewerChoice) => void
@@ -43,6 +45,7 @@ export const useViewer = create<ViewerState>()(
       athleteId: 'amir',
       coachAthleteId: 'amir',
       coached: false,
+      rosterKey: '',
       chosen: false,
       viewAs: (choice) =>
         set(choice === 'coach' ? { role: 'coach', chosen: true } : { role: 'athlete', athleteId: choice, chosen: true }),

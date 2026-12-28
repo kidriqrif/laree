@@ -57,6 +57,7 @@ describe('a coach who logs their own training', () => {
     applyAccount(a)
     expect(ATHLETES.map((x) => x.name)).toEqual(['a0', 'a1', 'coach (you)'])
     expect(TEAM.map((x) => x.id)).toEqual(['a0', 'a1'])
+    expect(useViewer.getState().rosterKey).toBe('a0,a1,coach')
     // A refresh leaves them on the side they are on.
     expect(useViewer.getState()).toMatchObject({ role: 'athlete', athleteId: 'coach', coached: false })
     expect(writes(a)).toEqual([true, true])
@@ -70,11 +71,6 @@ describe('a coach who logs their own training', () => {
     expect(ATHLETES.map((x) => x.id)).toEqual(['a0'])
     expect(useViewer.getState().role).toBe('coach')
     expect(writes(a)).toEqual([false, false])
-  })
-
-  it('leaves the plan to their own coach, if they have one', () => {
-    const a = { ...coachWith('free', 1), trains: true, coach: person('boss', 'coach', 'free') }
-    expect(writes(a)).toEqual([true, false])
   })
 
   it('gets AI for themselves with the premium plan', () => {

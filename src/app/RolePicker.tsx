@@ -15,7 +15,7 @@ interface Card {
 
 const CARDS: Card[] = [
   { id: 'coach', name: COACH.name, blurb: COACH.blurb, focus: 'Whole team' },
-  ...ATHLETES.map((a) => ({ id: a.id, name: a.name, blurb: a.blurb, focus: a.focus })),
+  ...ATHLETES.map((a) => ({ id: a.id, name: personName(a.id), blurb: a.blurb, focus: a.focus })),
 ]
 
 /** S1. The start URL: a real first impression in the race-day register. */

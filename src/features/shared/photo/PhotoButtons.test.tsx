@@ -1,13 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { useLaree } from '../../../data/store.ts'
-import { PhotoField } from './PhotoField.tsx'
+import { PhotoButtons } from './PhotoButtons.tsx'
 
 const SMALL = 'data:image/jpeg;base64,AAAA'
 const drawn = vi.fn<(...args: unknown[]) => void>()
 
 beforeEach(() => {
-  useLaree.getState().reset()
   drawn.mockReset()
   vi.stubGlobal('createImageBitmap', async (file: File) => {
     if (file.type !== 'image/png') throw new Error('not a picture')
@@ -22,20 +20,23 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('keeps the middle of the picture, small, and removes it again', async () => {
-  render(<PhotoField athleteId="amir" name="Amir" />)
-  const saved = () => useLaree.getState().data.settings['amir']?.photo
+it('hands over the middle of the picture, small, and takes it away again', async () => {
+  const onChange = vi.fn<(photo: string) => string | void>()
+  render(<PhotoButtons photo={SMALL} onChange={onChange} />)
   const pick = (type: string) => fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [new File(['x'], 'x', { type })] } })
 
   pick('image/png')
-  await waitFor(() => expect(saved()).toBe(SMALL))
-  expect(drawn.mock.calls[0]?.slice(1)).toEqual([100, 0, 200, 200, 0, 0, 128, 128])
+  await waitFor(() => expect(onChange).toHaveBeenCalledWith(SMALL))
+  expect(drawn.mock.calls[0]?.slice(1)).toEqual([100, 0, 200, 200, 0, 0, 96, 96])
 
   pick('text/plain')
   expect((await screen.findByRole('alert')).textContent).toMatch(/could not be opened/)
-  expect(saved()).toBe(SMALL)
+  expect(onChange).toHaveBeenCalledTimes(1)
 
   fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
-  await waitFor(() => expect(saved()).toBe(''))
-  expect(screen.getByRole('button', { name: 'Add a photo' })).toBeTruthy()
+  expect(onChange).toHaveBeenLastCalledWith('')
+
+  onChange.mockReturnValue('No room')
+  pick('image/png')
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch('No room'))
 })

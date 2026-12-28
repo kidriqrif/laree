@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(112);
+select plan(113);
 
 -- People: coach A coaches athlete A1; coach B coaches athlete B1; S1 is self-coached on free;
 -- S2 is self-coached on premium.
@@ -48,6 +48,7 @@ end $$;
 insert into consents (user_id, purpose, granted, text_version)
   values ('00000000-0000-4000-a000-0000000000a1', 'health_data', true, '2026-11');
 insert into settings (owner_id, id, body) values ('00000000-0000-4000-a000-0000000000a1', 'settings', '{"aiConsent": true}');
+insert into settings (owner_id, id, body) values ('00000000-0000-4000-a000-0000000000a1', 'coach', '{"nicknames": {}}');
 insert into workout_templates (owner_id, id, body) values ('00000000-0000-4000-a000-00000000000a', 't-1', '{"name": "Tempo"}');
 
 create function pg_temp.login(uid text, mail text) returns void language sql as $$
@@ -89,6 +90,7 @@ select pg_temp.login('00000000-0000-4000-a000-00000000000a', 'coach.a@example.te
 set local role authenticated;
 select is((select count(*)::int from activities), 1, 'coach A reads A1''s activities');
 select is((select count(*)::int from settings), 1, 'coach A reads A1''s settings');
+select is((select count(*)::int from settings where id = 'coach'), 0, 'but not how A1 sets up their own coach pages');
 select lives_ok(
   $$insert into planned_workouts (athlete_id, id, day, body) values ('00000000-0000-4000-a000-0000000000a1', 'pw-2', current_date, '{}')$$,
   'coach A plans for A1');

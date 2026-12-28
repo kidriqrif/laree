@@ -78,12 +78,14 @@ describe('Overview names', () => {
     useLaree.getState().setSettings('danial', { photo })
     // An address is never loaded: it would tell its owner who looked.
     useLaree.getState().setSettings('irfan', { photo: 'https://example.test/me.jpg' })
-    useLaree.getState().setSettings('coach', { nicknames: { amir: 'Turbo' } })
+    const chosen = 'data:image/jpeg;base64,BBBB'
+    useLaree.getState().setSettings('amir', { photo })
+    useLaree.getState().setSettings('coach', { nicknames: { amir: 'Turbo' }, photos: { amir: chosen } })
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/coach/overview'] })} />)
     const list = await screen.findByRole('list', { name: 'Athletes' }, { timeout: 25000 })
     const people = within(list).getAllByRole('link')
     expect(people.map((a) => a.querySelector('[class*="personName"]')?.textContent)).toEqual(['Turbo', 'Danial', 'Irfan'])
-    expect([...list.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([photo])
+    expect([...list.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([chosen, photo])
     expect(screen.queryByRole('grid')).toBeNull()
     expect(screen.queryByTestId('team-status')).toBeNull()
 

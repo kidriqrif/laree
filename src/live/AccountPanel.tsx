@@ -87,7 +87,7 @@ export default function AccountPanel({ headingId = 'account-h' }: { headingId?: 
           )
         ) : null}
       </div>
-      {account.profile.role === 'coach' ? (
+      {account.profile.role === 'coach' && !account.coach ? (
         <div className={styles.card}>
           <OwnTraining account={account} />
         </div>
