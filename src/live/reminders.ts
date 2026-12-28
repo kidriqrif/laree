@@ -11,21 +11,34 @@ export interface Reminders {
 
 export const NO_REMINDERS: Reminders = { push: false, email: false, sendAt: '07:00' }
 
+/** Who turned notifications on in this browser, so signing in again brings them back. */
+const DEVICE_KEY = 'laree:live:push'
+const COLUMNS = 'push, email, send_at, time_zone'
+
 /** On iPhone and iPad this is false until Laree is on the Home Screen. */
 export const canPush = (): boolean => 'serviceWorker' in navigator && 'PushManager' in globalThis && 'Notification' in globalThis
 
+interface Row {
+  push: boolean
+  email: boolean
+  send_at: string
+  time_zone: string
+}
+const fromRow = (r: Row): Reminders & { timeZone: string } => ({ push: r.push, email: r.email, sendAt: r.send_at.slice(0, 5), timeZone: r.time_zone })
+
 export async function loadReminders(uid: string): Promise<(Reminders & { timeZone: string }) | null> {
-  const { data, error } = await supabase().from('reminders').select('push, email, send_at, time_zone').eq('user_id', uid).maybeSingle()
+  const { data, error } = await supabase().from('reminders').select(COLUMNS).eq('user_id', uid).maybeSingle<Row>()
   if (error) throw new Error(error.message)
-  return data && { push: data.push, email: data.email, sendAt: String(data.send_at).slice(0, 5), timeZone: data.time_zone }
+  return data && fromRow(data)
 }
 
-async function write(uid: string, r: Reminders): Promise<void> {
+/** Only what changed: another device, or a mail app's unsubscribe button, may have changed the rest. */
+async function write(uid: string, { sendAt, ...rest }: Partial<Reminders>): Promise<Reminders> {
   const zone = deviceTimeZone()
-  const { error } = await supabase()
-    .from('reminders')
-    .upsert({ user_id: uid, push: r.push, email: r.email, send_at: r.sendAt, ...(zone && zone.length <= 60 ? { time_zone: zone } : {}) })
+  const row = { user_id: uid, ...rest, ...(sendAt ? { send_at: sendAt } : {}), ...(zone && zone.length <= 60 ? { time_zone: zone } : {}) }
+  const { data, error } = await supabase().from('reminders').upsert(row).select(COLUMNS).single<Row>()
   if (error) throw new Error(error.message)
+  return fromRow(data)
 }
 
 /** This device's subscription, if it has one. Never waits for a service worker that is not there. */
@@ -62,9 +75,24 @@ async function subscribe(key: string): Promise<void> {
   if (error) throw new Error(error.message)
 }
 
-/** Stop notifications on this device. The server drops the address when it next finds it dead. */
-export async function forgetDevice(): Promise<void> {
-  await (await deviceSubscription())?.unsubscribe()
+/** Stop notifications on this device. Signed out, the server drops the address when it next finds it dead. */
+async function dropDevice(): Promise<void> {
+  const sub = await deviceSubscription()
+  if (!sub) return
+  await supabase().from('push_subscriptions').delete().eq('endpoint', sub.endpoint)
+  await sub.unsubscribe()
+}
+
+/** On sign-out. In turn, so it cannot end the subscription of the next person to sign in. */
+export const forgetDevice = (): Promise<void> => inTurn(dropDevice)
+
+function remember(uid: string | null): void {
+  try {
+    if (uid) localStorage.setItem(DEVICE_KEY, uid)
+    else localStorage.removeItem(DEVICE_KEY)
+  } catch {
+    // Not kept: after signing in again, notifications are turned on by hand.
+  }
 }
 
 export const PUSH_UNSUPPORTED =
@@ -82,24 +110,33 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Save the choice. `here`: with push, also turn this device on. Returns an error message, or null.
+ * Save what changed. `here`: also turn notifications on for this device. Returns the saved choice, or
+ * an error message.
  * Call it straight from a tap: browsers ask for permission only then.
  */
-export async function saveReminders(uid: string, next: Reminders, here: boolean): Promise<string | null> {
+export async function saveReminders(uid: string, change: Partial<Reminders>, here: boolean): Promise<Reminders | string> {
   try {
-    if (next.push && here) {
+    if (here) {
       if (!canPush()) return PUSH_UNSUPPORTED
       if ((await Notification.requestPermission()) !== 'granted') return PUSH_BLOCKED
     }
     return await inTurn(async () => {
-      if ((next.push && here) || next.email) {
+      if (here || change.email) {
         const server = await setup()
-        if (next.email && !server.email) return EMAIL_OFF
-        if (next.push && here) await subscribe(server.key)
+        if (change.email && !server.email) return EMAIL_OFF
+        if (here) {
+          await subscribe(server.key)
+          remember(uid)
+        }
       }
-      await write(uid, next)
-      if (!next.push) await forgetDevice().catch(() => undefined)
-      return null
+      const saved = await write(uid, change)
+      if (change.push === false) {
+        remember(null)
+        // Every device's address goes; the others stop when Laree next opens there.
+        await supabase().from('push_subscriptions').delete().eq('user_id', uid)
+        await dropDevice().catch(() => undefined)
+      }
+      return saved
     })
   } catch {
     return FAILED
@@ -115,7 +152,10 @@ export function refreshReminders(uid: string): Promise<void> {
     if (!saved?.push) await sub?.unsubscribe()
     if (!saved?.push && !saved?.email) return
     const zone = deviceTimeZone()
-    if (zone && zone !== saved.timeZone) await write(uid, saved)
-    if (saved.push && sub) await subscribe((await setup()).key)
+    if (zone && zone !== saved.timeZone) await write(uid, {})
+    // For email too: on a restored database, the first call here starts the reminders again.
+    const { key } = await setup()
+    const mine = sub !== null || localStorage.getItem(DEVICE_KEY) === uid
+    if (saved.push && mine && canPush() && Notification.permission === 'granted') await subscribe(key)
   })
 }

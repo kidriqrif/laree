@@ -97,12 +97,12 @@ For a mock provider on your own machine only, `AI_ALLOW_LOCAL_HTTP=1` lets a `ht
 
 ## Reminders
 
-Once a day an athlete can get a reminder by push, by email or both (Me, Reminders). Everyone starts with none. It goes out only on a day with a planned session that is not logged yet, never on a day the check-in says ill or injured, and names the sport and the length only: it can show on a lock screen.
+Once a day an athlete can get a reminder by push, by email or both (Me, Reminders). Everyone starts with none. It goes out only on a day with a planned session that is not logged yet, never on a day the check-in says ill or injured, and names only the sport and the length, and whether a check-in is still due: it can show on a lock screen.
 
-- **When.** The database job `laree-reminders` runs every 5 minutes and calls the `reminders` function through `pg_net`. `claim_reminders` picks who is due, in each person's time zone, and marks them as sent before the message goes out. So a failed send loses that day's reminder and never sends two. One that is more than two hours late is not sent.
+- **When.** The database job `laree-reminders` runs every 5 minutes and calls the `reminders` function through `pg_net`. `claim_reminders` picks who is due, in each person's time zone and whoever waited longest first, and marks them as sent before the message goes out. So a failed send loses that day's reminder and never sends two. One that is more than two hours late is not sent.
 - **Push** is the browsers' own Web Push: free, with no provider. `reminders` (the table) holds the choice and `push_subscriptions` one row per browser. The function makes the signing key the first time someone turns reminders on and keeps it in `private.push_keys`. The service worker shows the message (`public/push-sw.js`). On iPhone and iPad it works only once Laree is on the Home Screen.
 - **Email** goes through the project's Gmail mailbox (secrets `SMTP_USER` and `SMTP_PASS`, [runbook](runbook.md)). Without them the app says email is not available. At most 300 go out in 24 hours: the mailbox allows about 500 and sign-in codes use it too. Each email carries the header mail apps use for their unsubscribe button.
-- The function takes calls without a sign-in, because the job and mail apps have none. A stranger who calls it only sends what is due anyway.
+- The gateway lets calls to the function in without a sign-in, because the job and mail apps have none. The job shows a key that only the database holds (`private.push_keys`).
 
 ## Privacy
 

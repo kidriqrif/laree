@@ -49,24 +49,26 @@ export default function RemindersPanel() {
 
   if (!uid) return null
 
-  const save = async (next: Reminders, onThisDevice: boolean) => {
+  // The controls stay enabled while saving: a disabled one would lose the keyboard's place.
+  const save = async (change: Partial<Reminders>, onThisDevice: boolean) => {
+    if (busy) return
     setBusy(true)
-    setNote('')
+    setNote('Saving…')
     setError('')
-    const problem = await saveReminders(uid, next, onThisDevice)
-    if (problem) setError(problem)
+    const result = await saveReminders(uid, change, onThisDevice)
+    if (typeof result === 'string') setError(result)
     else {
-      setSaved(next)
-      setNote('Saved.')
-      if (onThisDevice) setHere(next.push)
+      setSaved(result)
+      if (onThisDevice) setHere(true)
     }
+    setNote(typeof result === 'string' ? '' : 'Saved.')
     setBusy(false)
   }
 
   const choose = (id: string) => {
     const push = id === 'push' || id === 'both'
     // Turning push on starts with this device. A change that leaves it on leaves the devices as they are.
-    if (saved) void save({ ...saved, push, email: id === 'email' || id === 'both' }, push && !saved.push)
+    if (saved) void save({ push, email: id === 'email' || id === 'both' }, push && !saved.push)
   }
 
   return (
@@ -85,8 +87,8 @@ export default function RemindersPanel() {
             options={CHANNELS}
             value={channelOf(saved ?? NO_REMINDERS)}
             onChange={choose}
-            isDisabled={!saved || busy}
-            hint="A reminder names the sport and the length only. Emails go through Gmail."
+            isDisabled={!saved}
+            hint="A reminder names the sport and the length, and says if you have not checked in yet. Emails go through Gmail."
             error={error}
           />
           {saved?.push || saved?.email ? (
@@ -94,15 +96,19 @@ export default function RemindersPanel() {
               label="Time"
               options={TIMES}
               value={saved.sendAt}
-              onChange={(sendAt) => void save({ ...saved, sendAt }, false)}
-              isDisabled={busy}
+              onChange={(sendAt) => void save({ sendAt }, false)}
               hint="In this device's time zone."
             />
           ) : null}
           {saved?.push && !here ? (
             <div className={styles.row}>
               <span>Notifications are off on this device.</span>
-              <Button onPress={() => void save(saved, true)} isDisabled={busy}>
+              <Button
+                onPress={() =>
+                  // The button goes once it has worked, so the focus moves to the section.
+                  void save({ push: true }, true).then(() => document.getElementById('me-reminders')?.focus())
+                }
+              >
                 Turn on here
               </Button>
             </div>

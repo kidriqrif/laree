@@ -29,7 +29,7 @@ export default function PrivacyPage() {
           Your training: planned sessions, logged activities and the files you import, check-ins (sleep, soreness,
           mood, resting heart rate, HRV, whether you are ill or injured) and notes.
         </li>
-        <li>If you turn on reminders: how and when you want them, your time zone, and the notification address of each device.</li>
+        <li>If you turn on reminders: how and when you want them, your time zone, the day of the last one, and the notification address of each device.</li>
         <li>Your consents, with the date of each answer.</li>
         <li>A short record of who changed what and when, without the content, kept for one year.</li>
       </ul>
@@ -62,11 +62,11 @@ export default function PrivacyPage() {
 
       <h2>Reminders</h2>
       <p>
-        Off unless you turn them on. A reminder names the sport and the length of your planned session, and
-        nothing else about you. An email goes to your address through Google's Gmail. A notification goes through
+        Off unless you turn them on. A reminder names the sport and the length of your planned session, and asks you
+        to check in if you have not yet that day. It says nothing else about you. An email goes to your address through Google's Gmail. A notification goes through
         the company that makes your browser or phone (such as Google, Apple, Mozilla or Microsoft), encrypted so that
-        only your device can read it. These companies may be in other countries. You can stop at any time, from Me or
-        with the unsubscribe button in your mail app.
+        only your device can read it. These companies may be in other countries. You can stop them at any
+        time from Me. The unsubscribe button in your mail app stops the emails only.
       </p>
       <h2>Your rights</h2>
       <ul>

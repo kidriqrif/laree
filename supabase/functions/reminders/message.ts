@@ -1,5 +1,5 @@
-// What a reminder says. It can show on a lock screen, so it holds the sport and the length only:
-// never the session's title, a note or a health value.
+// What a reminder says. It can show on a lock screen, so it holds the sport, the length and
+// whether a check-in is still due: never the session's title, a note or a health value.
 
 export interface PlannedSession {
   sport: string

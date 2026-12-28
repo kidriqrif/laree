@@ -7,16 +7,26 @@ const fake = vi.hoisted(() => ({
   email: true,
   saved: [] as Record<string, unknown>[],
   devices: [] as Record<string, unknown>[],
+  removed: [] as string[][],
 }))
+// Not the zone of the saved row, wherever this runs.
+vi.mock('./region.ts', () => ({ deviceTimeZone: () => 'Europe/London' }))
 
 vi.mock('./session.ts', () => ({
   supabase: () => ({
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: fake.row, error: null }) }) }),
-      upsert: async (row: Record<string, unknown>) => {
+      upsert: (row: Record<string, unknown>) => {
         fake.saved.push(row)
-        return { error: null }
+        fake.row = { push: false, email: false, send_at: '07:00:00', time_zone: 'Asia/Tokyo', ...fake.row, ...row }
+        return { select: () => ({ single: async () => ({ data: fake.row, error: null }) }) }
       },
+      delete: () => ({
+        eq: async (column: string, value: string) => {
+          fake.removed.push([column, value])
+          return { error: null }
+        },
+      }),
     }),
     rpc: async (_name: string, device: Record<string, unknown>) => {
       fake.devices.push(device)
@@ -29,7 +39,7 @@ vi.mock('./session.ts', () => ({
 import { useAccount } from './account.ts'
 import type { Account } from './account.ts'
 import RemindersPanel from './RemindersPanel.tsx'
-import { EMAIL_OFF, PUSH_BLOCKED, PUSH_UNSUPPORTED, refreshReminders } from './reminders.ts'
+import { EMAIL_OFF, forgetDevice, PUSH_BLOCKED, PUSH_UNSUPPORTED, refreshReminders, saveReminders } from './reminders.ts'
 
 /** A browser with push: one subscription at most, under the key it was made with. */
 function installPush(permission: string, key: string | null) {
@@ -53,7 +63,7 @@ function installPush(permission: string, key: string | null) {
     },
   }
   vi.stubGlobal('PushManager', class {})
-  vi.stubGlobal('Notification', { requestPermission: async () => permission })
+  vi.stubGlobal('Notification', { permission, requestPermission: async () => permission })
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { getRegistration: async () => ({ pushManager }) } })
   return browser
 }
@@ -67,7 +77,8 @@ const pick = async (name: string) => {
 }
 
 beforeEach(() => {
-  Object.assign(fake, { row: null, email: true, saved: [], devices: [] })
+  Object.assign(fake, { row: null, email: true, saved: [], devices: [], removed: [] })
+  localStorage.clear()
   useAccount.setState({ status: 'ready', account: { uid: 'me' } as Account })
 })
 afterEach(() => {
@@ -80,7 +91,7 @@ it('turns on both, and registers this device', async () => {
   const browser = installPush('granted', null)
   render(<RemindersPanel />)
   await pick('Both')
-  expect(fake.saved.at(-1)).toMatchObject({ user_id: 'me', push: true, email: true, send_at: '07:00' })
+  expect(fake.saved.at(-1)).toMatchObject({ user_id: 'me', push: true, email: true, time_zone: 'Europe/London' })
   expect(fake.devices).toEqual([{ endpoint: 'https://fcm.googleapis.com/1', p256dh: 'AQID', auth: 'AQID' }])
   expect(browser.made).toBe(1)
   expect(screen.queryByText('Notifications are off on this device.')).toBeNull()
@@ -135,4 +146,39 @@ it('on opening: drops a subscription another person left on this device', async 
   await refreshReminders('me')
   expect(browser.dropped).toBe(1)
   expect(fake.saved).toEqual([])
+})
+
+it('changes only the time, so an email stopped in the mail app stays stopped', async () => {
+  fake.row = row(false, false)
+  expect(await saveReminders('me', { sendAt: '18:00' }, false)).toMatchObject({ email: false, sendAt: '18:00' })
+  expect(fake.saved).toEqual([{ user_id: 'me', send_at: '18:00', time_zone: 'Europe/London' }])
+})
+
+it('takes the address off the server when notifications are turned off', async () => {
+  const browser = installPush('granted', null)
+  await saveReminders('me', { push: true, email: false }, true)
+  await saveReminders('me', { push: false, email: false }, false)
+  expect(fake.removed).toContainEqual(['user_id', 'me'])
+  expect(browser.sub).toBeNull()
+  await refreshReminders('me')
+  expect(browser.made).toBe(1)
+})
+
+it('brings notifications back when the same person signs in again, not for someone else', async () => {
+  const browser = installPush('granted', null)
+  await saveReminders('me', { push: true, email: false }, true)
+  await forgetDevice()
+  expect(browser.sub).toBeNull()
+  await refreshReminders('other')
+  expect(browser.sub).toBeNull()
+  await refreshReminders('me')
+  expect(browser.sub).not.toBeNull()
+})
+
+it('finishes a sign-out before the next person turns notifications on', async () => {
+  const browser = installPush('granted', KEY)
+  const leaving = forgetDevice()
+  await saveReminders('other', { push: true, email: false }, true)
+  await leaving
+  expect(browser.sub).not.toBeNull()
 })

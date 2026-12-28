@@ -47,7 +47,7 @@ export async function exportMyData(account: Account): Promise<Blob> {
   const [consents, links, reminders, devices, files] = await Promise.all([
     db.from('consents').select('purpose, granted, text_version, at').eq('user_id', account.uid).order('at'),
     db.from('coach_athletes').select('coach_id, athlete_id, status, ai_access, started_at, ended_at'),
-    db.from('reminders').select('push, email, send_at, time_zone').eq('user_id', account.uid),
+    db.from('reminders').select('push, email, send_at, time_zone, sent_on').eq('user_id', account.uid),
     db.from('push_subscriptions').select('endpoint, created_at').eq('user_id', account.uid),
     fileNames(account.uid),
   ])

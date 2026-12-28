@@ -11,12 +11,11 @@ create table public.reminders (
   time_zone text not null default 'Asia/Kuala_Lumpur' check (char_length(time_zone) <= 60),
   -- Written by the sender only.
   sent_on date,
-  emailed_at timestamptz,
   -- In the email's unsubscribe address, so stopping needs no sign-in.
   stop_key uuid not null default gen_random_uuid() unique
 );
 alter table public.reminders enable row level security;
-grant select (user_id, push, email, send_at, time_zone), insert (user_id, push, email, send_at, time_zone),
+grant select (user_id, push, email, send_at, time_zone, sent_on), insert (user_id, push, email, send_at, time_zone),
   update (user_id, push, email, send_at, time_zone) on public.reminders to authenticated;
 grant select, update on public.reminders to service_role;
 create policy reminders_read on public.reminders for select to authenticated using (user_id = (select auth.uid()));
@@ -36,9 +35,11 @@ create table public.push_subscriptions (
 );
 create index push_subscriptions_user on public.push_subscriptions (user_id, created_at desc);
 alter table public.push_subscriptions enable row level security;
-grant select (endpoint, user_id, created_at) on public.push_subscriptions to authenticated;
+grant select (endpoint, user_id, created_at), delete on public.push_subscriptions to authenticated;
 grant select, delete on public.push_subscriptions to service_role;
 create policy push_subscriptions_read on public.push_subscriptions for select to authenticated
+  using (user_id = (select auth.uid()));
+create policy push_subscriptions_remove on public.push_subscriptions for delete to authenticated
   using (user_id = (select auth.uid()));
 
 -- A shared device keeps its endpoint when another person signs in: the row moves to them.
@@ -63,8 +64,13 @@ end $$;
 create table private.push_keys (
   one boolean primary key default true check (one),
   url text not null,
-  vapid jsonb not null
+  vapid jsonb not null,
+  -- The job shows it to the function, so a stranger cannot start a run.
+  job_key uuid not null default gen_random_uuid()
 );
+
+-- One row per reminder email, without the person, to count the last 24 hours.
+create table private.reminder_emails (at timestamptz not null);
 
 create function public.push_keys(p_url text default null, p_vapid jsonb default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -77,18 +83,22 @@ end $$;
 
 -- Who is due now. Each person is marked as sent before the message goes out: a failure loses one
 -- reminder, never sends two. Emails stop at 300 in 24 hours: the mailbox allows about 500, and
--- sign-in codes use it too.
-create function public.claim_reminders(p_email boolean, p_now timestamptz default now())
+-- sign-in codes use it too. Whoever has waited longest goes first, so a limit never leaves out the
+-- same people every day.
+create function public.claim_reminders(p_key uuid, p_email boolean, p_now timestamptz default now())
 returns table (user_id uuid, push boolean, email text, stop_key uuid, sessions jsonb, check_in boolean)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
   emails_left integer := 0;
 begin
+  if not exists (select 1 from private.push_keys k where k.job_key = p_key) then
+    raise exception 'Not allowed' using errcode = '42501';
+  end if;
   perform pg_advisory_xact_lock(hashtextextended('laree.reminders', 0));
+  delete from private.reminder_emails e where e.at <= p_now - interval '24 hours';
   if p_email then
-    select greatest(0, 300 - count(*)) into emails_left
-      from public.reminders r where r.emailed_at > p_now - interval '24 hours';
+    select greatest(0, 300 - count(*)) into emails_left from private.reminder_emails;
   end if;
   return query
   with here as (
@@ -97,18 +107,30 @@ begin
     from public.reminders r left join pg_catalog.pg_timezone_names z on z.name = r.time_zone
     where r.push or r.email
   ), due as (
-    select h.user_id, h.at_home::date as today, plan.sessions,
+    select h.user_id, h.sent_on, h.at_home::date as today, plan.sessions,
       h.push and exists (select 1 from public.push_subscriptions s where s.user_id = h.user_id) as can_push,
       h.email as wants_email,
       not exists (select 1 from public.check_ins c
         where c.athlete_id = h.user_id and c.day = h.at_home::date and c.deleted_at is null) as check_in
     from here h cross join lateral (
-      select jsonb_agg(jsonb_build_object('sport', w.body ->> 'sport', 'seconds', w.body -> 'plannedDurationS')
-        order by w.body -> 'order', w.id) as sessions
-      from public.planned_workouts w
-      where w.athlete_id = h.user_id and w.day = h.at_home::date and w.deleted_at is null
-        and not exists (select 1 from public.activities a
-          where a.athlete_id = h.user_id and a.deleted_at is null and a.body ->> 'matchedWorkoutId' = w.id)
+      -- The body is the app's own record, written by the person: take little of it and trust none of
+      -- it, or one oversized day would stop everyone's reminders.
+      select jsonb_agg(jsonb_build_object('sport', p.sport, 'seconds', p.seconds) order by p.n) as sessions
+      from (
+        select left(w.body ->> 'sport', 20) as sport, row_number() over (order by w.body -> 'order', w.id) as n,
+          case when jsonb_typeof(w.body -> 'plannedDurationS') = 'number' then w.body -> 'plannedDurationS' end as seconds
+        from (
+          select x.id, x.body from public.planned_workouts x
+          where x.athlete_id = h.user_id and x.day = h.at_home::date and x.deleted_at is null order by x.id limit 20
+        ) w
+        where not exists (
+          select 1 from (
+            select x.body from public.activities x
+            where x.athlete_id = h.user_id and x.day between h.at_home::date - 7 and h.at_home::date and x.deleted_at is null
+            order by x.day desc, x.id limit 50
+          ) a where a.body ->> 'matchedWorkoutId' = w.id)
+        order by n limit 5
+      ) p
     ) plan
     where h.at_home::time >= h.send_at and h.at_home::time < h.send_at + interval '2 hours'
       and (h.sent_on is null or h.sent_on < h.at_home::date)
@@ -118,16 +140,19 @@ begin
         where c.athlete_id = h.user_id and c.day = h.at_home::date and c.deleted_at is null and c.body ? 'unwell')
   ), ranked as (
     select d.*, d.wants_email
-      and count(*) filter (where d.wants_email) over (order by d.user_id) <= emails_left as can_email
+      and count(*) filter (where d.wants_email) over (order by d.sent_on nulls first, d.user_id) <= emails_left as can_email
     from due d
   ), chosen as (
-    select * from ranked k where k.can_push or k.can_email order by k.user_id limit 50
+    select * from ranked k where k.can_push or k.can_email order by k.sent_on nulls first, k.user_id limit 50
+  ), sent as (
+    update public.reminders r set sent_on = c.today
+    from chosen c, auth.users u
+    where r.user_id = c.user_id and u.id = c.user_id
+    returning r.user_id, c.can_push, case when c.can_email then u.email::text end as address, r.stop_key, c.sessions, c.check_in
+  ), counted as (
+    insert into private.reminder_emails select p_now from sent s where s.address is not null
   )
-  update public.reminders r
-    set sent_on = c.today, emailed_at = case when c.can_email then p_now else r.emailed_at end
-  from chosen c, auth.users u
-  where r.user_id = c.user_id and u.id = c.user_id
-  returning r.user_id, c.can_push, case when c.can_email then u.email::text end, r.stop_key, c.sessions, c.check_in;
+  select * from sent;
 end $$;
 
 create function private.tick_reminders() returns void
@@ -135,7 +160,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if exists (select 1 from public.reminders r where r.push or r.email) then
     perform net.http_post(url := k.url || '/functions/v1/reminders', body := '{"action": "run"}'::jsonb,
-      timeout_milliseconds := 120000)
+      headers := jsonb_build_object('Content-Type', 'application/json', 'x-job-key', k.job_key), timeout_milliseconds := 120000)
     from private.push_keys k;
   end if;
 end $$;
@@ -153,6 +178,6 @@ begin
 end $$;
 
 revoke execute on function public.save_push_subscription(text, text, text), public.push_keys(text, jsonb),
-  public.claim_reminders(boolean, timestamptz) from public, anon, authenticated;
+  public.claim_reminders(uuid, boolean, timestamptz) from public, anon, authenticated;
 grant execute on function public.save_push_subscription(text, text, text) to authenticated;
-grant execute on function public.push_keys(text, jsonb), public.claim_reminders(boolean, timestamptz) to service_role;
+grant execute on function public.push_keys(text, jsonb), public.claim_reminders(uuid, boolean, timestamptz) to service_role;

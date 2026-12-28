@@ -170,7 +170,7 @@ async function enter(session: Session): Promise<void> {
     cacheAccount(a)
     useAccount.setState({ invitations })
     ready(a)
-    if (a.profile.role === 'athlete') void refreshReminders(uid).catch(() => undefined)
+    void refreshReminders(uid).catch(() => undefined)
   } catch (e) {
     if (mine !== attempt) return
     if (!opened) useAccount.setState({ status: 'error', error: e instanceof Error ? e.message : String(e) })
@@ -207,6 +207,8 @@ export function boot(): void {
     // (a refused one is removed). The person is still signed in: keep the copy they opened.
     if (event === 'INITIAL_SESSION' && savedSessionUid() && useAccount.getState().account) return
     teardown()
+    // The server may have ended the sign-in: this device must not go on showing that person's reminders.
+    void forgetDevice().catch(() => undefined)
     useAccount.setState({ status: 'signed-out', account: null, invitations: [] })
   })
 }
@@ -238,11 +240,12 @@ export const pendingWrites = (): number => useSyncStatus.getState().pending
  * Returns an error message and keeps everything when the sign-out did not happen.
  */
 export async function signOut(): Promise<string | null> {
+  // While still signed in, so the server drops this device's address too. Never holds up the sign-out.
+  await Promise.race([forgetDevice().catch(() => undefined), new Promise((done) => setTimeout(done, 3000))])
   const { error } = await supabase().auth.signOut({ scope: 'local' })
   if (error) return `You are still signed in: ${error.message}`
   teardown()
   cacheAccount(null)
-  void forgetDevice().catch(() => undefined)
   const cleared = await clearPolishedCache()
   // When it cannot be removed, what is left is the emptied store, if that at least was saved.
   const copyCleared = await clearDeviceCopy(LIVE_STORE_KEY).then(() => true, () => !isStorageFailed())
