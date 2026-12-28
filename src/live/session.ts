@@ -20,6 +20,7 @@ import {
   savedSessionUid,
   syncContext,
   useAccount,
+  hasTraining,
 } from './account.ts'
 import type { Account } from './account.ts'
 import { sendWaitingFiles } from './files.ts'
@@ -84,7 +85,7 @@ function onRejected(): void {
 }
 
 function startSyncFor(a: Account): void {
-  const key = `${a.uid}:${a.profile.role}:${a.coach?.id ?? ''}:${a.athletes.map((p) => p.id).join(',')}`
+  const key = `${a.uid}:${a.profile.role}:${a.coach?.id ?? ''}:${syncContext(a).athleteIds.join(',')}`
   if (sync && syncedFor === key) return
   stopSync()
   syncedFor = key
@@ -117,7 +118,7 @@ function ready(a: Account): void {
   useAccount.setState({ status: 'ready', account: a, error: null })
   startSyncFor(a)
   // One follower per account: loading the same account again must not start a second one.
-  const follow = a.profile.role === 'athlete' ? a.uid : ''
+  const follow = hasTraining(a) ? a.uid : ''
   if (follow !== aiConsentFor) {
     stopAiConsent?.()
     stopAiConsent = follow ? followAiConsent(follow) : null

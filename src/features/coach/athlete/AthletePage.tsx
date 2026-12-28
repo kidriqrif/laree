@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useHotkeys } from '../../../app/keyboard/index.ts'
 import { usePageTitle } from '../../../app/pageTitle.ts'
-import { ATHLETES, isAthleteId } from '../../../app/people.ts'
+import { Avatar } from '../../../app/Avatar.tsx'
+import { ATHLETES, isAthleteId, personName } from '../../../app/people.ts'
 import { useCoachReadOnly } from '../../../app/useCoachReadOnly.ts'
 import { useViewer } from '../../../app/viewer.ts'
 import { Bars, fmtDay, fmtDistance, fmtDuration, fmtNumber, fmtSigned, PMC } from '../../../charts/index.ts'
@@ -26,7 +27,9 @@ import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { SeverityGlyph } from '../../../ui/core/SeverityGlyph.tsx'
 import { DataTable } from '../../../ui/data/index.ts'
 import { AthleteSwitcher } from '../AthleteSwitcher.tsx'
+import { CoachPhoto } from './CoachPhoto.tsx'
 import { FlagDrawerSlot } from './FlagDrawerSlot.tsx'
+import { Nickname } from './Nickname.tsx'
 import { formatThreshold, KIND_LABEL, EDITABLE_KINDS, SOURCE_LABEL, thresholdHistory, thresholdsLine } from './thresholds.ts'
 import styles from './AthletePage.module.css'
 
@@ -71,6 +74,7 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
   const [editing, setEditing] = useState(false)
   const today = currentDay()
   const person = ATHLETES.find((a) => a.id === athleteId)
+  const ownName = personName(athleteId)
 
   // This athlete is now the last one viewed.
   useEffect(() => setCoachAthlete(athleteId), [athleteId, setCoachAthlete])
@@ -161,8 +165,18 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
     <section className={styles.page} aria-labelledby="athlete-name">
       <header className={styles.header}>
         <div className={styles.headline}>
-          <h1 id="athlete-name">{person?.name}</h1>
+          <div className={styles.who}>
+            <Avatar id={athleteId} name={person?.name ?? ''} size={40} />
+            <h1 id="athlete-name">{person?.name}</h1>
+            {readOnly || person?.self ? null : (
+              <>
+                <Nickname athleteId={athleteId} />
+                <CoachPhoto athleteId={athleteId} />
+              </>
+            )}
+          </div>
           <p className={styles.sub}>
+            {person?.self || person?.name === ownName ? '' : `${ownName} · `}
             {person?.focus}
             {' · '}
             {aRace ? (

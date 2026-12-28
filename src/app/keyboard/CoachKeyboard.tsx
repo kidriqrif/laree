@@ -2,7 +2,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useViewer } from '../viewer.ts'
-import { GLOBAL_KEYS } from './destinations.ts'
+import { globalKeys } from './destinations.ts'
 import { HotkeyProvider, useHotkeys, useHotkeysContext } from './HotkeyProvider.tsx'
 import { describeKeys } from './keys.ts'
 import { JumpTo } from './JumpTo.tsx'
@@ -41,12 +41,14 @@ export function CoachKeyboard({ children, singleKeys = true }: CoachKeyboardProp
 function Inner({ children }: { children?: ReactNode }) {
   const navigate = useNavigate()
   const athleteId = useViewer((s) => s.coachAthleteId)
+  // The number keys follow the roster.
+  useViewer((s) => s.rosterKey)
   const [jumpOpen, setJumpOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
 
   useHotkeys(
     [
-      ...GLOBAL_KEYS.map((k) => ({
+      ...globalKeys().map((k) => ({
         keys: k.keys,
         description: k.description,
         handler: () => navigate(k.to(athleteId)),

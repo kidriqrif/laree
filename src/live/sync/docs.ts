@@ -229,7 +229,7 @@ export function canWrite(writer: Writer, key: string, ctx: SyncContext): boolean
   const planner = (ctx.role === 'coach' && ctx.athleteIds.includes(key) && !own) || (own && ctx.selfCoached)
   switch (writer) {
     case 'athlete':
-      return own && ctx.role === 'athlete'
+      return own && ctx.athleteIds.includes(key)
     case 'planner':
       return planner
     case 'owner':

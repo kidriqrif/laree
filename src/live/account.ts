@@ -36,8 +36,13 @@ export interface Account {
   profile: Profile
   /** A coach's athletes, or an athlete's own profile alone. */
   athletes: Profile[]
-  /** An athlete's coach, when they have one. */
+  /** Their own coach, when they have one. */
   coach: Profile | null
+  /**
+   * A coach who agreed that Laree keeps their health data, and so logs their own training too. Never
+   * with a coach of their own: that coach writes their plan, and the coach pages would offer to change it.
+   */
+  trains?: boolean
   links: Link[]
 }
 
@@ -86,13 +91,16 @@ export async function loadAccount(client: SupabaseClient, uid: string, email: st
     if (peopleError) throw new Error(peopleError.message)
     people = (data ?? []) as Profile[]
   }
+  const coachId = links.find((l) => l.athlete_id === uid)?.coach_id
+  const coach = people.find((p) => p.id === coachId) ?? null
   const byName = (a: Profile, b: Profile) => a.display_name.localeCompare(b.display_name)
   if (profile.role === 'coach') {
     const mine = new Set(links.filter((l) => l.coach_id === uid).map((l) => l.athlete_id))
-    return { uid, email, profile, athletes: people.filter((p) => mine.has(p.id)).toSorted(byName), coach: null, links }
+    const { data: trains, error: consentError } = await client.rpc('has_consent', { person: uid, what: 'health_data' })
+    if (consentError) throw new Error(consentError.message)
+    return { uid, email, profile, athletes: people.filter((p) => mine.has(p.id)).toSorted(byName), coach, trains: trains === true && !coach, links }
   }
-  const coachId = links.find((l) => l.athlete_id === uid)?.coach_id
-  return { uid, email, profile, athletes: [profile], coach: people.find((p) => p.id === coachId) ?? null, links }
+  return { uid, email, profile, athletes: [profile], coach, links }
 }
 
 export async function loadInvitations(client: SupabaseClient): Promise<Invitation[]> {
@@ -116,7 +124,10 @@ function asAthlete(p: Profile): Athlete {
   return athlete
 }
 
-export const isSelfCoached = (a: Account): boolean => a.profile.role === 'athlete' && a.coach === null
+/** Do they keep training of their own? Every athlete does; a coach only once they have agreed. */
+export const hasTraining = (a: Account): boolean => a.profile.role === 'athlete' || a.trains === true
+
+export const isSelfCoached = (a: Account): boolean => hasTraining(a) && a.coach === null
 
 /** How many athletes a coach on the free plan may have at once (the database says the same). */
 export const FREE_COACH_ATHLETES = 3
@@ -142,7 +153,7 @@ export function syncContext(a: Account): SyncContext {
     uid: a.uid,
     role: a.profile.role,
     selfCoached: isSelfCoached(a),
-    athleteIds: a.athletes.map((p) => p.id),
+    athleteIds: [...a.athletes.map((p) => p.id), ...(a.trains ? [a.uid] : [])],
   }
 }
 
@@ -151,10 +162,12 @@ function applyAiTier(a: Account): void {
   const granted = (athleteId: string) => a.links.some((l) => l.athlete_id === athleteId && l.ai_access)
   if (a.profile.role === 'coach') {
     const premium = a.profile.plan === 'premium'
+    // For their own training a coach with no coach goes by their plan, as any self-coached athlete does.
+    const own = (athleteId: string) => athleteId === a.uid && isSelfCoached(a)
     setCoachLayer({
-      on: (athleteId) => premium && granted(athleteId),
-      offReason: () =>
-        premium ? 'Turn on AI access for them in Settings, under Team.' : 'AI for your athletes comes with the premium plan.',
+      on: (athleteId) => premium && (own(athleteId) || granted(athleteId)),
+      offReason: (athleteId) =>
+        own(athleteId) ? 'AI is part of the premium plan.' : premium ? 'Turn on AI access for them in Settings, under Team.' : 'AI for your athletes comes with the premium plan.',
     })
   } else if (isSelfCoached(a)) {
     const premium = a.profile.plan === 'premium'
@@ -176,15 +189,19 @@ export function applyAccount(a: Account): void {
   applyAiTier(a)
   const coachName = a.profile.role === 'coach' ? a.profile.display_name : (a.coach?.display_name ?? 'Coach')
   const coach: Person = { id: 'coach', name: coachName || 'Coach', blurb: '' }
-  setRoster(coach, a.athletes.map(asAthlete))
-  const first = a.athletes[0]?.id ?? a.uid
+  const roster = [...a.athletes.map(asAthlete), ...(a.trains ? [{ ...asAthlete(a.profile), self: true }] : [])]
+  setRoster(coach, roster)
+  const first = roster[0]?.id ?? a.uid
   const viewer = useViewer.getState()
-  const coachAthleteId = a.athletes.some((p) => p.id === viewer.coachAthleteId) ? viewer.coachAthleteId : first
+  const coachAthleteId = roster.some((p) => p.id === viewer.coachAthleteId) ? viewer.coachAthleteId : first
+  const plans = a.profile.role === 'coach' || isSelfCoached(a)
   useViewer.setState({
-    role: a.profile.role === 'coach' ? 'coach' : viewer.role === 'coach' && isSelfCoached(a) ? 'coach' : 'athlete',
-    athleteId: a.profile.role === 'coach' ? first : a.uid,
+    rosterKey: roster.map((p) => p.id).join(),
+    // Someone with both sides stays on the one they are on.
+    role: !hasTraining(a) || (plans && viewer.role === 'coach') ? 'coach' : 'athlete',
+    athleteId: hasTraining(a) ? a.uid : first,
     coachAthleteId,
-    coached: a.profile.role === 'athlete' && a.coach !== null,
+    coached: a.coach !== null,
     chosen: true,
   })
 }

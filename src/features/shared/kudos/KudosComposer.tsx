@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PEOPLE } from '../../../app/people.ts'
+import { ATHLETES } from '../../../app/people.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import type { AthleteId } from '../../../domain/types.ts'
@@ -20,7 +20,7 @@ export interface KudosComposerProps {
 
 /** C16. "Send kudos" with a popover: an optional activity, a short message and Send. */
 export function KudosComposer({ athleteId, activityId, label = 'Send kudos' }: KudosComposerProps) {
-  const name = PEOPLE.find((p) => p.id === athleteId)?.name ?? 'the athlete'
+  const name = ATHLETES.find((p) => p.id === athleteId)?.name ?? 'the athlete'
   const [open, setOpen] = useState(false)
   return (
     <PopoverTrigger isOpen={open} onOpenChange={setOpen}>

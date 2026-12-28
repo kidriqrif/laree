@@ -5,10 +5,10 @@ import { now } from '../../../domain/time.ts'
 import type { AthleteId, DayOffset } from '../../../domain/types.ts'
 import { sessionIcs, weekIcs } from '../../../io/export/ics.ts'
 import type { ExportFile } from '../../../io/export/common.ts'
-import { ATHLETES } from '../../../app/people.ts'
+import { personName } from '../../../app/people.ts'
 
 function athleteOf(id: AthleteId) {
-  return { id, name: ATHLETES.find((a) => a.id === id)?.name ?? id }
+  return { id, name: personName(id) }
 }
 
 /** Absolute link to the athlete's workout page, built from the address the app is served at. */

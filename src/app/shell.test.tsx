@@ -36,9 +36,9 @@ describe('toasts', () => {
     renderAt('/athlete/me')
     await screen.findByRole('navigation', { name: 'Athlete' })
     act(() => {
-      showToast('Shared with Coach')
+      showToast('Check-in saved')
     })
-    const toast = await screen.findByText('Shared with Coach')
+    const toast = await screen.findByText('Check-in saved')
     expect(toast.closest('[data-register]')?.getAttribute('data-register')).toBe('athlete')
     expect(screen.getAllByRole('region', { name: /Notifications/ })).toHaveLength(1)
   })

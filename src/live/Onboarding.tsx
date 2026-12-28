@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { CONSENT_VERSION, EMAIL, FREE_COACH_ATHLETES } from './account.ts'
 import type { Account, Invitation } from './account.ts'
+import { HEALTH_CONSENT } from './consentText.ts'
 import { deviceLocale, deviceTimeZone, inMalaysia } from './region.ts'
 import { refreshAccount, supabase } from './session.ts'
 import { showToast } from '../ui/overlay/index.ts'
@@ -232,10 +233,7 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
               {coach ? null : (
                 <label className={styles.check}>
                   <input type="checkbox" checked={health} onChange={(e) => setHealth(e.target.checked)} />
-                  <span>
-                    I agree that Laree keeps my training and health data: sessions, heart rate, sleep, soreness, mood and
-                    check-ins.
-                  </span>
+                  <span>{HEALTH_CONSENT}</span>
                 </label>
               )}
               {malaysia ? (

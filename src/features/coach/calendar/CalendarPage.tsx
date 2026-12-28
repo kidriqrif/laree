@@ -3,7 +3,7 @@ import { Button as AriaButton } from 'react-aria-components/Button'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useCoachReadOnly } from '../../../app/useCoachReadOnly.ts'
 import { useViewer } from '../../../app/viewer.ts'
-import { ATHLETES, isAthleteId, personName } from '../../../app/people.ts'
+import { ATHLETES, isAthleteId } from '../../../app/people.ts'
 import { useHotkeys } from '../../../app/keyboard/index.ts'
 import { fmtDay, fmtDuration } from '../../../charts/index.ts'
 import { currentDay, selectRaces, selectWeek } from '../../../data/selectors.ts'
@@ -149,7 +149,7 @@ export default function CalendarPage() {
   const summary = useLaree((s) => selectWeek(s.data, athleteId, week, today))
   const races = useLaree((s) => selectRaces(s.data, athleteId))
   const plannedAll = useLaree((s) => s.data.planned)
-  const name = personName(athleteId)
+  const name = ATHLETES.find((a) => a.id === athleteId)?.name ?? athleteId
 
   const setOffset = (next: number) =>
     setSearch(
