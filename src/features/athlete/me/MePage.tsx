@@ -18,6 +18,8 @@ import styles from './MePage.module.css'
 // files are left out of the build.
 const AccountPanel = lazy(() => (__LIVE__ ? import('../../../live/AccountPanel.tsx') : Promise.reject(new Error('live build only'))))
 
+const RemindersPanel = lazy(() => (__LIVE__ ? import('../../../live/RemindersPanel.tsx') : Promise.reject(new Error('live build only'))))
+
 const THEMES: ReadonlyArray<{ id: ThemePreference; label: string }> = [
   { id: 'system', label: 'System' },
   { id: 'light', label: 'Light' },
@@ -30,7 +32,7 @@ const SECTIONS = [
   ['data-in', 'Data in and out'],
   ['ai', 'AI summaries'],
   ['preferences', 'Preferences'],
-  isLive ? ['account', 'Account'] : ['prototype', 'Prototype'],
+  ...(isLive ? ([['reminders', 'Reminders'], ['account', 'Account']] as const) : ([['prototype', 'Prototype']] as const)),
 ] as const
 
 /** The last sync, in the time zone days are read in (domain/time.ts). */
@@ -257,6 +259,7 @@ export default function MePage() {
 
       {isLive ? (
         <Suspense fallback={null}>
+          <RemindersPanel />
           <AccountPanel headingId="me-account" />
         </Suspense>
       ) : (

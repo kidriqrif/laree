@@ -95,10 +95,19 @@ Free models come and go: list the current ones with `curl -s https://openrouter.
 
 For a mock provider on your own machine only, `AI_ALLOW_LOCAL_HTTP=1` lets a `http://localhost` address through. Never set it on a hosted project.
 
+## Reminders
+
+Once a day an athlete can get a reminder by push, by email or both (Me, Reminders). Everyone starts with none. It goes out only on a day with a planned session that is not logged yet, never on a day the check-in says ill or injured, and names only the sport and the length, and whether a check-in is still due: it can show on a lock screen.
+
+- **When.** The database job `laree-reminders` runs every 5 minutes and calls the `reminders` function through `pg_net`. `claim_reminders` picks who is due, in each person's time zone and whoever waited longest first, and marks them as sent before the message goes out. So a failed send loses that day's reminder and never sends two. One that is more than two hours late is not sent.
+- **Push** is the browsers' own Web Push: free, with no provider. `reminders` (the table) holds the choice and `push_subscriptions` one row per browser. The function makes the signing key the first time someone turns reminders on and keeps it in `private.push_keys`. The service worker shows the message (`public/push-sw.js`). On iPhone and iPad it works only once Laree is on the Home Screen.
+- **Email** goes through the project's Gmail mailbox (secrets `SMTP_USER` and `SMTP_PASS`, [runbook](runbook.md)). Without them the app says email is not available. At most 300 go out in 24 hours: the mailbox allows about 500 and sign-in codes use it too. Each email carries the header mail apps use for their unsubscribe button.
+- The gateway lets calls to the function in without a sign-in, because the job and mail apps have none. The job shows a key that only the database holds (`private.push_keys`).
+
 ## Privacy
 
 - `#/privacy` explains, in plain English, what is kept, why, who sees it, where it is stored, what AI receives and the person's rights. The Malay version and a lawyer's review are owner follow-ups.
-- **Download my data** (Account, in Me or Settings): one JSON file with the profile, consents, coach links, the names of activity files and every record the person owns. A coach's athletes' records belong to the athletes and are left out.
+- **Download my data** (Account, in Me or Settings): one JSON file with the profile, consents, coach links, the names of activity files, the reminder choice and its devices, and every record the person owns. A coach's athletes' records belong to the athletes and are left out.
 - **Delete my account**: the `delete-account` Edge Function removes the person's activity files, then their auth user. Every row they own goes with it. A coach's athletes keep their own data. The device then stops the sync, removes its unsent changes, waiting files and AI wording, and signs out. If something could not be removed from the device, the sign-in screen says so.
 - **Download my data** waits until the device's own changes have been sent, so the file is never missing them.
 

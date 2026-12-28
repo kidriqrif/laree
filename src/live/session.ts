@@ -23,6 +23,7 @@ import {
 } from './account.ts'
 import type { Account } from './account.ts'
 import { sendWaitingFiles } from './files.ts'
+import { forgetDevice, refreshReminders } from './reminders.ts'
 import { startSync } from './sync/engine.ts'
 import type { SyncHandle } from './sync/engine.ts'
 import { idbOutboxStore } from './sync/idbOutbox.ts'
@@ -169,6 +170,7 @@ async function enter(session: Session): Promise<void> {
     cacheAccount(a)
     useAccount.setState({ invitations })
     ready(a)
+    void refreshReminders(uid).catch(() => undefined)
   } catch (e) {
     if (mine !== attempt) return
     if (!opened) useAccount.setState({ status: 'error', error: e instanceof Error ? e.message : String(e) })
@@ -205,6 +207,8 @@ export function boot(): void {
     // (a refused one is removed). The person is still signed in: keep the copy they opened.
     if (event === 'INITIAL_SESSION' && savedSessionUid() && useAccount.getState().account) return
     teardown()
+    // The server may have ended the sign-in: this device must not go on showing that person's reminders.
+    void forgetDevice().catch(() => undefined)
     useAccount.setState({ status: 'signed-out', account: null, invitations: [] })
   })
 }
@@ -236,8 +240,17 @@ export const pendingWrites = (): number => useSyncStatus.getState().pending
  * Returns an error message and keeps everything when the sign-out did not happen.
  */
 export async function signOut(): Promise<string | null> {
+  // While still signed in, so the server drops this device's address too. Never holds up the sign-out.
+  const quiet = await Promise.race([
+    forgetDevice().then(() => true, () => false),
+    new Promise<boolean>((done) => setTimeout(done, 3000, false)),
+  ])
   const { error } = await supabase().auth.signOut({ scope: 'local' })
-  if (error) return `You are still signed in: ${error.message}`
+  if (error) {
+    const uid = useAccount.getState().account?.uid
+    if (uid) void refreshReminders(uid).catch(() => undefined)
+    return `You are still signed in: ${error.message}`
+  }
   teardown()
   cacheAccount(null)
   const cleared = await clearPolishedCache()
@@ -249,13 +262,16 @@ export async function signOut(): Promise<string | null> {
     // Nothing kept, nothing to clear.
   }
   // The sign-in screen that follows says what may still be on this device.
-  const left = [copyCleared ? '' : COPY_LEFT, cleared ? '' : AI_LEFT].filter(Boolean)
+  const left = [copyCleared ? '' : COPY_LEFT, cleared ? '' : AI_LEFT, quiet ? '' : REMINDERS_LEFT].filter(Boolean)
   if (left.length > 0) useAccount.setState({ notice: left.join(' ') })
   return null
 }
 
 export const COPY_LEFT =
   "You are signed out, but your training data could not be removed from this device: clear this site's data in your browser settings."
+
+const REMINDERS_LEFT =
+  'You are signed out, but this device may still show training reminders: block notifications for Laree in your browser settings.'
 
 export const AI_LEFT =
   "You are signed out, but some AI summaries could not be removed from this device: clear this site's data in your browser settings."
