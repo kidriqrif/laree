@@ -7,6 +7,10 @@ function LiveConsentCopy() {
   return (
     <dl className={styles.facts}>
       <div>
+        <dt>Who can use it</dt>
+        <dd>Only people aged 18 or older. Turning it on says that you are.</dd>
+      </div>
+      <div>
         <dt>What AI does</dt>
         <dd>It rewrites your weekly recap and your check-in summary in plainer words. Your coach, if you have one, can read both.</dd>
       </div>

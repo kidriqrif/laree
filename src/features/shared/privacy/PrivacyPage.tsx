@@ -35,6 +35,9 @@ export default function PrivacyPage() {
         <li>A short record of who changed what and when, without the content, kept for one year.</li>
       </ul>
 
+      <h2>Age</h2>
+      <p>Laree is for people aged 13 or older. AI summaries are for people aged 18 or older.</p>
+
       <h2>Why</h2>
       <p>
         To plan and record your training, and to share it with your coach if you accept a coach. Nothing is sold or

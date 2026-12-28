@@ -313,7 +313,7 @@ The AI features, their wording and the consent model are specified in [docs/spec
 2. Do daily check-ins and flags count as "regular and systematic monitoring" under the DPO guideline, with about 50 athletes?
 3. Does a training app fall into any class of data users that must register with the Commissioner, such as health?
 4. Is a transfer impact assessment for each destination enough, or should Laree also rely on consent?
-5. What does consent look like for an athlete under 18?
+5. What does consent look like for an athlete under 18? Decided for Singapore (2026-12-29): 13 or older, asked at sign-up, and 18 or older for AI. Malaysia is still open.
 6. Do sections 7(3), 31 and 40 of the Act say what this page assumes?
 
 ## Rough monthly cost

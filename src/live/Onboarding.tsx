@@ -17,6 +17,9 @@ interface OnboardingProps {
   onLater: () => void
 }
 
+/** Singapore's regulator (PDPC, March 2024) lets people agree for themselves from 13. */
+const MIN_AGE = 13
+
 async function start(): Promise<void> {
   await refreshAccount()
   showToast('You’re all set. Welcome to Laree.')
@@ -58,6 +61,7 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
   const [role, setRole] = useState<Role | null>(() => suggestedRole(invitations))
   const [name, setName] = useState(account.profile.display_name)
   const [sports, setSports] = useState<string[]>(account.profile.sports)
+  const [oldEnough, setOldEnough] = useState(false)
   const [health, setHealth] = useState(false)
   const [abroad, setAbroad] = useState(false)
   const [malaysia] = useState(() => inMalaysia())
@@ -99,6 +103,7 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
   const finish = async (e: FormEvent) => {
     e.preventDefault()
     if (!role) return go('role')
+    if (!oldEnough) return setError(`Laree is for people aged ${MIN_AGE} or older.`)
     if (!coach && !health) return setError('Laree needs this agreement to keep your training.')
     if (malaysia && !abroad) return setError('Laree needs this agreement to store your data in Singapore.')
     setBusy(true)
@@ -227,23 +232,25 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
               come with Premium.
             </p>
           ) : null}
-          {!coach || malaysia ? (
-            <fieldset className={styles.consents}>
-              <legend>Your agreement</legend>
-              {coach ? null : (
-                <label className={styles.check}>
-                  <input type="checkbox" checked={health} onChange={(e) => setHealth(e.target.checked)} />
-                  <span>{HEALTH_CONSENT}</span>
-                </label>
-              )}
-              {malaysia ? (
-                <label className={styles.check}>
-                  <input type="checkbox" checked={abroad} onChange={(e) => setAbroad(e.target.checked)} />
-                  <span>I understand my data is stored in Singapore, outside Malaysia.</span>
-                </label>
-              ) : null}
-            </fieldset>
-          ) : null}
+          <fieldset className={styles.consents}>
+            <legend>Your agreement</legend>
+            <label className={styles.check}>
+              <input type="checkbox" checked={oldEnough} onChange={(e) => setOldEnough(e.target.checked)} />
+              <span>I am {MIN_AGE} or older.</span>
+            </label>
+            {coach ? null : (
+              <label className={styles.check}>
+                <input type="checkbox" checked={health} onChange={(e) => setHealth(e.target.checked)} />
+                <span>{HEALTH_CONSENT}</span>
+              </label>
+            )}
+            {malaysia ? (
+              <label className={styles.check}>
+                <input type="checkbox" checked={abroad} onChange={(e) => setAbroad(e.target.checked)} />
+                <span>I understand my data is stored in Singapore, outside Malaysia.</span>
+              </label>
+            ) : null}
+          </fieldset>
           {!coach && invitations.length === 0 ? (
             <p className={styles.small}>
               Training with a coach? Ask them to invite {account.email}. Until then you plan your own training.
