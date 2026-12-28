@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { isLive } from '../../../app/mode.ts'
 import { usePageTitle } from '../../../app/pageTitle.ts'
 import { ATHLETES } from '../../../app/people.ts'
 import { useViewer } from '../../../app/viewer.ts'
@@ -388,7 +389,7 @@ export function ActivityDetail({ activityId, viewer }: ActivityDetailProps) {
         </table>
       </section>
 
-      {(
+      {isLive ? null : (
         <div className={styles.share}>
           <Button variant="secondary" isDisabled aria-describedby="strava-why">
             Share to Strava

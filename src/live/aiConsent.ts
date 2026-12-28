@@ -13,9 +13,11 @@
  *   access rules refuse the row instead of filing it under that account.
  */
 import { useLaree } from '../data/store.ts'
-import { CONSENT_VERSION } from './account.ts'
 import { supabase } from './session.ts'
 import { useSyncStatus } from './sync/syncStatus.ts'
+
+/** The wording in src/ai/ConsentCopy.tsx. Answers under '2026-11' were given to a text that wrongly said nothing leaves the device. */
+const AI_CONSENT_VERSION = '2026-12'
 
 export interface ConsentServer {
   /** The latest AI answer on record, false when there is none. Rejects when it cannot be read. */
@@ -40,7 +42,7 @@ const supabaseConsents: ConsentServer = {
   async add(uid, granted) {
     const { error } = await supabase()
       .from('consents')
-      .insert({ user_id: uid, purpose: 'ai', granted, text_version: CONSENT_VERSION })
+      .insert({ user_id: uid, purpose: 'ai', granted, text_version: AI_CONSENT_VERSION })
     if (error) throw new Error(error.message)
   },
 }

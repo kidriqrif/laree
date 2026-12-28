@@ -84,6 +84,14 @@ To take the access away: `delete from private.totals_key;`
 
 **Deploy a database change.** Add a migration in `supabase/migrations/` with a pgTAP test. Merge to `main`, and `supabase-deploy.yml` pushes it and redeploys the functions.
 
+## Undo a bad release
+
+1. **The app, at once.** In Vercel, open Deployments, pick the last good one and choose "Instant Rollback". Vercel then stops moving the live address to new releases until you promote one, so do step 2 and promote its deployment.
+2. **The code.** Revert the merge commit in a pull request and merge it. That rebuilds the app and the demo. The functions redeploy only when the change touches `supabase/`.
+3. **The database does not roll back.** Never delete a migration that has run. Add a new migration that undoes it. If a revert would remove a migration file, keep the file. If data was lost, see "Restore a backup".
+
+People with the app open keep the old version until they accept the update notice.
+
 ## Restore a backup
 
 A backup holds the rows (`dump/data.sql`: the app's tables and the accounts) and the original activity files (`dump/files/`, listed in `dump/files.txt`). `scripts/backup.sh` makes both and keeps them only if no file changed from before the dump until the last download, so the files match the rows. It does not hold the schema, the Edge Functions or any setting: those come from this repository and from the steps below. Do the steps in this order. The app keeps pointing at the old project until the last step.

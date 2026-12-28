@@ -54,8 +54,10 @@ export default function PrivacyPage() {
 
       <h2>AI</h2>
       <p>
-        Off unless you turn it on. When on, Laree sends only the short summary it has already written, never your
-        name, notes, files or raw check-ins, to an AI provider (such as OpenRouter, Groq or Google) to reword it.
+        Off unless you turn it on. When on, Laree sends the short summary it has already written to an AI provider
+        (such as OpenRouter, Groq or Google) to reword it. The summary holds health data: recent sleep hours, resting
+        heart rate, HRV, soreness, mood, open flags and training totals, and the titles of sessions and races. Your
+        profile name, notes and files are not sent.
         These providers may be in other countries, and OpenRouter passes a request on to the company that runs the model. Free models may keep what they are sent. Turning AI off stops this
         at once.
       </p>

@@ -1,8 +1,49 @@
+import { isLive } from '../app/mode.ts'
 import { MODEL_PLAN, MODEL_SUMMARY } from './types.ts'
 import styles from './ai.module.css'
 
+/** The live app really sends the summary out, so its text says what leaves and who gets it. Only athletes are asked there. */
+function LiveConsentCopy() {
+  return (
+    <dl className={styles.facts}>
+      <div>
+        <dt>What AI does</dt>
+        <dd>It rewrites your weekly recap and your check-in summary in plainer words. Your coach, if you have one, can read both.</dd>
+      </div>
+      <div>
+        <dt>What is sent</dt>
+        <dd>
+          The short summary Laree has already written. It holds health data: recent sleep hours, resting heart rate,
+          HRV, soreness, mood, open flags and training totals. It can also hold the titles of sessions and races as
+          written, so a name typed into a title is sent too.
+        </dd>
+      </div>
+      <div>
+        <dt>What is not sent</dt>
+        <dd>Your profile name, email, date of birth, notes, files and GPS tracks.</dd>
+      </div>
+      <div>
+        <dt>Who gets it</dt>
+        <dd>
+          An outside AI provider, such as OpenRouter, Groq or Google, which may be in another country. OpenRouter passes
+          it on to the company that runs the model. Free models may keep what they are sent.
+        </dd>
+      </div>
+      <div>
+        <dt>When it runs</dt>
+        <dd>Only with the premium plan. If you have a coach, it is their plan that counts, and they must also turn on AI for you.</dd>
+      </div>
+      <div>
+        <dt>Turning it off</dt>
+        <dd>One tap, any time. Nothing more is sent. Laree cannot take back what a provider already has.</dd>
+      </div>
+    </dl>
+  )
+}
+
 /** What AI would do, what it reads and never reads, shared by sheet A9 and dialog C20. */
 export function ConsentCopy({ audience }: { audience: 'athlete' | 'coach' }) {
+  if (isLive) return <LiveConsentCopy />
   return (
     <dl className={styles.facts}>
       <div>
