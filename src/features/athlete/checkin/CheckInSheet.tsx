@@ -107,7 +107,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
     if (trimmed) next.note = trimmed
     if (unwell) next.unwell = { kind: unwell, note: unwellNote.trim() }
     saveCheckIn(next)
-    showToast('Shared with Coach')
+    showToast('Check-in saved')
     onClose()
   }
 

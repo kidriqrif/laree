@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { IconMe, IconPlus, IconProgress, IconToday, IconWeek } from '../ui/icons/icons-core.tsx'
+import { ATHLETES } from './people.ts'
 import { Toasts } from './Toasts.tsx'
 import styles from './AthleteShell.module.css'
 
@@ -28,6 +29,11 @@ export function AthleteShell() {
           >
             <span aria-hidden="true">←</span> Back
           </button>
+        ) : null}
+        {__LIVE__ && !isDetail && ATHLETES.some((a) => a.self) ? (
+          <Link to="/coach/overview" className={styles.back}>
+            <span aria-hidden="true">←</span> Your team
+          </Link>
         ) : null}
         <main id="main" tabIndex={-1} className={styles.main}>
           <Outlet />

@@ -3,7 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { useLaree } from '../data/store.ts'
-import { isSelfCoached, openFromCache, useAccount } from './account.ts'
+import { hasTraining, isSelfCoached, openFromCache, useAccount } from './account.ts'
 import { useSyncStatus } from './sync/syncStatus.ts'
 import styles from './live.module.css'
 
@@ -40,7 +40,7 @@ function Loading() {
 /**
  * The live app's front door: sign in, onboarding, then the app. It also keeps each account to its
  * own side: a coach to coach pages, a coached athlete to athlete pages. A self-coached athlete
- * plans their own training, so they may open both.
+ * plans their own training, and a coach may log their own too, so they may open both.
  */
 export default function LiveGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
@@ -109,7 +109,7 @@ export default function LiveGate({ children }: { children: ReactNode }) {
 
   const coach = account.profile.role === 'coach'
   if (DEMO_PATH.test(pathname)) return <Navigate to={coach ? '/coach/overview' : '/athlete/today'} replace />
-  if (coach && ATHLETE_PATH.test(pathname)) return <Navigate to="/coach/overview" replace />
+  if (!hasTraining(account) && ATHLETE_PATH.test(pathname)) return <Navigate to="/coach/overview" replace />
   if (!coach && !isSelfCoached(account) && COACH_PATH.test(pathname)) return <Navigate to="/athlete/today" replace />
   return (
     <>

@@ -1,5 +1,5 @@
 import type { Race, WorkoutTemplate } from '../../domain/types.ts'
-import { ATHLETES, type AthleteId } from '../people.ts'
+import { ATHLETES, personName, TEAM, type AthleteId } from '../people.ts'
 
 export type DestinationGroup = 'Athletes' | 'Sections' | 'Library' | 'Races'
 
@@ -23,7 +23,7 @@ export interface GlobalKey {
 }
 
 /** The global "g then ..." keys. Calendar, Season and Analytics follow the athlete in context. */
-export const GLOBAL_KEYS: readonly GlobalKey[] = [
+export const globalKeys = (): readonly GlobalKey[] => [
   { keys: 'g o', description: 'Go to Overview', to: () => '/coach/overview' },
   {
     keys: 'g c',
@@ -43,7 +43,7 @@ export const GLOBAL_KEYS: readonly GlobalKey[] = [
   },
   { keys: 'g i', description: 'Go to Check-ins', to: () => '/coach/check-ins' },
   { keys: 'g t', description: 'Go to Settings', to: () => '/coach/settings' },
-  ...ATHLETES.map((a, i) => ({
+  ...TEAM.map((a, i) => ({
     keys: `g ${i + 1}`,
     description: `Open ${a.name}`,
     to: () => `/coach/athlete/${a.id}`,
@@ -62,7 +62,7 @@ export function buildDestinations(athleteId: AthleteId, items: DestinationItems 
     label: a.name,
     group: 'Athletes',
     to: `/coach/athlete/${a.id}`,
-    keywords: a.focus,
+    keywords: `${a.focus} ${personName(a.id)}`,
   }))
   const sections: Destination[] = [
     { id: 'overview', label: 'Overview', to: '/coach/overview' },

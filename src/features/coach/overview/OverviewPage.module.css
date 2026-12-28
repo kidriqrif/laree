@@ -123,6 +123,59 @@
     color: var(--color-text-muted);
   }
 
+  .numbers {
+    margin-inline-start: auto;
+  }
+
+  /* ------------------------------------------------------------ names only */
+
+  .names {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .person {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--target-min);
+    padding: var(--space-2) var(--space-3);
+    border: var(--card-border);
+    border-radius: var(--radius-card);
+    background: var(--card-bg);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .personName {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .person:hover .personName {
+    text-decoration: underline;
+  }
+
+  .person:focus-visible,
+  .fold:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .fold {
+    min-block-size: var(--target-min);
+    align-content: center;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
   /* ------------------------------------------------------------ roster cells */
 
   /* Every cell wrapper sits on the middle of the 28 px row, not on a text baseline. */

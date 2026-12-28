@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { isSelfCoached, useAccount } from './account.ts'
+import { OwnTraining } from './OwnTraining.tsx'
 import { CONSENT_NOT_RECORDED, deleteMyAccount, exportMyData, saveBlob } from './privacy.ts'
 import { pendingWrites, signOut, syncNow } from './session.ts'
 import { useSyncStatus } from './sync/syncStatus.ts'
@@ -86,6 +87,11 @@ export default function AccountPanel({ headingId = 'account-h' }: { headingId?: 
           )
         ) : null}
       </div>
+      {account.profile.role === 'coach' && !account.coach ? (
+        <div className={styles.card}>
+          <OwnTraining account={account} />
+        </div>
+      ) : null}
       <div className={styles.card}>
         <p role="status">
           {sync.syncing

@@ -228,7 +228,7 @@ export default function WeekPage() {
       </div>
 
       {summary.unplanned && isFuture ? (
-        <EmptyState title="Coach hasn't planned this week yet." headingLevel={2} />
+        <EmptyState title="Nothing is planned for this week yet." headingLevel={2} />
       ) : summary.unplanned && isPast && !hasActivities ? (
         <EmptyState title="No activities this week." headingLevel={2} />
       ) : null}

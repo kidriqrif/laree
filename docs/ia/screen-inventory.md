@@ -443,6 +443,7 @@ An inline card at the top of Today · Appears after a log or a kudos earns a bad
 
 - **Purpose.** Start the coach's day with the state of the whole team.
 - **Main question.** "Who needs me today?"
+- **As it opens** (owner request, 2026-12-29). The athletes' names and pictures, a mark beside anyone with an open flag, and Needs attention folded under them. "Show numbers" adds what follows.
 - **Data shown.**
   1. The status line: the date, open flags, check-ins missing today and sessions planned today.
   2. The roster table, one row per athlete:

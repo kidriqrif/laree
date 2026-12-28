@@ -6,7 +6,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { canTurnOff, canTurnOn } from '../ai/consent.ts'
-import { ATHLETE_IDS, ATHLETES } from '../app/people.ts'
+import { ATHLETE_IDS, personName } from '../app/people.ts'
 import { isLive } from '../app/mode.ts'
 import { useViewer } from '../app/viewer.ts'
 import { acknowledgeFlag, addFlagNote, flagsOf, resolveFlag, stepFlags, undoFlagAction } from '../domain/flags.ts'
@@ -239,7 +239,7 @@ function runFlags(data: LareeData, athleteId: AthleteId, day: DayOffset): Pick<L
   const weekActs = acts.filter((a) => a.day >= firstDay && a.day <= lastDay && a.day <= day)
   const ev = evaluateCompliance(weekPlan, weekActs, day)
   const input: AthleteData = {
-    name: ATHLETES.find((a) => a.id === athleteId)?.name ?? athleteId,
+    name: personName(athleteId),
     checkIns: data.checkIns.filter((c) => c.athleteId === athleteId && c.day <= day),
     fitness: selectFitnessSeries(data, athleteId, day).filter((p) => p.day <= day),
     planned: planned.map((w) => ({

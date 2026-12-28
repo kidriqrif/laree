@@ -159,7 +159,7 @@ function Hero({ model, onLog }: { model: TodayModel; onLog: (workoutId?: string)
           className={styles.empty}
           data-testid="today-first-time"
           title="Your training starts here"
-          description="Coach hasn't planned your first sessions yet. Anything you log still counts."
+          description="Nothing is planned yet. Anything you log still counts."
           action={logAction}
         />
       )

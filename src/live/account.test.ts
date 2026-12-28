@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { coachLayerOffReason, setCoachLayer } from '../ai/consent.ts'
-import { applyAccount, coachRoom, FREE_COACH_ATHLETES } from './account.ts'
+import { ATHLETES, DEMO_ATHLETES, DEMO_COACH, setRoster, TEAM } from '../app/people.ts'
+import { useViewer } from '../app/viewer.ts'
+import { applyAccount, coachRoom, FREE_COACH_ATHLETES, syncContext } from './account.ts'
+import { canWrite } from './sync/docs.ts'
 import type { Account, Profile } from './account.ts'
 
 const person = (id: string, role: Profile['role'], plan: Profile['plan']): Profile => ({
@@ -40,7 +43,43 @@ function athleteOf(coachPlan: Profile['plan']): Account {
   }
 }
 
-afterEach(() => setCoachLayer(null))
+afterEach(() => {
+  setCoachLayer(null)
+  setRoster(DEMO_COACH, DEMO_ATHLETES)
+})
+
+describe('a coach who logs their own training', () => {
+  const writes = (a: Account) => (['athlete', 'planner'] as const).map((w) => canWrite(w, a.uid, syncContext(a)))
+
+  it('keeps and plans it beside the team, and takes no place on the plan', () => {
+    const a = { ...coachWith('free', 2), trains: true }
+    useViewer.setState({ role: 'athlete' })
+    applyAccount(a)
+    expect(ATHLETES.map((x) => x.name)).toEqual(['a0', 'a1', 'coach (you)'])
+    expect(TEAM.map((x) => x.id)).toEqual(['a0', 'a1'])
+    expect(useViewer.getState().rosterKey).toBe('a0,a1,coach')
+    // A refresh leaves them on the side they are on.
+    expect(useViewer.getState()).toMatchObject({ role: 'athlete', athleteId: 'coach', coached: false })
+    expect(writes(a)).toEqual([true, true])
+    expect(canWrite('athlete', 'a0', syncContext(a))).toBe(false)
+    expect(coachRoom(a).used).toBe(2)
+  })
+
+  it('has none until they agree', () => {
+    const a = coachWith('free', 1)
+    applyAccount(a)
+    expect(ATHLETES.map((x) => x.id)).toEqual(['a0'])
+    expect(useViewer.getState().role).toBe('coach')
+    expect(writes(a)).toEqual([false, false])
+  })
+
+  it('gets AI for themselves with the premium plan', () => {
+    applyAccount({ ...coachWith('premium', 1), trains: true })
+    expect(coachLayerOffReason('coach')).toBeNull()
+    applyAccount({ ...coachWith('free', 1), trains: true })
+    expect(coachLayerOffReason('coach')).toBe('AI is part of the premium plan.')
+  })
+})
 
 describe('a coach’s room for athletes', () => {
   it('is FREE_COACH_ATHLETES on the free plan', () => {

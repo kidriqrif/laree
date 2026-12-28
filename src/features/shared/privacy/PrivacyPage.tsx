@@ -24,12 +24,13 @@ export default function PrivacyPage() {
 
       <h2>What Laree keeps</h2>
       <ul>
-        <li>Your email address, the name you choose, your sports and your heart-rate baselines.</li>
+        <li>Your email address, the name you choose, a small photo if you add one, your sports and your heart-rate baselines.</li>
         <li>
           Your training: planned sessions, logged activities and the files you import, check-ins (sleep, soreness,
           mood, resting heart rate, HRV, whether you are ill or injured) and notes.
         </li>
         <li>If you turn on reminders: how and when you want them, your time zone, the day of the last one, and the notification address of each device.</li>
+        <li>If you coach: the nicknames and photos you give your athletes. They cannot see them, and they are removed when you stop coaching the athlete.</li>
         <li>Your consents, with the date of each answer.</li>
         <li>A short record of who changed what and when, without the content, kept for one year.</li>
       </ul>
