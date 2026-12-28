@@ -3,7 +3,7 @@
  * "needs attention" list and the sort order. Everything is read through selectors; nothing
  * here computes a metric of its own.
  */
-import { ATHLETES } from '../../../app/people.ts'
+import { TEAM } from '../../../app/people.ts'
 import {
   selectAthleteDay,
   selectCheckInSkipped,
@@ -104,7 +104,7 @@ export function rosterEntries(data: LareeData, today: DayOffset): RosterEntry[] 
   } catch {
     rows = []
   }
-  return ATHLETES.map((athlete, index): RosterEntry => {
+  return TEAM.map((athlete, index): RosterEntry => {
     try {
       const row = rows.find((r) => r.athleteId === athlete.id)
       if (!row) return emptyEntry(athlete.id, athlete.name, index)
@@ -154,11 +154,13 @@ export interface TeamStatus {
 export function teamStatus(data: LareeData, today: DayOffset): TeamStatus {
   let missingCheckIns = 0
   let sessionsToday = 0
-  for (const a of ATHLETES) {
+  let openFlags = 0
+  for (const a of TEAM) {
+    openFlags += selectOpenFlagCount(data, a.id)
     if (!selectHasCheckedIn(data, a.id, today)) missingCheckIns += 1
     sessionsToday += selectAthleteDay(data, a.id, today, today).planned.length
   }
-  return { openFlags: selectOpenFlagCount(data), missingCheckIns, sessionsToday }
+  return { openFlags, missingCheckIns, sessionsToday }
 }
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
@@ -253,6 +255,8 @@ const COLUMNS = new Set<string>(Object.keys(SORT_VALUE))
 /** "Who needs me today?": most flags first. */
 export const DEFAULT_SORT: RosterSort = { column: 'flags', direction: 'descending' }
 
+/** True when the coach wants the numbers on Overview, not only the names. */
+export const NUMBERS_PREF = 'overviewNumbers'
 /** The saved preference key (IA 9.2: roster sort lives in app state). */
 export const SORT_PREF = 'rosterSort'
 

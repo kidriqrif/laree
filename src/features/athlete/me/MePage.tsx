@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
-import { ATHLETES } from '../../../app/people.ts'
+import { ATHLETES, personName } from '../../../app/people.ts'
 import { isLive } from '../../../app/mode.ts'
 import { useViewer } from '../../../app/viewer.ts'
 import { currentDay } from '../../../data/selectors.ts'
@@ -11,6 +11,7 @@ import { Button, Card, SPORT_LABEL } from '../../../ui/core/index.ts'
 import { SegmentedControl } from '../../../ui/form/index.ts'
 import { showToast } from '../../../ui/overlay/index.ts'
 import { AiSection } from './AiSection.tsx'
+import { PhotoField } from './PhotoField.tsx'
 import { changeLines, currentOf, historyOf, kindsFor, valueText, zoneRows } from './thresholds.ts'
 import styles from './MePage.module.css'
 
@@ -103,10 +104,11 @@ export default function MePage() {
           Profile
         </h2>
         <Card>
+          <PhotoField athleteId={athleteId} name={personName(athleteId)} />
           <dl className={styles.list}>
             <div className={styles.row}>
               <dt className={styles.label}>Name</dt>
-              <dd className={styles.dd}>{info?.name ?? ''}</dd>
+              <dd className={styles.dd}>{personName(athleteId)}</dd>
             </div>
             <div className={styles.row}>
               <dt className={styles.label}>Focus</dt>

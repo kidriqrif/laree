@@ -1,6 +1,10 @@
 /*
  * C1 Overview: "Who needs me today?"
  *
+ * It opens on the athletes' names, with a flag beside anyone who has one, and what needs attention
+ * folded away under them (owner request, 2026-12-29). "Show numbers" brings back the status line and
+ * the full roster, which the notes below are about.
+ *
  * Deviations from the dashboard pattern, on purpose:
  * - No KPI cards. The three counts that answer the question sit in one status line above the
  *   roster, in words (the task asks for plain English), because three cards would repeat what
@@ -21,6 +25,7 @@
 import { useMemo, useRef, useSyncExternalStore } from 'react'
 import type { FocusEvent, ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { Avatar } from '../../../app/Avatar.tsx'
 import { useHotkeys, useHotkeysContext } from '../../../app/keyboard/index.ts'
 import { useCoachReadOnly } from '../../../app/useCoachReadOnly.ts'
 import { DASH, FORM_BAND_LABEL, Sparkline, fmtDay, fmtNumber, fmtSigned } from '../../../charts/index.ts'
@@ -39,10 +44,12 @@ import { SeverityGlyph } from '../../../ui/core/SeverityGlyph.tsx'
 import type { SportKey } from '../../../ui/core/index.ts'
 import { DataTable } from '../../../ui/data/index.ts'
 import type { DataTableColumn } from '../../../ui/data/index.ts'
+import { Switch } from '../../../ui/form/index.ts'
 import { IconChevronRight, IconFlag, IconWarning } from '../../../ui/icons/index.ts'
 import { statusOf } from '../../shared/activity/format.ts'
 import {
   DEFAULT_SORT,
+  NUMBERS_PREF,
   SORT_PREF,
   SORT_VALUE,
   TREND_WEEKS,
@@ -294,6 +301,24 @@ const NO_ATHLETES = (
   </>
 )
 
+/** The team as names and pictures, in roster order. */
+function Names({ entries }: { entries: RosterEntry[] }) {
+  if (entries.length === 0) return <p className={styles.empty}>{NO_ATHLETES}</p>
+  return (
+    <ul className={styles.names} aria-label="Athletes">
+      {entries.map((e) => (
+        <li key={e.id}>
+          <Link to={`/coach/athlete/${e.id}`} className={styles.person} data-roster-row={e.id}>
+            <Avatar id={e.id} name={e.name} size={40} />
+            <span className={styles.personName}>{e.name}</span>
+            {e.error ? <span className={styles.caution}>Data unreadable</span> : e.flags.length > 0 ? <FlagsCell e={e} /> : null}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function Stack({ entries }: { entries: RosterEntry[] }) {
   if (entries.length === 0) return <p className={styles.empty}>{NO_ATHLETES}</p>
   return (
@@ -457,6 +482,7 @@ export default function OverviewPage() {
   const data = useLaree((s) => s.data)
   const rawSort = useLaree((s) => s.data.prefs[SORT_PREF])
   const setPref = useLaree((s) => s.setPref)
+  const numbers = useLaree((s) => s.data.prefs[NUMBERS_PREF] === true)
   const readOnly = useCoachReadOnly()
   const width = useWidth()
   const navigate = useNavigate()
@@ -541,54 +567,69 @@ export default function OverviewPage() {
       <header className={styles.header}>
         <h1>Overview</h1>
         <p className={styles.date}>{date}</p>
+        <Switch label="Show numbers" className={styles.numbers} isSelected={numbers} onChange={(on) => setPref(NUMBERS_PREF, on)} />
       </header>
 
-      <StatusLine status={status} />
+      {numbers ? (
+        <>
+          <StatusLine status={status} />
 
-      <section className={styles.section} aria-labelledby="overview-attention">
-        <h2 id="overview-attention" data-label className={styles.rule}>
-          Needs attention
+          <section className={styles.section} aria-labelledby="overview-attention">
+            <h2 id="overview-attention" data-label className={styles.rule}>
+              Needs attention
+              {attention.length > 0 ? (
+                <span className={styles.ruleCount}>
+                  {SEVERITY_ORDER.map((s) => (severityCount(s) > 0 ? `${severityCount(s)} ${SEVERITY_LABEL[s]}` : null))
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              ) : null}
+            </h2>
+            <Attention items={attention} />
+          </section>
+
+          <section className={styles.section} aria-labelledby="overview-roster">
+            <h2 id="overview-roster" data-label className={styles.rule}>
+              Team today
+            </h2>
+            {readOnly ? (
+              <Stack entries={sorted} />
+            ) : (
+              <DataTable<RosterEntry>
+                aria-label="Team today"
+                columns={cols}
+                rows={sorted}
+                getRowId={(e) => e.id}
+                sort={sort}
+                onSortChange={(d) => {
+                  if (typeof d.column === 'string' && d.column in SORT_VALUE) {
+                    setSort({ column: d.column as SortColumn, direction: d.direction })
+                  }
+                }}
+                onRowAction={(e) => open(e.id)}
+                emptyState={NO_ATHLETES}
+                className={styles.table}
+              />
+            )}
+            {singleKeysEnabled && !readOnly ? (
+              <p className={styles.hint}>
+                <kbd>j</kbd> <kbd>k</kbd> move <span aria-hidden="true">·</span> <kbd>Enter</kbd> opens{' '}
+                <span aria-hidden="true">·</span> <kbd>?</kbd> all keys
+              </p>
+            ) : null}
+          </section>
+        </>
+      ) : (
+        <>
+          <Names entries={entries} />
           {attention.length > 0 ? (
-            <span className={styles.ruleCount}>
-              {SEVERITY_ORDER.map((s) => (severityCount(s) > 0 ? `${severityCount(s)} ${SEVERITY_LABEL[s]}` : null))
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
+            <details className={styles.section}>
+              <summary className={styles.fold}>Needs attention ({attention.length})</summary>
+              <Attention items={attention} />
+            </details>
           ) : null}
-        </h2>
-        <Attention items={attention} />
-      </section>
-
-      <section className={styles.section} aria-labelledby="overview-roster">
-        <h2 id="overview-roster" data-label className={styles.rule}>
-          Team today
-        </h2>
-        {readOnly ? (
-          <Stack entries={sorted} />
-        ) : (
-          <DataTable<RosterEntry>
-            aria-label="Team today"
-            columns={cols}
-            rows={sorted}
-            getRowId={(e) => e.id}
-            sort={sort}
-            onSortChange={(d) => {
-              if (typeof d.column === 'string' && d.column in SORT_VALUE) {
-                setSort({ column: d.column as SortColumn, direction: d.direction })
-              }
-            }}
-            onRowAction={(e) => open(e.id)}
-            emptyState={NO_ATHLETES}
-            className={styles.table}
-          />
-        )}
-        {singleKeysEnabled && !readOnly ? (
-          <p className={styles.hint}>
-            <kbd>j</kbd> <kbd>k</kbd> move <span aria-hidden="true">·</span> <kbd>Enter</kbd> opens{' '}
-            <span aria-hidden="true">·</span> <kbd>?</kbd> all keys
-          </p>
-        ) : null}
-      </section>
+        </>
+      )}
     </div>
   )
 }

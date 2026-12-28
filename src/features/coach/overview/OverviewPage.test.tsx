@@ -28,7 +28,9 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+/** With the numbers shown. */
 async function renderOverview() {
+  useLaree.getState().setPref('overviewNumbers', true)
   const router = createMemoryRouter(routes, { initialEntries: ['/coach/overview'] })
   render(<RouterProvider router={router} />)
   const grid = await screen.findByRole('grid', { name: 'Team today' }, { timeout: 25000 })
@@ -69,6 +71,27 @@ const pressKey = (key: string, target: Element = document.activeElement ?? docum
   fireEvent.keyDown(target, { key })
   fireEvent.keyUp(target, { key })
 }
+
+describe('Overview names', () => {
+  it('opens on names and pictures only, and shows the numbers on request', async () => {
+    const photo = 'data:image/jpeg;base64,AAAA'
+    useLaree.getState().setSettings('danial', { photo })
+    // An address is never loaded: it would tell its owner who looked.
+    useLaree.getState().setSettings('irfan', { photo: 'https://example.test/me.jpg' })
+    useLaree.getState().setSettings('coach', { nicknames: { amir: 'Turbo' } })
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/coach/overview'] })} />)
+    const list = await screen.findByRole('list', { name: 'Athletes' }, { timeout: 25000 })
+    const people = within(list).getAllByRole('link')
+    expect(people.map((a) => a.querySelector('[class*="personName"]')?.textContent)).toEqual(['Turbo', 'Danial', 'Irfan'])
+    expect([...list.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([photo])
+    expect(screen.queryByRole('grid')).toBeNull()
+    expect(screen.queryByTestId('team-status')).toBeNull()
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Show numbers' }))
+    expect(await screen.findByRole('grid', { name: 'Team today' })).toBeTruthy()
+    expect(useLaree.getState().data.prefs['overviewNumbers']).toBe(true)
+  })
+})
 
 describe('Overview roster', () => {
   it('shows one row per seeded athlete with the selector values', async () => {

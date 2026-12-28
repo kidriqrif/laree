@@ -2,7 +2,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useViewer } from '../viewer.ts'
-import { GLOBAL_KEYS } from './destinations.ts'
+import { globalKeys } from './destinations.ts'
 import { HotkeyProvider, useHotkeys, useHotkeysContext } from './HotkeyProvider.tsx'
 import { describeKeys } from './keys.ts'
 import { JumpTo } from './JumpTo.tsx'
@@ -46,7 +46,7 @@ function Inner({ children }: { children?: ReactNode }) {
 
   useHotkeys(
     [
-      ...GLOBAL_KEYS.map((k) => ({
+      ...globalKeys().map((k) => ({
         keys: k.keys,
         description: k.description,
         handler: () => navigate(k.to(athleteId)),

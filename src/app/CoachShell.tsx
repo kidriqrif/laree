@@ -18,13 +18,20 @@ import {
   IconSearch,
   IconSeason,
   IconSettings,
+  IconToday,
 } from '../ui/icons/index.ts'
 import { useRouteTitle } from './AppFrame.tsx'
+import { Avatar } from './Avatar.tsx'
 import { CoachKeyboard, describeKeys, useKeyboardDialogs } from './keyboard/index.ts'
-import { ATHLETES, isAthleteId } from './people.ts'
+import { ATHLETES, isAthleteId, setNicknames, TEAM } from './people.ts'
 import { Toasts } from './Toasts.tsx'
 import { useViewer } from './viewer.ts'
 import styles from './CoachShell.module.css'
+
+// Before any screen draws: this follows the store ahead of the components that read the names.
+const followNicknames = () => setNicknames(useLaree.getState().data.settings['coach']?.nicknames)
+followNicknames()
+useLaree.subscribe(followNicknames)
 
 interface RailItem {
   to: string
@@ -87,6 +94,8 @@ function Shell() {
   const setCoachAthlete = useViewer((s) => s.setCoachAthlete)
   // The roster itself wakes no screen. This changes with it, when the first athlete joins.
   useViewer((s) => s.coachAthleteId)
+  // Nor do the names in it: this changes with them.
+  useLaree((s) => s.data.settings['coach']?.nicknames)
   const section = useRouteTitle()
   // The Sections menu is open for one pathname only, so it closes when the coach moves on.
   const [openFor, setOpenFor] = useState<string | null>(null)
@@ -152,12 +161,12 @@ function Shell() {
                 Athletes
               </p>
               <ul role="list" className={styles.list}>
-                {ATHLETES.map((a, i) =>
+                {TEAM.map((a, i) =>
                   link(
                     {
                       to: `/coach/athlete/${a.id}`,
                       label: a.name,
-                      icon: <span className={styles.initial}>{a.name.slice(0, 1)}</span>,
+                      icon: <Avatar id={a.id} name={a.name} />,
                       hint: `g ${i + 1}`,
                     },
                     <AthleteMarks id={a.id} />,
@@ -178,6 +187,7 @@ function Shell() {
                   )
                 : link(i),
             )}
+            {ATHLETES.length > TEAM.length ? link({ to: '/athlete/today', label: 'My training', icon: <IconToday size={24} /> }) : null}
           </ul>
           <div className={styles.footer}>
             <button type="button" className={styles.footerButton} onClick={openHelp}>

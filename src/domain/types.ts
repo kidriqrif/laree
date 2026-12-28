@@ -260,4 +260,8 @@ export interface Settings {
   aiConsent: boolean;
   /** Coach only. */
   singleKeyShortcuts?: boolean;
+  /** Coach only: their own names for their athletes, by athlete. Nobody they coach can read them. */
+  nicknames?: Record<string, string>;
+  /** The person's picture, a small JPEG as a data URL. Empty when removed. */
+  photo?: string;
 }
