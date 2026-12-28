@@ -58,5 +58,8 @@ jobs:
       # no secret key sent to an address it must not reach.
       - name: Backup and restore
         run: bash scripts/check-backup.sh
+      # Last of the checks that use the data: it empties the database.
+      - name: Restore every row into an empty database
+        run: bash scripts/check-restore.sh
       - name: Schema lint
         run: supabase db lint --level warning --fail-on error

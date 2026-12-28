@@ -122,6 +122,7 @@ Needs Docker.
 | `npm run db:reset` | Rebuilds the local database from the migrations. |
 | `npm run check:api-timeout` | Checks, through the local API, that a statement is cancelled after 8 seconds. The sync relies on that bound. |
 | `npm run check:backup` | Backs up the local stack with `scripts/backup.sh`, including a file replaced during the dump, restores the file with `scripts/restore-files.sh`, and checks that both scripts refuse unsafe addresses. |
+| `npm run check:restore` | **Empties the local database.** Backs up test rows, rebuilds the database from the migrations, loads the backup and checks that every row came back unchanged. |
 | `npm run db:stop` | Stops the local stack. |
 
 For a live build against the local stack, copy `.env.example` to `.env.local` and fill in the local URL and publishable key.

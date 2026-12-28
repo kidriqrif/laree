@@ -24,7 +24,7 @@ Day-to-day running of the live app. How it works: [backend.md](backend.md).
 | `SUPABASE_ACCESS_TOKEN` | secret | `supabase-deploy.yml` |
 | `SUPABASE_DB_PASSWORD` | secret | `supabase-deploy.yml` |
 | `SMTP_USER`, `SMTP_PASS` | secrets, optional: the mailbox for email reminders | `supabase-deploy.yml` |
-| `SUPABASE_DB_URL` | secret, the session pooler connection string | `backup.yml` |
+| `SUPABASE_DB_URL` | secret, the session pooler connection string | `backup.yml`, `error-alert.yml` |
 | `SUPABASE_SECRET_KEY` | secret, the project's secret (service role) key | `backup.yml`, to read the private file bucket |
 | `SUPABASE_PROJECT_REF` | variable, optional: the workflows default to `lqxvjonypveaxsmcgbql` | `supabase-deploy.yml` |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | variables. `keepalive.yml` defaults to this project's public values: set both or neither. `backup.yml` has no default and needs `SUPABASE_URL` of the same project as `SUPABASE_DB_URL` | `keepalive.yml`; `backup.yml` uses the URL |
@@ -65,7 +65,7 @@ update public.profiles set plan = 'premium' where id = (select id from auth.user
 
 **See who coaches on the free plan.** `select p.display_name, u.email, (select count(*) from public.coach_athletes l where l.coach_id = p.id and l.status = 'active') as athletes from public.profiles p join auth.users u on u.id = p.id where p.role = 'coach' and p.plan = 'free';`
 
-**See what broke.** `select * from public.client_errors order by at desc limit 50;`
+**See what broke.** `select * from public.client_errors order by at desc limit 50;` Every morning `error-alert.yml` counts yesterday's errors, and the run fails if there were any: GitHub then emails you, if Actions emails are on in your GitHub notification settings. GitHub turns scheduled jobs off after 60 days without a commit, this one, the backup and `keepalive.yml` included.
 
 **See AI use and cost.** `select provider, model, status, count(*), sum(input_tokens), sum(output_tokens) from public.ai_runs where created_at > now() - interval '7 days' group by 1, 2, 3;`
 
@@ -117,7 +117,7 @@ A backup holds the rows (`dump/data.sql`: the app's tables and the accounts) and
 11. **End the assistant's access to the old project.** The assistant may still answer `owner_totals` to the old key. If the old project is reachable, run `delete from private.totals_key;` in its SQL editor. Otherwise confirm in the Supabase dashboard that it is deleted; a paused project can be resumed with the key still set, so delete the key if it ever is. The backup does not carry the key: for totals from the new project, make one there ("Let the assistant read the totals") and give the assistant the new URL and key.
 12. **Check that reminders go out.** In the new app, sign in as an athlete with a session planned today and not logged, no illness or injury in today's check-in, and no reminder yet today (changing the time does not bring a second one). On the day of the restore, step 6 counts everyone as reminded, so use a new account or check the next day. Under Me, Reminders, choose Both (it needs `SMTP_USER` and `SMTP_PASS` from step 4) and an hour that began less than two hours ago. Within five minutes the notification and the email arrive. If not, `select status_code, content, error_msg from net._http_response order by id desc limit 5;` shows how the function answered the job: no rows means that nobody has opened the app with reminders on yet. A refused email or push is in the function's log. Then set the reminder back.
 
-Keep the age private key somewhere safe and offline. Without it the backups cannot be read. Try a restore into a scratch project once, before you need it.
+Keep the age private key somewhere safe and offline. Without it the backups cannot be read. The checks on every pull request restore test rows into an empty database (`scripts/check-restore.sh`). They do not open a real backup, so decrypt one with your key once, before you need it.
 
 ## Rotate a key
 
