@@ -3,7 +3,7 @@ import { fmtMinutesWords } from '../../../charts/index.ts'
 import { useLaree } from '../../../data/store.ts'
 import type { UndoEntry } from '../../../data/store.ts'
 import { workoutTotals } from '../../../domain/steps.ts'
-import type { AthleteId, DayOffset, PlainStep, PlannedWorkout, Sport, Step } from '../../../domain/types.ts'
+import type { AthleteId, DayOffset, PlainStep, PlannedWorkout, Sport, Step, WorkoutTemplate } from '../../../domain/types.ts'
 import { newId } from '../../../data/ids.ts'
 
 export const SPORT_OPTIONS: ReadonlyArray<{ id: Sport; label: string }> = [
@@ -122,20 +122,42 @@ export function buildPatch(w: PlannedWorkout, v: EditorValues): Partial<Omit<Pla
   return patch
 }
 
-/** A fresh free session: a run of one hour, with an id no other session uses. */
-export function newSession(
-  existing: readonly PlannedWorkout[],
+/** The place after an athlete's other sessions of the day. */
+const nextOrder = (planned: readonly PlannedWorkout[], athleteId: AthleteId, day: DayOffset): number =>
+  planned.filter((p) => p.athleteId === athleteId && p.day === day).reduce((m, p) => Math.max(m, p.order + 1), 0)
+
+/** A planned session built from a template, with an id no other session uses. */
+export function sessionFromTemplate(
+  template: WorkoutTemplate,
+  planned: readonly PlannedWorkout[],
   athleteId: AthleteId,
   day: DayOffset,
 ): PlannedWorkout {
-  const same = existing.filter((p) => p.athleteId === athleteId && p.day === day)
-  const id = newId()
-  const durationS = 3600
-  return {
-    id,
+  const w: PlannedWorkout = {
+    id: newId(),
     athleteId,
     day,
-    order: same.reduce((m, p) => Math.max(m, p.order + 1), 0),
+    order: nextOrder(planned, athleteId, day),
+    sport: template.sport,
+    title: template.name.trim() === '' ? 'Workout' : template.name,
+    steps: structuredClone(template.steps),
+    plannedDurationS: template.estimatedDurationS,
+    plannedLoad: template.estimatedLoad,
+    keySession: false,
+  }
+  if (template.estimatedDistanceM !== undefined) w.plannedDistanceM = template.estimatedDistanceM
+  if (template.id && template.id !== 'new') w.sourceTemplateId = template.id
+  return w
+}
+
+/** A fresh free session: a run of one hour, with an id no other session uses. */
+export function newSession(planned: readonly PlannedWorkout[], athleteId: AthleteId, day: DayOffset): PlannedWorkout {
+  const durationS = 3600
+  return {
+    id: newId(),
+    athleteId,
+    day,
+    order: nextOrder(planned, athleteId, day),
     sport: 'run',
     title: 'New run',
     steps: [],

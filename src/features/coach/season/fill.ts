@@ -3,7 +3,6 @@
  * tag, the sport and the week's target load. Pure; the dialog holds the proposal as state.
  * Down weeks come out lighter because their weekly target is already lower (domain/plan.ts).
  */
-import { newId } from '../../../data/ids.ts'
 import type { PlanChange } from '../../../data/store.ts'
 import { weekRange } from '../../../domain/time.ts'
 import type {
@@ -16,6 +15,7 @@ import type {
   WeeklyTarget,
   WorkoutTemplate,
 } from '../../../domain/types.ts'
+import { sessionFromTemplate } from '../calendar/sessionModel.ts'
 
 export const PHASE_LABEL: Record<PhaseKind, string> = {
   base: 'Base',
@@ -232,35 +232,12 @@ export function toChanges(
   templates: readonly WorkoutTemplate[],
   planned: readonly PlannedWorkout[],
 ): PlanChange[] {
-  const taken = new Set(planned.map((p) => p.id))
-  const perDay = new Map<DayOffset, number>()
   const byId = new Map(templates.map((t) => [t.id, t]))
-  const changes: PlanChange[] = []
-  for (const w of weeks) {
-    for (const c of w.cells) {
-      if (c.kind !== 'slot' || !c.templateId) continue
-      const t = byId.get(c.templateId)
-      if (!t) continue
-      const id = newId()
-      taken.add(id)
-      const order = perDay.get(c.day) ?? planned.filter((p) => p.athleteId === athleteId && p.day === c.day).length
-      perDay.set(c.day, order + 1)
-      const workout: PlannedWorkout = {
-        id,
-        athleteId,
-        day: c.day,
-        order,
-        sport: t.sport,
-        title: t.name,
-        steps: structuredClone(t.steps),
-        plannedDurationS: t.estimatedDurationS,
-        plannedLoad: t.estimatedLoad,
-        keySession: c.long ?? false,
-        sourceTemplateId: t.id,
-      }
-      if (t.estimatedDistanceM !== undefined) workout.plannedDistanceM = t.estimatedDistanceM
-      changes.push({ kind: 'add', workout })
-    }
-  }
-  return changes
+  // At most one slot a day (proposeFill), so no added session has to count another one's place.
+  return weeks.flatMap((w) =>
+    w.cells.flatMap((c): PlanChange[] => {
+      const t = c.kind === 'slot' && c.templateId ? byId.get(c.templateId) : undefined
+      return t ? [{ kind: 'add', workout: { ...sessionFromTemplate(t, planned, athleteId, c.day), keySession: c.long ?? false } }] : []
+    }),
+  )
 }

@@ -2,14 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   dailyLoads,
   fitnessSeries,
-  formatForm,
   formatLoad,
-  formatRamp,
   formBand,
-  formatWhole,
   projectedLoads,
   projectedSeries,
-  recomputeFrom,
   roundHalfAway,
 } from './fitness.ts';
 
@@ -61,15 +57,7 @@ describe('fitness series', () => {
   });
 });
 
-describe('recompute and daily loads', () => {
-  it('recomputing from a day matches a full recompute and keeps earlier points', () => {
-    const prev = fitnessSeries([50, 60, 70, 80, 90]);
-    const after = [50, 60, 70, 100, 90];
-    const next = recomputeFrom(prev, after, 3);
-    expect(next).toEqual(fitnessSeries(after));
-    expect(next[1]).toBe(prev[1]);
-    expect(recomputeFrom(prev, after, 0)).toEqual(fitnessSeries(after));
-  });
+describe('daily loads', () => {
   it('sums per day and ignores out-of-range items', () => {
     const items = [{ day: 1, load: 10 }, { day: 1, load: 5.5 }, { day: 9, load: 1 }, { day: -1, load: 1 }];
     expect(dailyLoads(items, 0, 3)).toEqual([0, 15.5, 0, 0]);
@@ -113,21 +101,9 @@ describe('display', () => {
     expect(Object.is(roundHalfAway(-0.4), 0)).toBe(true);
     expect(roundHalfAway(6.678, 1)).toBe(6.7);
   });
-  it('formats Load, Fitness, Fatigue', () => {
+  it('formats Load', () => {
     expect(formatLoad(96.708)).toBe('97');
-    expect(formatWhole(63.654)).toBe('64');
-    expect(formatWhole(1234.5)).toBe('1,235');
-  });
-  it('formats Form with a true minus', () => {
-    expect(formatForm(-11.905)).toBe('−12');
-    expect(formatForm(5.5)).toBe('+6');
-    expect(formatForm(-0.4)).toBe('0');
-    expect(formatForm(0)).toBe('0');
-  });
-  it('formats Ramp to one decimal', () => {
-    expect(formatRamp(6.678)).toBe('+6.7');
-    expect(formatRamp(-1.19)).toBe('−1.2');
-    expect(formatRamp(0.02)).toBe('0');
+    expect(formatLoad(1234.5)).toBe('1,235');
   });
 });
 

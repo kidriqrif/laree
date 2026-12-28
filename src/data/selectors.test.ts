@@ -11,6 +11,7 @@ import {
   selectWeek,
   thresholdOn,
 } from './selectors.ts'
+import { thresholdsOn } from './seed/people.ts'
 import { useLaree } from './store.ts'
 
 beforeEach(() => {
@@ -67,6 +68,8 @@ describe('selectors', () => {
   it('reads thresholds with history and the two consent layers', () => {
     expect(thresholdOn(data(), 'amir', 'ftp', 0)).toBe(245)
     expect(thresholdOn(data(), 'amir', 'ftp', 70)).toBe(255)
+    // A swim speed of zero is no pace, not an endless one.
+    expect(thresholdsOn('amir', 0, [{ athleteId: 'amir', kind: 'css', value: 0, effectiveFromDay: 0, source: 'coachEdit' }])).toEqual({})
     useLaree.getState().setAiConsent('amir', true)
     expect(aiActiveFor(data().settings, 'amir')).toBe(false)
     useViewer.getState().viewAs('coach')

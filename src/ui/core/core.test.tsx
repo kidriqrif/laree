@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { darkTokens, GRAPHIC, lightTokens, TEXT, tokenContrast } from '../../styles/contrast.ts'
+import { ErrorBoundary } from './ErrorBoundary.tsx'
 import {
   Badge,
   BibCard,
@@ -230,6 +231,30 @@ const PAIRS: [string, string, number][] = [
   ['--color-focus', '--color-bg', GRAPHIC],
   ['--color-focus', '--color-surface', GRAPHIC],
 ]
+
+describe('ErrorBoundary', () => {
+  it('shows the fallback for the part that failed and leaves the rest of the page', () => {
+    // React reports the caught error to the console.
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const Broken = () => {
+      throw new Error('no data')
+    }
+    render(
+      <>
+        <ErrorBoundary fallback={<p role="alert">The chart could not be drawn.</p>}>
+          <Broken />
+        </ErrorBoundary>
+        <ErrorBoundary fallback="Not shown">
+          <p>The other tile</p>
+        </ErrorBoundary>
+      </>,
+    )
+    expect(screen.getByRole('alert').textContent).toBe('The chart could not be drawn.')
+    expect(screen.getByText('The other tile')).toBeTruthy()
+    expect(screen.queryByText('Not shown')).toBeNull()
+    log.mockRestore()
+  })
+})
 
 describe('WCAG AA contrast of every token pair the core components use', () => {
   for (const [mode, theme] of [['light', lightTokens], ['dark', darkTokens]] as const) {

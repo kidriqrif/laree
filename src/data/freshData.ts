@@ -17,7 +17,6 @@ export function freshData(): LareeData {
     planned: s.planned,
     activities: s.activities,
     checkIns: s.checkIns,
-    flags: s.flags,
     flagsState: s.flagsState,
     kudos: s.kudos,
     badges: s.badges,

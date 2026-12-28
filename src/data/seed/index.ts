@@ -11,7 +11,7 @@ import {
   emptyFlagsState,
   stepFlags,
 } from '../../domain/flags.ts';
-import type { AthleteData, FlagRecord, FlagsState } from '../../domain/flags.ts';
+import type { AthleteData, FlagsState } from '../../domain/flags.ts';
 import { evaluateCompliance } from '../../domain/metrics/compliance.ts';
 import { dailyLoads, fitnessSeries } from '../../domain/metrics/fitness.ts';
 import type { FitnessPoint } from '../../domain/metrics/fitness.ts';
@@ -23,7 +23,6 @@ import type {
   Badge,
   Coach,
   DayOffset,
-  Flag,
   Kudos,
   Phase,
   PlannedWorkout,
@@ -67,8 +66,6 @@ export interface Seed {
   planned: PlannedWorkout[];
   activities: Activity[];
   checkIns: SeedCheckIn[];
-  /** Flags in the domain Flag shape, for lists and cards. */
-  flags: Flag[];
   /** Flag records with their full lifecycle, per athlete, for the rules engine. */
   flagsState: Record<AthleteId, FlagsState>;
   kudos: Kudos[];
@@ -153,41 +150,6 @@ function replay(
   return state;
 }
 
-const RESOLUTION_NOTE: Record<string, string> = {
-  auto: 'Back inside the usual range.',
-  'week-ended': 'The week ended.',
-  'no-data': 'No check-ins to judge by.',
-};
-
-const CITES_ACTIVITIES = new Set(['ramp-high', 'form-deep', 'key-missed', 'mood-low-under-load', 'soreness-high']);
-
-function toFlag(
-  rec: FlagRecord,
-  checkIns: readonly SeedCheckIn[],
-  activities: readonly Activity[],
-): Flag {
-  const day = rec.openedDay;
-  const citedCheckInIds = checkIns.filter((c) => c.day >= day - 2 && c.day <= day).map((c) => c.id);
-  const citedActivityIds = CITES_ACTIVITIES.has(rec.ruleId)
-    ? activities.filter((a) => a.day >= day - 6 && a.day <= day).map((a) => a.id)
-    : [];
-  const flag: Flag = {
-    id: rec.id,
-    athleteId: rec.athleteId as AthleteId,
-    ruleId: rec.ruleId,
-    raisedDay: rec.openedDay,
-    values: rec.valuesLatest,
-    explanation: rec.explanation,
-    state: rec.status,
-    citedCheckInIds,
-    citedActivityIds,
-  };
-  const lastNote = rec.notes[rec.notes.length - 1]?.text;
-  const note = lastNote ?? (rec.resolution ? RESOLUTION_NOTE[rec.resolution] : undefined);
-  if (note && rec.status !== 'open') flag.resolutionNote = note;
-  return flag;
-}
-
 export function generateSeed(options: SeedOptions = {}): Seed {
   const today = options.today ?? clockToday();
   const phases: Phase[] = [];
@@ -195,7 +157,6 @@ export function generateSeed(options: SeedOptions = {}): Seed {
   const activities: Activity[] = [];
   const checkIns: SeedCheckIn[] = [];
   const flagsState = {} as Record<AthleteId, FlagsState>;
-  const flags: Flag[] = [];
 
   for (const athlete of ATHLETES) {
     const id = athlete.id;
@@ -222,7 +183,6 @@ export function generateSeed(options: SeedOptions = {}): Seed {
     activities.push(...acts);
     checkIns.push(...cis);
     flagsState[id] = state;
-    flags.push(...state.flags.map((f) => toFlag(f, cis, acts)));
   }
 
   const kudos = buildKudos(activities, today);
@@ -270,7 +230,6 @@ export function generateSeed(options: SeedOptions = {}): Seed {
     planned,
     activities,
     checkIns,
-    flags,
     flagsState,
     kudos,
     badges: badgeRows,

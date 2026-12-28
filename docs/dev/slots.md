@@ -37,17 +37,15 @@ Rules for hosts: mount the slot unconditionally and let it decide whether to sho
 
 ## Store actions
 
-Saved shape is now version 2. `data.skippedCheckIns` and `data.activityNotes` are new; migration `v1ToV2` adds them.
+Saved shape is now version 3. `v1ToV2` added `data.skippedCheckIns` and `data.activityNotes`; `v2ToV3` drops `data.flags`.
 
 - `logActivity(activity)`: saves, re-matches the plan, re-runs the flag rules for that athlete, awards new badges. Re-saving the same id replaces.
 - `saveCheckIn(checkIn)`: replaces the day's check-in, clears a "Not today" for that day, re-runs the flag rules, awards badges.
 - `skipCheckIn(athleteId, day?)`: records "Not today". It is no check-in. Does nothing if the day already has a check-in.
-- `refreshFlags(athleteId?, day?)`: re-runs the rules for one athlete or all three. Harmless to repeat in a day.
-- `editPlanned`, `moveWorkout`: unchanged signatures. Both re-run matching, flags and badges.
+- `moveWorkout`: re-runs matching, flags and badges.
 - `applyPlanChanges(changes, label): string[]`: one batch of `PlanChange` (`add`, `update`, `move`, `delete`) as one undo step. Returns the ids it added. Use for fill from library, apply suggested changes and add to calendar.
-- `addPlannedFromTemplate(templateId, athleteId, day, options?): string | undefined`: copies a library template onto a day as one undo step.
 - `deletePlanned(id)`: deletes a planned workout as one undo step.
-- `undo()`: undoes the latest plan step (move, add, delete or batch). `undoMove()` is the same call. `undoStack[last].label` is the toast text.
+- `undo()`: undoes the latest plan step (move, add, delete or batch). `undoStack[last].label` is the toast text.
 - `markBadgesSeen(athleteId, ids?)`: the badge moment was shown. Defaults to all of the athlete's badges.
 - `markKudosSeen(athleteId, ids?)`: the athlete has seen their kudos.
 - `setActivityCoachNote(activityId, note)`: coach note on an activity. A blank note removes it.
@@ -57,7 +55,7 @@ Saved shape is now version 2. `data.skippedCheckIns` and `data.activityNotes` ar
 - `setAiConsent(owner, on): boolean`: turning on needs the owner to be the viewer, so the coach can never turn AI on for an athlete (docs/spec/ai.md 2.1). Turning off is open to the owner and, for an athlete, to the coach. Returns false when refused. `setSettings` no longer accepts `aiConsent`.
 - Existing and unchanged: `saveTemplate`, `acknowledgeFlag`, `resolveFlag`, `addFlagNote`, `sendKudos` (also awards a badge), `changeThreshold` (also awards a badge), `setDraft`, `clearDraft`, `setPref`, `dismissStorageBanner`, `reset`.
 
-`flagsState` (the lifecycle records with severity, status and notes) is the source of truth. `data.flags` is the list shape and is rebuilt from it after every flag change, including flags the rules open.
+`flagsState` holds each athlete's flag records with severity, status and notes.
 
 ## Selectors (`src/data/selectors.ts`)
 
@@ -70,10 +68,10 @@ Take today from `currentDay()`. Array results are memoised, so they are safe in 
 - `selectCheckInSkipped(data, athleteId, day)`: the athlete chose "Not today".
 - `selectAiState(data, athleteId)`: `'off' | 'athlete-only' | 'waiting-for-athlete' | 'active'` (the table in docs/spec/ai.md 2.1). `aiActiveFor` is unchanged.
 - `selectUnseenBadges(data, athleteId)`: badges not yet shown in the badge moment, oldest first.
-- `selectUnseenKudos(data, athleteId)`, `selectKudosForActivity(data, activityId)`.
+- `selectKudosForActivity(data, activityId)`.
 - `selectActivityCoachNote(data, activityId)`.
 - `selectRaces(data, athleteId)`: soonest first.
-- `selectActivity`, `selectPlannedWorkout`, `selectTemplate`: lookups by id.
+- `selectPlannedWorkout`: lookup by id.
 - `earnedAwards(data, athleteId, today)`: every badge the data earns, from the domain `badges` function.
 
 ## Coach rail

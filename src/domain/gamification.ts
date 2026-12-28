@@ -16,6 +16,7 @@ import type {
   Sport,
   Threshold,
 } from './types.ts';
+import { formatPace } from './steps.ts';
 import { weekOfDay, weekRange } from './time.ts';
 import {
   REST_DAY_KEPT_MAX_LOAD,
@@ -494,12 +495,8 @@ function displayedThreshold(kind: ThresholdBadgeKind, value: number): number {
   return Math.round((kind === 'thresholdPace' ? 1000 : 100) / value);
 }
 
-function mmss(s: number): string {
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
 function showThreshold(kind: ThresholdBadgeKind, v: number): string {
-  return kind === 'ftp' ? `${v} W` : mmss(v);
+  return kind === 'ftp' ? `${v} W` : formatPace(v);
 }
 
 const THRESHOLD_TITLES: Record<ThresholdBadgeKind, string> = {
@@ -680,10 +677,4 @@ export function seenAfterReset(awards: readonly BadgeAward[]): BadgeSeen {
   const seen: BadgeSeen = {};
   for (const a of awards) seen[a.athleteId] = [...(seen[a.athleteId] ?? []), a.id];
   return seen;
-}
-
-/** Awards not yet shown, oldest first: the badge-moment queue. */
-export function unseenAwards(awards: readonly BadgeAward[], seen: BadgeSeen): BadgeAward[] {
-  const shown = new Set(Object.values(seen).flat());
-  return awards.filter((a) => !shown.has(a.id));
 }

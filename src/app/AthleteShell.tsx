@@ -1,13 +1,7 @@
 /* oxlint-disable jsx-a11y/no-redundant-roles -- role="list" keeps list semantics in Safari when list-style is none */
 import type { ReactNode } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
-import {
-  IconMe as MeIcon,
-  IconPlus as PlusIcon,
-  IconProgress as ProgressIcon,
-  IconToday as TodayIcon,
-  IconWeek as WeekIcon,
-} from '../ui/icons/icons-core.tsx'
+import { IconMe, IconPlus, IconProgress, IconToday, IconWeek } from '../ui/icons/icons-core.tsx'
 import { Toasts } from './Toasts.tsx'
 import styles from './AthleteShell.module.css'
 
@@ -42,24 +36,24 @@ export function AthleteShell() {
       <nav className={styles.bar} data-bar aria-label="Athlete">
         <ul className={styles.items} role="list">
           <li>
-            <Item to="/athlete/today" label="Today" icon={<TodayIcon />} active={on('today')} />
+            <Item to="/athlete/today" label="Today" icon={<IconToday />} active={on('today')} />
           </li>
           <li>
-            <Item to="/athlete/week" label="Week" icon={<WeekIcon />} active={weekActive} />
+            <Item to="/athlete/week" label="Week" icon={<IconWeek />} active={weekActive} />
           </li>
           <li className={styles.logSlot}>
             <Link to="/athlete/today?sheet=log" className={styles.log}>
               <span className={styles.disc}>
-                <PlusIcon size={28} />
+                <IconPlus size={28} />
               </span>
               <span className={styles.logLabel}>Log</span>
             </Link>
           </li>
           <li>
-            <Item to="/athlete/progress" label="Progress" icon={<ProgressIcon />} active={on('progress')} />
+            <Item to="/athlete/progress" label="Progress" icon={<IconProgress />} active={on('progress')} />
           </li>
           <li>
-            <Item to="/athlete/me" label="Me" icon={<MeIcon />} active={on('me')} />
+            <Item to="/athlete/me" label="Me" icon={<IconMe />} active={on('me')} />
           </li>
         </ul>
       </nav>

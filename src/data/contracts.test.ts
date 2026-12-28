@@ -13,7 +13,6 @@ import {
   selectOpenFlags,
   selectRaces,
   selectUnseenBadges,
-  selectUnseenKudos,
 } from './selectors.ts'
 import { freshData } from './freshData.ts'
 import { useLaree } from './store.ts'
@@ -26,17 +25,6 @@ beforeEach(() => {
 
 const st = () => useLaree.getState()
 const data = () => st().data
-
-function listAgreesWithRecords() {
-  for (const id of ['amir', 'danial', 'irfan'] as const) {
-    for (const rec of data().flagsState[id]!.flags) {
-      const row = data().flags.find((f) => f.id === rec.id)
-      expect(row?.state).toBe(rec.status)
-    }
-  }
-  const ids = data().flags.map((f) => f.id)
-  expect(new Set(ids).size).toBe(ids.length)
-}
 
 describe('plan changes and undo', () => {
   const week = weekRange(currentWeek()).firstDay
@@ -66,25 +54,11 @@ describe('plan changes and undo', () => {
     expect(sortById(data().planned)).toEqual(sortById(before))
   })
 
-  it('adds a workout from a template and undoes it', () => {
-    const t = data().templates[0]!
-    const n = data().planned.length
-    const id = st().addPlannedFromTemplate(t.id, 'danial', week + 2, { keySession: true, coachNote: 'Easy.' })
-    const w = data().planned.find((p) => p.id === id)!
-    expect(w).toMatchObject({ athleteId: 'danial', day: week + 2, title: t.name, sourceTemplateId: t.id, keySession: true, coachNote: 'Easy.' })
-    expect(w.plannedLoad).toBe(t.estimatedLoad)
-    expect(data().planned).toHaveLength(n + 1)
-    expect(st().undoStack[0]?.label).toBe(`Added ${t.name}`)
-    st().undo()
-    expect(data().planned).toHaveLength(n)
-    expect(st().addPlannedFromTemplate('nope', 'danial', week)).toBeUndefined()
-  })
-
   it('deletes a planned workout and undoes it', () => {
     const w = mineIn('irfan')[0]!
     st().deletePlanned(w.id)
     expect(data().planned.some((p) => p.id === w.id)).toBe(false)
-    st().undoMove()
+    st().undo()
     expect(data().planned.find((p) => p.id === w.id)).toEqual(w)
   })
 
@@ -110,39 +84,28 @@ describe('check-ins and flags', () => {
     const rec = open.find((f) => f.ruleId === 'sleep-short')!
     expect(rec).toBeDefined()
     expect(rec.severity).toBeTruthy()
-    const row = data().flags.find((f) => f.id === rec.id)!
-    expect(row.state).toBe('open')
-    expect(row.citedCheckInIds).toContain('ci-b')
     expect(selectOpenFlagCount(data(), id)).toBeGreaterThan(0)
     // Running the rules again the same day changes nothing.
     const snapshot = structuredClone(data().flagsState[id])
-    st().refreshFlags(id)
+    st().resettle([id])
     expect(data().flagsState[id]).toEqual(snapshot)
-    listAgreesWithRecords()
   })
 
-  it('a hand-resolved flag keeps its note and the list follows', () => {
+  it('a hand-resolved flag keeps its note and stays quiet', () => {
     const id = quiet()
     const t = today()
     const base = { athleteId: id, soreness: 2, mood: 4, sleepHours: 4.5 }
     st().saveCheckIn({ id: 'ci-a', day: t - 1, ...base })
     st().saveCheckIn({ id: 'ci-b', day: t, ...base })
     const rec = selectOpenFlags(data(), id).find((f) => f.ruleId === 'sleep-short')!
+    const open = selectOpenFlagCount(data(), id)
     st().acknowledgeFlag(rec.id, id)
+    expect(selectOpenFlagCount(data(), id)).toBe(open - 1)
     st().resolveFlag(rec.id, id, 'Spoke to them.')
-    expect(selectFlagRecords(data(), id, 'resolved').some((f) => f.id === rec.id)).toBe(true)
-    expect(data().flags.find((f) => f.id === rec.id)?.resolutionNote).toBe('Spoke to them.')
+    expect(selectFlagRecords(data(), id, 'resolved').find((f) => f.id === rec.id)?.notes.at(-1)?.text).toBe('Spoke to them.')
     // Resolved while still true: it stays quiet instead of reopening.
     st().saveCheckIn({ id: 'ci-b', day: t, ...base })
     expect(selectOpenFlags(data(), id).some((f) => f.ruleId === 'sleep-short')).toBe(false)
-    listAgreesWithRecords()
-  })
-
-  it('logging an activity re-runs the rules without breaking the lists', () => {
-    const a = data().activities[0]!
-    st().logActivity({ ...a, id: 'extra-act' })
-    expect(data().activities.some((x) => x.id === 'extra-act')).toBe(true)
-    listAgreesWithRecords()
   })
 
   it('Not today is recorded as no check-in', () => {
@@ -182,10 +145,11 @@ describe('badges and kudos', () => {
   it('sends kudos, marks them seen, and never loses a badge', () => {
     const before = data().badges.length
     st().sendKudos({ athleteId: 'irfan', message: 'Strong ride.' })
-    expect(selectUnseenKudos(data(), 'irfan').length).toBeGreaterThan(0)
+    const unseen = () => data().kudos.filter((k) => k.athleteId === 'irfan' && !k.seenByAthlete)
+    expect(unseen().length).toBeGreaterThan(0)
     expect(data().badges.length).toBeGreaterThanOrEqual(before)
     st().markKudosSeen('irfan')
-    expect(selectUnseenKudos(data(), 'irfan')).toEqual([])
+    expect(unseen()).toEqual([])
   })
 
   it('keeps a coach note on an activity', () => {

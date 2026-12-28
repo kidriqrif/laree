@@ -8,7 +8,6 @@ import {
   seenAfterReset,
   streak,
   streakFromWeeks,
-  unseenAwards,
   weekStatus,
 } from './gamification.ts';
 import type { GamificationInput, WeekExcuse } from './gamification.ts';
@@ -447,7 +446,7 @@ describe('race finisher (B21 to B23)', () => {
 });
 
 describe('B24 seen state', () => {
-  it('a reset marks every award seen; later awards queue in order', () => {
+  it('a reset marks every award seen', () => {
     const w = simpleWeek(1);
     const checkIns: CheckIn[] = [0, 1, 2, 3, 4, 5, 6].map((d) => ({
       id: `c${d}`,
@@ -461,9 +460,6 @@ describe('B24 seen state', () => {
     expect(first.map((a) => a.key)).toEqual(['check-in-7', 'full-lap']);
     const seen = seenAfterReset(first);
     expect(seen['amir']).toEqual(first.map((a) => a.id));
-    expect(unseenAwards(first, seen)).toEqual([]);
-    expect(unseenAwards(first, {})).toEqual(first);
-    expect(unseenAwards(first, { amir: [first[0]?.id as string] })).toEqual([first[1]]);
   });
   // The full table in gamification.md 4.5 needs the seed generator (T5.7), so it is checked there.
 });

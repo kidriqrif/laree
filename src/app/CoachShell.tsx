@@ -6,17 +6,17 @@ import { useLaree } from '../data/store.ts'
 import type { AthleteId } from '../domain/types.ts'
 import { Logo } from '../ui/brand/Logo.tsx'
 import {
-  AnalyticsIcon,
-  CalendarIcon,
-  CheckInsIcon,
+  IconAnalytics,
+  IconCalendar,
+  IconCheckIns,
   IconFlag,
   IconKeyboard,
+  IconLibrary,
+  IconMenu,
+  IconOverview,
   IconSearch,
-  LibraryIcon,
-  MenuIcon,
-  OverviewIcon,
-  SeasonIcon,
-  SettingsIcon,
+  IconSeason,
+  IconSettings,
 } from '../ui/icons/index.ts'
 import { useRouteTitle } from './AppFrame.tsx'
 import { CoachKeyboard, describeKeys, useKeyboardDialogs } from './keyboard/index.ts'
@@ -32,14 +32,14 @@ interface RailItem {
   hint?: string
 }
 
-const TOP: RailItem[] = [{ to: '/coach/overview', label: 'Overview', icon: <OverviewIcon size={24} />, hint: 'g o' }]
+const TOP: RailItem[] = [{ to: '/coach/overview', label: 'Overview', icon: <IconOverview size={24} />, hint: 'g o' }]
 const BOTTOM: RailItem[] = [
-  { to: '/coach/calendar', label: 'Calendar', icon: <CalendarIcon size={24} />, hint: 'g c' },
-  { to: '/coach/season', label: 'Season', icon: <SeasonIcon size={24} />, hint: 'g s' },
-  { to: '/coach/library', label: 'Library', icon: <LibraryIcon size={24} />, hint: 'g l' },
-  { to: '/coach/analytics', label: 'Analytics', icon: <AnalyticsIcon size={24} />, hint: 'g a' },
-  { to: '/coach/check-ins', label: 'Check-ins', icon: <CheckInsIcon size={24} />, hint: 'g i' },
-  { to: '/coach/settings', label: 'Settings', icon: <SettingsIcon size={24} /> },
+  { to: '/coach/calendar', label: 'Calendar', icon: <IconCalendar size={24} />, hint: 'g c' },
+  { to: '/coach/season', label: 'Season', icon: <IconSeason size={24} />, hint: 'g s' },
+  { to: '/coach/library', label: 'Library', icon: <IconLibrary size={24} />, hint: 'g l' },
+  { to: '/coach/analytics', label: 'Analytics', icon: <IconAnalytics size={24} />, hint: 'g a' },
+  { to: '/coach/check-ins', label: 'Check-ins', icon: <IconCheckIns size={24} />, hint: 'g i' },
+  { to: '/coach/settings', label: 'Settings', icon: <IconSettings size={24} /> },
 ]
 
 /** Coach shell, "results sheet" register: left rail from 1024 px, top bar with a Sections menu below. */
@@ -124,7 +124,7 @@ function Shell() {
             aria-controls="coach-rail"
             onClick={() => setOpen((o) => !o)}
           >
-            <MenuIcon size={20} />
+            <IconMenu size={20} />
             <span>Sections</span>
           </button>
         </header>

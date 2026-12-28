@@ -182,13 +182,19 @@ export function weekRange(week: number): WeekRange {
   return { week, firstDay, lastDay: firstDay + 6 };
 }
 
-export function weekRangeOfDay(day: DayOffset): WeekRange {
-  return weekRange(weekOfDay(day));
-}
-
 /** Weeks from the current week: 0 this week, -1 last week, 3 in 3 weeks. */
 export function relativeWeek(week: number): number {
   return week - currentWeek();
+}
+
+/** A `?w=` value as weeks from the current week, or null when it is not a whole number. */
+export function parseWeekOffset(raw: string | null): number | null {
+  return raw !== null && /^-?\d+$/.test(raw) ? Number(raw) : null;
+}
+
+/** A week offset held between plan week 1 and `maxAhead` weeks from now. */
+export function clampWeekOffset(offset: number, maxAhead: number): number {
+  return Math.max(1 - currentWeek(), Math.min(maxAhead, offset));
 }
 
 export function relativeWeekLabel(offset: number): string {

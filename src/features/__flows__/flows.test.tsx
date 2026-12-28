@@ -13,17 +13,17 @@ import {
   selectOpenFlagCount,
   selectOpenFlags,
   selectRosterRows,
-  selectUnseenKudos,
   selectWeek,
 } from '../../data/selectors.ts'
+import { thresholdsOn } from '../../data/seed/people.ts'
 import { useLaree } from '../../data/store.ts'
 import type { LareeData } from '../../data/store.ts'
 import { setNow, weekOfDay, weekRange } from '../../domain/time.ts'
 import type { AthleteId, Phase, PlainStep, WorkoutTemplate } from '../../domain/types.ts'
 import { sessionIcs } from '../../io/export/ics.ts'
 import { buildFile, buildInput } from '../coach/builder/exportFiles.ts'
-import { thresholdsFor } from '../coach/builder/TargetPreview.tsx'
 import { EMPTY_SEASON } from '../coach/season/SeasonPage.tsx'
+import { sessionFromTemplate } from '../coach/calendar/sessionModel.ts'
 import { SuggestSlot } from '../coach/calendar/SuggestSlot.tsx'
 import { sessionName } from '../shared/activity/format.ts'
 import { CheckInSummaryPanel, WeeklyRecapPanel } from '../shared/ai-panels/index.ts'
@@ -179,7 +179,7 @@ describe('7.3 Coach: morning review', () => {
       .toSorted((a, b) => b.day - a.day)[0]!
     act(() => useLaree.getState().sendKudos({ athleteId: 'amir', activityId: ride.id, message: 'Great pacing on the climbs' }))
     expect(selectKudosForActivity(data(), ride.id)).toHaveLength(1)
-    expect(selectUnseenKudos(data(), 'amir').some((k) => k.activityId === ride.id)).toBe(true)
+    expect(selectKudosForActivity(data(), ride.id)[0]?.seenByAthlete).toBe(false)
   })
 })
 
@@ -265,9 +265,9 @@ describe('7.5 Coach: build a workout and export it', () => {
     expect(saved?.name).toBe('Sweet spot 3 × 12')
 
     // Step 4: targets for Amir and Irfan come from their own FTP.
-    const input = buildInput(saved!, 'amir', 'Amir', thresholdsFor(data(), 'amir', today()))
+    const input = buildInput(saved!, 'amir', 'Amir', thresholdsOn('amir', today(), data().thresholds))
     expect(input.thresholds.ftp).toBeGreaterThan(0)
-    expect(thresholdsFor(data(), 'irfan', today()).ftp).not.toBe(input.thresholds.ftp)
+    expect(thresholdsOn('irfan', today(), data().thresholds).ftp).not.toBe(input.thresholds.ftp)
 
     for (const f of ['zwo', 'fit', 'mrc', 'erg'] as const) {
       const r = await buildFile(f, input)
@@ -283,15 +283,14 @@ describe('7.5 Coach: build a workout and export it', () => {
 
     // Step 7: copy it into Amir's plan on Thursday of next week, then export the .ics.
     const thursday = weekRange(weekOfDay(today()) + 1).firstDay + 3
-    const id = useLaree.getState().addPlannedFromTemplate(sweetSpot.id, 'amir', thursday)
-    expect(id).toBeTruthy()
+    const [id] = useLaree.getState().applyPlanChanges([{ kind: 'add', workout: sessionFromTemplate(sweetSpot, data().planned, 'amir', thursday) }], 'Added')
     const planned = data().planned.find((p) => p.id === id)!
     expect(planned.day).toBe(thursday)
     expect(planned.title).toBe('Sweet spot 3 × 12')
     const ics = sessionIcs({
       athlete: { id: 'amir', name: 'Amir' },
       session: planned,
-      thresholds: thresholdsFor(data(), 'amir', thursday),
+      thresholds: thresholdsOn('amir', thursday, data().thresholds),
       now: new Date(WEDNESDAY_10AM_KL),
     })
     const text = new TextDecoder().decode(ics.bytes)

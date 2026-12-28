@@ -6,6 +6,7 @@ import { HotkeyProvider } from '../../../app/keyboard/index.ts'
 import { useViewer } from '../../../app/viewer.ts'
 import { useLaree } from '../../../data/store.ts'
 import BuilderPage from './BuilderPage.tsx'
+import { TargetPreview } from './TargetPreview.tsx'
 
 beforeEach(() => {
   localStorage.clear()
@@ -127,6 +128,11 @@ describe('BuilderPage', () => {
     })
     expect(router.state.location.pathname).toBe('/coach/library/new')
     expect(await screen.findByText('Give the workout a name.')).toBeTruthy()
+  })
+
+  it('rounds a threshold pace before splitting it into minutes and seconds', () => {
+    render(<TargetPreview steps={[]} sport="run" athleteId="amir" onAthlete={() => {}} thresholds={{ thresholdPaceSPerKm: 299.6 }} />)
+    expect(screen.getByText(/threshold pace is/).textContent).toBe("Amir's threshold pace is 5:00 /km.")
   })
 
   it('shows a notice for an unknown workout', () => {

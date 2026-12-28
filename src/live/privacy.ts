@@ -2,13 +2,12 @@
 import type { Account } from './account.ts'
 import { aiConsentRecorded } from './aiConsent.ts'
 import { clearPolishedCache } from './aiText.ts'
-import { dropWaitingFiles, sendWaitingFiles, waitingFileNames } from './files.ts'
+import { BUCKET, dropWaitingFiles, sendWaitingFiles, waitingFileNames } from './files.ts'
 import { useAccount } from './account.ts'
 import { AI_LEFT, discardUnsent, signOut, supabase } from './session.ts'
 import { SPECS } from './sync/docs.ts'
 import { supabaseBackend } from './sync/supabaseBackend.ts'
 
-const BUCKET = 'activity-files'
 const PAGE = 1000
 
 /** Every activity file name in this person's folder, page by page. */

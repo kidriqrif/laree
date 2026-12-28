@@ -221,8 +221,8 @@ export function startSync(opts: SyncOptions): SyncHandle {
       if (sent.stalled) throw new Error(sent.message ?? 'The server could not be reached')
       const touched = await pull()
       if (stopped) return
-      const store = useLaree.getState()
-      for (const id of touched) if (ctx.athleteIds.includes(id)) store.resettle(id)
+      const changed = ctx.athleteIds.filter((id) => touched.has(id))
+      if (changed.length > 0) useLaree.getState().resettle(changed)
       failures = 0
       retryAt = 0
       setStatus({
@@ -256,6 +256,7 @@ export function startSync(opts: SyncOptions): SyncHandle {
   }
 
   const onOnline = () => {
+    failures = 0
     retryAt = 0
     schedule(0)
   }

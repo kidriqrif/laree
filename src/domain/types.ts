@@ -218,21 +218,6 @@ export interface CheckIn {
   note?: string;
 }
 
-export type FlagState = 'open' | 'acknowledged' | 'resolved';
-
-export interface Flag {
-  id: string;
-  athleteId: AthleteId;
-  ruleId: string;
-  raisedDay: DayOffset;
-  values: Record<string, number | string>;
-  explanation: string;
-  state: FlagState;
-  resolutionNote?: string;
-  citedCheckInIds: string[];
-  citedActivityIds: string[];
-}
-
 export interface Kudos {
   id: string;
   athleteId: AthleteId;

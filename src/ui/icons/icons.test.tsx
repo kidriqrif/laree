@@ -19,23 +19,6 @@ const svgOf = (ui: ReactElement): SVGSVGElement => {
   return svg
 }
 
-const LEGACY_NAMES = {
-  TodayIcon: 'IconToday',
-  WeekIcon: 'IconWeek',
-  PlusIcon: 'IconPlus',
-  ProgressIcon: 'IconProgress',
-  MeIcon: 'IconMe',
-  OverviewIcon: 'IconOverview',
-  CalendarIcon: 'IconCalendar',
-  SeasonIcon: 'IconSeason',
-  LibraryIcon: 'IconLibrary',
-  AnalyticsIcon: 'IconAnalytics',
-  CheckInsIcon: 'IconCheckIns',
-  SettingsIcon: 'IconSettings',
-  MenuIcon: 'IconMenu',
-  ChevronDownIcon: 'IconChevronDown',
-} as const
-
 afterEach(cleanup)
 
 describe('icon set', () => {
@@ -63,10 +46,6 @@ describe('icon set', () => {
     expect(img.tagName.toLowerCase()).toBe('svg')
     expect(img.hasAttribute('aria-hidden')).toBe(false)
     expect(img.querySelector('title')?.id).toBe(img.getAttribute('aria-labelledby'))
-  })
-
-  it.each(Object.entries(LEGACY_NAMES))('keeps the T4.1 name %s as %s', (legacy, current) => {
-    expect(componentFor(legacy)).toBe(componentFor(current))
   })
 
   it('draws at the requested size and passes props through to the svg', () => {

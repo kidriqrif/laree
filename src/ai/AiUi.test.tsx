@@ -52,14 +52,14 @@ describe('AiSection', () => {
 
   it('keeps the unsaved-withdrawal warning under the switch, as after a reload that restored it', () => {
     // State as merge() leaves it when only the session note held Amir's withdrawal.
-    useLaree.setState({ aiUnsavedOwners: ['amir'], aiWithdrawalUnsaved: true })
+    useLaree.setState({ aiUnsavedOwners: ['amir'] })
     render(<AiSection athleteId="amir" />)
     expect(screen.getByRole('switch', { name: 'AI summaries' }).getAttribute('aria-invalid')).toBe('true')
     expect(screen.getByText(/could not save that choice for good/)).toBeTruthy()
   })
 
   it("does not show another athlete's unsaved withdrawal", () => {
-    useLaree.setState({ aiUnsavedOwners: ['danial'], aiWithdrawalUnsaved: true })
+    useLaree.setState({ aiUnsavedOwners: ['danial'] })
     render(<AiSection athleteId="amir" />)
     expect(screen.queryByText(/could not save that choice for good/)).toBeNull()
   })
@@ -107,7 +107,7 @@ describe('CoachConsentDialog unsaved withdrawal', () => {
       expect(screen.getByRole('alert').textContent).toMatch(/could not save/)
       vi.unstubAllGlobals()
       fireEvent.click(screen.getByRole('button', { name: 'Try saving again' }))
-      expect(useLaree.getState().aiWithdrawalUnsaved).toBe(false)
+      expect(useLaree.getState().aiUnsavedOwners).toEqual([])
       expect(useLaree.getState().data.settings.coach!.aiConsent).toBe(false)
     } finally {
       vi.unstubAllGlobals()

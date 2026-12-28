@@ -124,9 +124,10 @@ export function supabaseBackend(client: SupabaseClient): Backend {
         body: o.body ?? {},
         deleted_at: o.body === null ? now : null,
       }))
-      const { error } = await client.from(table).upsert(rows, { onConflict: `${owner},id` })
+      const { error, status } = await client.from(table).upsert(rows, { onConflict: `${owner},id` })
       if (!error) return { ok: true }
-      return { ok: false, denied: FINAL_CODES.has(error.code), message: error.message }
+      // 401: it went out signed out (an expired sign-in not renewed yet), which says nothing about what this person may write.
+      return { ok: false, denied: status !== 401 && FINAL_CODES.has(error.code), message: error.message }
     },
 
     pull(table, scope, since, cancelled) {

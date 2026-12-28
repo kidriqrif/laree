@@ -55,11 +55,9 @@ Every dependency is pinned to an exact version, with no `^` or `~`. The versions
 | `react-router` | 8.5.1 | Hash router |
 | `zustand` | 5.1.0 | App state, saved with its `persist` middleware under `laree:v1` |
 | `react-aria-components` | 1.22.1 | Accessible primitives: table, drag-and-drop grid list, calendar, multi-thumb slider, sheet, drop zone, toast |
-| `@internationalized/date` | 3.12.4 | Calendar date maths with the en-MY locale and Monday week start |
 | `d3-scale` | 4.0.3 | Scales for the hand-drawn SVG charts |
 | `d3-shape` | 3.2.1 | Line and area paths |
 | `d3-array` | 3.2.5 | Extents, bins and rolling sums |
-| `d3-time-format` | 4.1.1 | Date labels on chart axes |
 | `@garmin/fitsdk` | 21.221.0 | Reads .FIT activity files and writes .FIT workout files. Loaded only when needed. |
 | `@fontsource-variable/anybody` | 5.3.0 | Display font. Its width axis switches between the two registers. |
 | `@fontsource-variable/atkinson-hyperlegible-next` | 5.3.0 | UI and body text |
@@ -84,7 +82,6 @@ Every dependency is pinned to an exact version, with no `^` or `~`. The versions
 | `@types/d3-array` | 3.2.2 | Types for `d3-array` |
 | `@types/d3-scale` | 4.0.9 | Types for `d3-scale` |
 | `@types/d3-shape` | 3.2.0 | Types for `d3-shape` |
-| `@types/d3-time-format` | 4.0.3 | Types for `d3-time-format` |
 
 ### Left out on purpose
 

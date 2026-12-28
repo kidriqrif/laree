@@ -4,11 +4,10 @@ import type { FormEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Logo } from '../ui/brand/Logo.tsx'
 import { IconCalendar, IconCheckIns, IconWatch } from '../ui/icons/index.ts'
-import { FREE_COACH_ATHLETES, useAccount } from './account.ts'
+import { EMAIL, FREE_COACH_ATHLETES, useAccount } from './account.ts'
 import { sendCode, verifyCode } from './session.ts'
 import styles from './SignInPage.module.css'
 
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const RESEND_AFTER_S = 60
 const ERROR_ID = 'sign-in-error'
 

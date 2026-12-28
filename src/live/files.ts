@@ -23,7 +23,7 @@ export interface FileQueue {
 /** True when the file reached the bucket. */
 export type Upload = (w: Waiting) => Promise<boolean>
 
-const BUCKET = 'activity-files'
+export const BUCKET = 'activity-files'
 
 const extension = (name: string): string => {
   const ext = name.split('.').pop()?.toLowerCase() ?? ''

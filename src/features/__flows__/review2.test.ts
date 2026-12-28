@@ -244,7 +244,6 @@ describe('flag undo', () => {
     return [a, b] as const
   }
   const ack = (id: string) => flagActionUndo('irfan', id, () => state().acknowledgeFlag(id, 'irfan'))
-  const row = (id: string) => data().flags.find((f) => f.id === id)
 
   it('undoes only its own flag', () => {
     const [a, b] = pair()
@@ -254,8 +253,6 @@ describe('flag undo', () => {
     expect(flagOf('irfan', a).status).toBe('open')
     expect(flagOf('irfan', a).acknowledgedDay).toBeUndefined()
     expect(flagOf('irfan', b).status).toBe('acknowledged')
-    expect(row(a)?.state).toBe('open')
-    expect(row(b)?.state).toBe('acknowledged')
   })
 
   it('leaves a flag alone when it has changed since', () => {
@@ -267,7 +264,6 @@ describe('flag undo', () => {
     expect(f.status).toBe('resolved')
     expect(f.resolution).toBe('coach')
     expect(f.notes.at(-1)?.text).toBe('Spoke to him, easy week.')
-    expect(row(a)?.state).toBe('resolved')
   })
 
   it('puts back a resolved flag and the quiet mark it set', () => {
@@ -359,13 +355,13 @@ describe('withdrawing AI consent while saving fails', () => {
     try {
       expect(state().setAiConsent('coach', false)).toBe(true)
       expect(data().settings.coach!.aiConsent).toBe(false)
-      expect(state().aiWithdrawalUnsaved).toBe(true)
+      expect(state().aiUnsavedOwners).not.toEqual([])
     } finally {
       vi.stubGlobal('localStorage', real)
     }
     // A later change that saves clears the warning.
     expect(state().setAiConsent('coach', false)).toBe(true)
-    expect(state().aiWithdrawalUnsaved).toBe(false)
+    expect(state().aiUnsavedOwners).toEqual([])
   })
 
   it('keeps consent off after a reload when only the main save failed', async () => {
@@ -377,7 +373,7 @@ describe('withdrawing AI consent while saving fails', () => {
     vi.stubGlobal('localStorage', fake)
     try {
       expect(state().setAiConsent('coach', false)).toBe(true)
-      expect(state().aiWithdrawalUnsaved).toBe(false)
+      expect(state().aiUnsavedOwners).toEqual([])
       expect(readAiWithdrawn()).toEqual(['coach'])
       // The saved copy still says "on"; loading it must not bring consent back.
       expect(JSON.parse(fake.kept.get(STORE_KEY) ?? '{}').state.data.settings.coach!.aiConsent).toBe(true)
@@ -411,7 +407,7 @@ describe('withdrawing AI consent while saving fails', () => {
       failing = false
       state().reset()
       expect(readAiWithdrawn()).toEqual([])
-      expect(state().aiWithdrawalUnsaved).toBe(false)
+      expect(state().aiUnsavedOwners).toEqual([])
     } finally {
       vi.stubGlobal('localStorage', real)
     }

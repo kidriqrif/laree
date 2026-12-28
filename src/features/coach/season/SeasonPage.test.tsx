@@ -7,6 +7,7 @@ import { useViewer } from '../../../app/viewer.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { currentWeek } from '../../../domain/time.ts'
+import { toChanges } from './fill.ts'
 import { EMPTY_SEASON } from './SeasonPage.tsx'
 
 function renderAt(path: string) {
@@ -44,6 +45,20 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const T = { timeout: 25000 }
+
+describe('fill from library', () => {
+  it("puts a session after the day's others and marks the long one as key", () => {
+    const { templates, planned } = useLaree.getState().data
+    const day = currentDay() + 1
+    // A day that lost its middle session: its orders are 0 and 2.
+    const others = [0, 2].map((order) => ({ ...planned[0]!, id: `p${order}`, athleteId: 'amir', day, order }))
+    const cell = { key: 'c', week: 1, day, weekday: 0, kind: 'slot' as const, long: true, targetLoad: 0, templateId: templates[0]!.id }
+    const week = { week: 1, phaseKind: 'build' as const, target: undefined, keptLoad: 0, cells: [cell] }
+    expect(toChanges('amir', [week], templates, others)).toMatchObject([
+      { kind: 'add', workout: { day, order: 3, keySession: true, title: templates[0]!.name, sourceTemplateId: templates[0]!.id } },
+    ])
+  })
+})
 
 describe('Season page', () => {
   it('shows the empty season text with no races', async () => {

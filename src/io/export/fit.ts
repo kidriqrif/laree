@@ -3,6 +3,7 @@
  * file is built, so it never reaches a page's first load. Pure apart from that: the export clock is
  * passed in, never read here.
  */
+import { formatPace } from '../../domain/steps.ts';
 import type { PlainStep, Sport, Step, StepTarget } from '../../domain/types.ts';
 import {
   asciiSafe,
@@ -90,15 +91,13 @@ function cut(text: string, max: number): string {
   return asciiSafe(text).slice(0, max).trim();
 }
 
-const mmss = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
-
 /** The text label of an open target, for the step name. */
 function openLabel(t: StepTarget, input: ExportInput): string | null {
   if (t.kind === 'rpe') return t.low === t.high ? `RPE ${t.low}` : `RPE ${t.low}-${t.high}`;
   const css = input.thresholds.cssSPer100m;
   if (t.kind === 'pctCss' && css) {
-    const fast = mmss(Math.round(css / (t.high / 100)));
-    const slow = mmss(Math.round(css / (t.low / 100)));
+    const fast = formatPace(css / (t.high / 100));
+    const slow = formatPace(css / (t.low / 100));
     return fast === slow ? `${fast} /100 m` : `${fast}-${slow} /100 m`;
   }
   return null;

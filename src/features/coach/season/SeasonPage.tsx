@@ -1,5 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useHotkeys } from '../../../app/keyboard/index.ts'
 import { ATHLETES, isAthleteId } from '../../../app/people.ts'
@@ -14,6 +13,7 @@ import type { BarDatum } from '../../../charts/index.ts'
 import { weeklyTargets } from '../../../domain/plan.ts'
 import { currentWeek, lastPlanWeek, weekOfDay, weekRange } from '../../../domain/time.ts'
 import type { Phase, Race } from '../../../domain/types.ts'
+import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { Button, Card, EmptyState } from '../../../ui/core/index.ts'
 import { DataTable } from '../../../ui/data/index.ts'
 import type { DataTableColumn } from '../../../ui/data/index.ts'
@@ -38,24 +38,6 @@ const SPORT_LABEL: Record<Race['sport'], string> = {
   other: 'Other',
 }
 const DEFAULT_SPORT: Record<AthleteId, Race['sport']> = { amir: 'triathlon', danial: 'run', irfan: 'bike' }
-
-/** An error tile in place of the chart if it fails to draw. */
-class TileBoundary extends Component<{ name: string; children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  override render() {
-    if (this.state.failed) {
-      return (
-        <div className={styles.errorTile} role="alert">
-          {this.props.name} could not be drawn. The rest of the page is fine.
-        </div>
-      )
-    }
-    return this.props.children
-  }
-}
 
 function distancesText(r: Race): string {
   if (r.distancesKm.length === 0) return 'No distance'
@@ -466,7 +448,13 @@ function SeasonBody() {
                   </div>
                 ) : null}
 
-                <TileBoundary name="The weekly Load chart">
+                <ErrorBoundary
+                  fallback={
+                    <div className={styles.errorTile} role="alert">
+                      The weekly Load chart could not be drawn. The rest of the page is fine.
+                    </div>
+                  }
+                >
                   <Bars
                     title="Weekly Load against target"
                     measure="Actual Load"
@@ -475,7 +463,7 @@ function SeasonBody() {
                     formatValue={(n) => fmtNumber(n)}
                     height={180}
                   />
-                </TileBoundary>
+                </ErrorBoundary>
               </>
             )}
           </Card>

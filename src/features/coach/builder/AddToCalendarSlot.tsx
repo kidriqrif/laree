@@ -6,43 +6,16 @@ import { useViewer } from '../../../app/viewer.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { dateToDay, dayToIso } from '../../../domain/time.ts'
-import type { PlannedWorkout, WorkoutTemplate } from '../../../domain/types.ts'
+import type { WorkoutTemplate } from '../../../domain/types.ts'
 import { Button } from '../../../ui/core/index.ts'
 import { SegmentedControl, TextField } from '../../../ui/form/index.ts'
 import { Dialog, showUndoToast } from '../../../ui/overlay/index.ts'
 import { fmtWeekdayDate } from '../../shared/activity/format.ts'
-import { undoIfLatest, undoStepOf } from '../calendar/sessionModel.ts'
+import { sessionFromTemplate, undoIfLatest, undoStepOf } from '../calendar/sessionModel.ts'
 import styles from './ExportDialogs.module.css'
-import { newId } from '../../../data/ids.ts'
 
 export interface AddToCalendarSlotProps {
   template: WorkoutTemplate
-}
-
-/** A planned session built from a template, with an id no other session uses. */
-export function sessionFromTemplate(
-  template: WorkoutTemplate,
-  planned: readonly PlannedWorkout[],
-  athleteId: AthleteId,
-  day: number,
-): PlannedWorkout {
-  const same = planned.filter((p) => p.athleteId === athleteId && p.day === day)
-  const id = newId()
-  const w: PlannedWorkout = {
-    id,
-    athleteId,
-    day,
-    order: same.reduce((m, p) => Math.max(m, p.order + 1), 0),
-    sport: template.sport,
-    title: template.name.trim() === '' ? 'Workout' : template.name,
-    steps: structuredClone(template.steps),
-    plannedDurationS: template.estimatedDurationS,
-    plannedLoad: template.estimatedLoad,
-    keySession: false,
-  }
-  if (template.estimatedDistanceM !== undefined) w.plannedDistanceM = template.estimatedDistanceM
-  if (template.id && template.id !== 'new') w.sourceTemplateId = template.id
-  return w
 }
 
 /** C11: pick an athlete and a day, then copy the workout into that athlete's plan. */

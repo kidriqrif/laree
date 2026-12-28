@@ -83,11 +83,7 @@ export const THRESHOLDS: Threshold[] = [
 ];
 
 /** Thresholds in force for an athlete on a day, in the units the load engine takes. */
-export function thresholdsOn(
-  athleteId: AthleteId,
-  day: DayOffset,
-  all: readonly Threshold[] = THRESHOLDS,
-): LoadThresholds {
+export function thresholdsOn(athleteId: AthleteId, day: DayOffset, all: readonly Threshold[]): LoadThresholds {
   const latest = (kind: Threshold['kind']): number | undefined => {
     let best: Threshold | undefined;
     for (const t of all) {
@@ -103,8 +99,9 @@ export function thresholdsOn(
   const lthr = latest('lthr');
   const rhr = latest('restingHr');
   if (ftp !== undefined) out.ftp = ftp;
-  if (pace !== undefined) out.thresholdPaceSPerKm = 1000 / pace;
-  if (css !== undefined) out.cssSPer100m = 100 / css;
+  // Kept as speeds: a zero has no pace.
+  if (pace) out.thresholdPaceSPerKm = 1000 / pace;
+  if (css) out.cssSPer100m = 100 / css;
   if (lthr !== undefined) out.lthr = lthr;
   if (rhr !== undefined) out.restingHr = rhr;
   return out;

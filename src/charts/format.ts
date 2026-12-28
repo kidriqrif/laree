@@ -1,6 +1,7 @@
 /** Chart label formatting: en-MY, metric, following docs/spec/metrics.md section 9. */
 import type { DayOffset, Sport } from '../domain/types.ts';
 import { roundHalfAway } from '../domain/metrics/fitness.ts';
+import { formatPace } from '../domain/steps.ts';
 import { dayToDate } from '../domain/time.ts';
 
 export const MINUS = '−';
@@ -59,16 +60,11 @@ export function fmtMinutesWords(minutes: number): string {
   return `${h} h ${String(m - h * 60).padStart(2, '0')} min`;
 }
 
-function clock(totalSeconds: number): string {
-  const s = Math.max(0, roundHalfAway(totalSeconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
 /** Pace or speed from metres per second: run m:ss /km, swim m:ss /100 m, bike km/h. */
 export function fmtPace(mps: number | null | undefined, sport: Sport): string {
   if (mps == null || !Number.isFinite(mps) || mps <= 0) return DASH;
-  if (sport === 'run') return `${clock(1000 / mps)} /km`;
-  if (sport === 'swim') return `${clock(100 / mps)} /100 m`;
+  if (sport === 'run') return `${formatPace(1000 / mps)} /km`;
+  if (sport === 'swim') return `${formatPace(100 / mps)} /100 m`;
   return `${fmtNumber(mps * 3.6, 1)} km/h`;
 }
 

@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ATHLETES, isAthleteId } from '../../../app/people.ts'
 import { useViewer } from '../../../app/viewer.ts'
+import { thresholdsOn } from '../../../data/seed/people.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import type { WorkoutTemplate } from '../../../domain/types.ts'
 import { Button } from '../../../ui/core/index.ts'
 import { Dialog, showToast } from '../../../ui/overlay/index.ts'
-import { thresholdsFor } from './TargetPreview.tsx'
 import { downloadFile } from './download.ts'
 import styles from './ExportDialogs.module.css'
 
@@ -51,7 +51,7 @@ export function ExportSlot({ template }: ExportSlotProps) {
     let live = true
     void (async () => {
       const { buildInput, buildFile } = await import('./exportFiles.ts')
-      const input = buildInput(template, athlete.id, athlete.name, thresholdsFor(data, athlete.id, today))
+      const input = buildInput(template, athlete.id, athlete.name, thresholdsOn(athlete.id, today, data.thresholds))
       const out = {} as Record<Format, Verdict>
       for (const f of FORMATS) {
         const r = await buildFile(f.id, input)
@@ -70,7 +70,7 @@ export function ExportSlot({ template }: ExportSlotProps) {
     setBusy(format)
     try {
       const { buildInput, buildFile } = await import('./exportFiles.ts')
-      const input = buildInput(template, athlete.id, athlete.name, thresholdsFor(data, athlete.id, today))
+      const input = buildInput(template, athlete.id, athlete.name, thresholdsOn(athlete.id, today, data.thresholds))
       const r = await buildFile(format, input)
       if (!r.ok) {
         showToast(r.reason)

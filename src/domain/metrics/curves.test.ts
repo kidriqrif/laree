@@ -4,7 +4,6 @@ import {
   bestRunCurve,
   bestRunTime,
   buildCurve,
-  formatEffortTime,
   periodStartDay,
   runBestWithoutStream,
 } from './curves.ts';
@@ -37,7 +36,6 @@ describe('run curve', () => {
     const b = bestRunTime(cum, 400);
     expect(b?.timeS).toBeCloseTo(87.5, 9);
     expect(b?.startS).toBe(23);
-    expect(formatEffortTime(87.5)).toBe('1:28');
   });
   it('returns null when too short and handles flat stretches', () => {
     expect(bestRunTime(cum, 100000)).toBeNull();
@@ -55,10 +53,6 @@ describe('run curve', () => {
     expect(runBestWithoutStream(5100, 1530, 5000)).toBeCloseTo(1500, 9);
     expect(runBestWithoutStream(5101, 1530, 5000)).toBeNull();
     expect(runBestWithoutStream(4999, 1500, 5000)).toBeNull();
-  });
-  it('formats hours', () => {
-    expect(formatEffortTime(3725)).toBe('1:02:05');
-    expect(formatEffortTime(59.4)).toBe('0:59');
   });
 });
 

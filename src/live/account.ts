@@ -121,20 +121,20 @@ export const isSelfCoached = (a: Account): boolean => a.profile.role === 'athlet
 /** How many athletes a coach on the free plan may have at once (the database says the same). */
 export const FREE_COACH_ATHLETES = 3
 
+/** Something that looks like an email address. Whether it exists, only the sent email can tell. */
+export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
 export interface CoachRoom {
   premium: boolean
   used: number
   /** Null on premium: no limit. */
   limit: number | null
-  full: boolean
 }
 
 /** A coach's room for athletes: a free coach has FREE_COACH_ATHLETES, a premium coach no limit. */
 export function coachRoom(a: Account): CoachRoom {
   const premium = a.profile.plan === 'premium'
-  const used = a.athletes.length
-  const limit = premium ? null : FREE_COACH_ATHLETES
-  return { premium, used, limit, full: limit !== null && used >= limit }
+  return { premium, used: a.athletes.length, limit: premium ? null : FREE_COACH_ATHLETES }
 }
 
 export function syncContext(a: Account): SyncContext {

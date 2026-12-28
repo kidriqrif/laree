@@ -18,7 +18,7 @@ describe('actions', () => {
     const w = workout()
     useLaree.getState().moveWorkout(w.id, w.day + 1)
     expect(useLaree.getState().data.planned.find((p) => p.id === w.id)?.day).toBe(w.day + 1)
-    useLaree.getState().undoMove()
+    useLaree.getState().undo()
     const back = useLaree.getState().data.planned.find((p) => p.id === w.id)
     expect(back?.day).toBe(w.day)
     expect(back?.order).toBe(w.order)
@@ -27,7 +27,7 @@ describe('actions', () => {
 
   it('edits a workout, saves a template and a check-in', () => {
     const w = workout()
-    useLaree.getState().editPlanned(w.id, { title: 'Easy spin' })
+    useLaree.getState().applyPlanChanges([{ kind: 'update', id: w.id, patch: { title: 'Easy spin' } }], 'Edited')
     expect(useLaree.getState().data.planned.find((p) => p.id === w.id)?.title).toBe('Easy spin')
     const t = useLaree.getState().data.templates[0]!
     useLaree.getState().saveTemplate({ ...t, name: 'Renamed' })
@@ -45,18 +45,50 @@ describe('actions', () => {
     expect(useLaree.getState().data.activities.some((x) => x.id === 'new-act')).toBe(true)
   })
 
+  it('makes a change and all that follows from it in one update, which is one save', () => {
+    const w = workout()
+    const { logActivity, moveWorkout, undo, resettle, data } = useLaree.getState()
+    const actions = [
+      () => logActivity({ ...data.activities[0]!, id: 'new-act' }),
+      () => moveWorkout(w.id, w.day + 1),
+      () => undo(),
+      () => resettle(['amir', 'danial', 'irfan']),
+    ]
+    for (const run of actions) {
+      let updates = 0
+      const stop = useLaree.subscribe(() => updates++)
+      run()
+      stop()
+      expect(updates).toBe(1)
+    }
+  })
+
+  it('keeps what was just logged when the rules fail on an older record', () => {
+    const day = workout().day
+    const { summary: _missing, ...broken } = { ...useLaree.getState().data.activities[0]!, id: 'broken', athleteId: 'amir', day }
+    useLaree.setState((s) => ({ data: { ...s.data, activities: [...s.data.activities, broken as Activity] } }))
+    const run: Activity = { ...useLaree.getState().data.activities[0]!, id: 'new-act', athleteId: 'amir', day }
+    expect(() => useLaree.getState().logActivity(run)).toThrow('durationS')
+    expect(useLaree.getState().data.activities.some((a) => a.id === 'new-act')).toBe(true)
+  })
+
+  it('leaves the activities a change does not touch as they are', () => {
+    const before = useLaree.getState().data.activities
+    useLaree.getState().resettle(['amir', 'danial', 'irfan'])
+    expect(useLaree.getState().data.activities.every((a, i) => a === before[i])).toBe(true)
+  })
+
   it('acknowledges and resolves a flag', () => {
-    const rec = Object.values(useLaree.getState().data.flagsState)
-      .flatMap((s) => s.flags)
-      .find((f) => f.status === 'open')
+    const flags = () => Object.values(useLaree.getState().data.flagsState).flatMap((s) => s.flags)
+    const rec = flags().find((f) => f.status === 'open')
     expect(rec).toBeDefined()
     const id = rec!.athleteId as 'amir'
     useLaree.getState().acknowledgeFlag(rec!.id, id)
-    expect(useLaree.getState().data.flags.find((f) => f.id === rec!.id)?.state).toBe('acknowledged')
+    expect(flags().find((f) => f.id === rec!.id)?.status).toBe('acknowledged')
     useLaree.getState().resolveFlag(rec!.id, id, 'Talked it through.')
-    const f = useLaree.getState().data.flags.find((x) => x.id === rec!.id)
-    expect(f?.state).toBe('resolved')
-    expect(f?.resolutionNote).toBe('Talked it through.')
+    const f = flags().find((x) => x.id === rec!.id)
+    expect(f?.status).toBe('resolved')
+    expect(f?.notes.at(-1)?.text).toBe('Talked it through.')
   })
 
   it('sends kudos, keeps threshold history, sets consent per layer', () => {
@@ -84,7 +116,7 @@ describe('persistence', () => {
   it('saves under laree:v1 with a version', () => {
     useLaree.getState().setPref('rosterSort', 'name')
     const saved = JSON.parse(localStorage.getItem(STORE_KEY)!)
-    expect(saved.version).toBe(2)
+    expect(saved.version).toBe(3)
     expect(saved.state.data.prefs.rosterSort).toBe('name')
     expect(saved.state.anchor).toBe(useLaree.getState().anchor)
   })
@@ -218,9 +250,8 @@ describe('AI withdrawal that could not be saved', () => {
     vi.stubGlobal('sessionStorage', stubStore({}, true))
     asCoach()
     useLaree.getState().setAiConsent('amir', false)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(true)
+    expect(useLaree.getState().aiUnsavedOwners).not.toEqual([])
     useLaree.getState().setAiConsent('coach', true)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(true)
     expect(useLaree.getState().aiUnsavedOwners).toEqual(['amir'])
   })
 
@@ -232,10 +263,10 @@ describe('AI withdrawal that could not be saved', () => {
     vi.stubGlobal('sessionStorage', stubStore({}, true))
     asCoach()
     useLaree.getState().setAiConsent('amir', false)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(true)
+    expect(useLaree.getState().aiUnsavedOwners).not.toEqual([])
     vi.stubGlobal('sessionStorage', stubStore({}, false))
     useLaree.getState().setAiConsent('danial', false)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(true)
+    expect(useLaree.getState().aiUnsavedOwners).not.toEqual([])
   })
 
   it('clears the warning once the main save works again', () => {
@@ -244,10 +275,10 @@ describe('AI withdrawal that could not be saved', () => {
     vi.stubGlobal('localStorage', stubStore({}, true))
     vi.stubGlobal('sessionStorage', stubStore({}, true))
     useLaree.getState().setAiConsent('amir', false)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(true)
+    expect(useLaree.getState().aiUnsavedOwners).not.toEqual([])
     vi.unstubAllGlobals()
     useLaree.getState().setAiConsent('amir', false)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(false)
+    expect(useLaree.getState().aiUnsavedOwners).toEqual([])
   })
 
   it('stays off after a reload when only the session note could be saved, and still warns', async () => {
@@ -260,11 +291,10 @@ describe('AI withdrawal that could not be saved', () => {
     expect(useLaree.getState().aiUnsavedOwners).toEqual(['amir'])
     expect(sessionStorage.getItem('laree:ai-withdrawn')).toContain('amir')
     // A fresh load starts with no warning; loading must bring it back from the session note.
-    useLaree.setState({ aiUnsavedOwners: [], aiWithdrawalUnsaved: false })
+    useLaree.setState({ aiUnsavedOwners: [] })
     await useLaree.persist.rehydrate()
     expect(consent('amir')).toBe(false)
     expect(useLaree.getState().aiUnsavedOwners).toEqual(['amir'])
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(true)
   })
 
   it('on a full page load, a session-only withdrawal keeps AI off and brings the warning back', async () => {
@@ -280,7 +310,6 @@ describe('AI withdrawal that could not be saved', () => {
     expect(JSON.parse(raw).state.data.settings.amir!.aiConsent).toBe(true)
     expect(page.getState().data.settings.amir!.aiConsent).toBe(false)
     expect(page.getState().aiUnsavedOwners).toEqual(['amir'])
-    expect(page.getState().aiWithdrawalUnsaved).toBe(true)
   })
 
   it('on a full page load with storage blocked, AI starts off: the earlier choice cannot be read', async () => {
@@ -300,9 +329,9 @@ describe('AI withdrawal that could not be saved', () => {
     const saved = localStorage.getItem(STORE_KEY)!
     // The main save still says on, but a lasting note says off.
     vi.stubGlobal('localStorage', stubStore({ [STORE_KEY]: saved, 'laree:ai-withdrawn': JSON.stringify(['amir']) }, false))
-    useLaree.setState({ aiUnsavedOwners: [], aiWithdrawalUnsaved: false })
+    useLaree.setState({ aiUnsavedOwners: [] })
     await useLaree.persist.rehydrate()
     expect(consent('amir')).toBe(false)
-    expect(useLaree.getState().aiWithdrawalUnsaved).toBe(false)
+    expect(useLaree.getState().aiUnsavedOwners).toEqual([])
   })
 })

@@ -6,7 +6,7 @@ import type { AthleteId, PersonId, Settings, Threshold } from '../domain/types.t
 import { defaultSettings } from '../domain/settings.ts'
 
 /** Version of the saved shape. Bump it and add a step below when the shape changes. */
-export const STORE_VERSION = 2
+export const STORE_VERSION = 3
 
 const OWNERS: readonly PersonId[] = ['coach', 'amir', 'danial', 'irfan']
 
@@ -24,6 +24,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
  * v1: `{ anchor, data }` with per-person settings and thresholds that carry effectiveFromDay and source.
  * v2: `data.skippedCheckIns` ("Not today" days) and `data.activityNotes` (coach notes on activities).
  *     The coach's single-key shortcuts are turned on: v1 stored them off before any screen could change them.
+ * v3: without `data.flags`, a second copy of the flags. `data.flagsState` holds the records.
  */
 function v0ToV1(old: Record<string, unknown>): Record<string, unknown> {
   const { settings: oldSettings, anchorEpochDay, thresholds, ...rest } = old
@@ -66,6 +67,11 @@ function v1ToV2(old: Record<string, unknown>): Record<string, unknown> {
   }
 }
 
+function v2ToV3(old: Record<string, unknown>): Record<string, unknown> {
+  const { flags: _copy, ...data } = isRecord(old['data']) ? old['data'] : {}
+  return { ...old, data }
+}
+
 /** Run every step from `version` up to the current one. Returns null for unusable input. */
 export function migrate(persisted: unknown, version: number): Record<string, unknown> | null {
   if (!isRecord(persisted)) return null
@@ -73,5 +79,6 @@ export function migrate(persisted: unknown, version: number): Record<string, unk
   let state: Record<string, unknown> = persisted
   if (version < 1) state = v0ToV1(state)
   if (version < 2) state = v1ToV2(state)
+  if (version < 3) state = v2ToV3(state)
   return state
 }

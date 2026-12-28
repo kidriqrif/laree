@@ -2,12 +2,12 @@
  * The pure part of the log sheet: which sessions it offers, and how each way in builds an Activity.
  * Nothing here reads the clock (the caller passes today and now) or touches the store.
  */
-import { thresholdsOn } from '../../../data/seed/people.ts'
 import { selectEvaluation } from '../../../data/selectors.ts'
 import type { LareeData } from '../../../data/store.ts'
 import { DEFAULT_INTENSITY, sessionLoad } from '../../../domain/metrics/load.ts'
 import type { LoadInput, LoadThresholds } from '../../../domain/metrics/load.ts'
 import { streamDigest } from '../../../domain/metrics/streamDigest.ts'
+import { formatPace } from '../../../domain/steps.ts'
 import {
   dateToDay,
   dayToDate,
@@ -105,9 +105,7 @@ export function distanceText(m: number): string {
 /** Pace as m:ss per km (foot) or per 100 m (swim). */
 export function paceText(sport: Sport, speedMps: number): string | null {
   if (!(speedMps > 0)) return null
-  const perUnit = sport === 'swim' ? 100 / speedMps : 1000 / speedMps
-  const s = Math.round(perUnit)
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} /${sport === 'swim' ? '100 m' : 'km'}`
+  return sport === 'swim' ? `${formatPace(100 / speedMps)} /100 m` : `${formatPace(1000 / speedMps)} /km`
 }
 
 export interface MatchOption {
@@ -149,10 +147,6 @@ export function existingFor(data: LareeData, athleteId: AthleteId, workoutId: st
   if (!workoutId) return undefined
   const e = selectEvaluation(data, athleteId, today).planned.find((p) => p.plannedId === workoutId)
   return e?.activityId ? data.activities.find((a) => a.id === e.activityId) : undefined
-}
-
-export function thresholdsFor(data: LareeData, athleteId: AthleteId, day: DayOffset): LoadThresholds {
-  return thresholdsOn(athleteId, day, data.thresholds)
 }
 
 /** A new id for a log. */

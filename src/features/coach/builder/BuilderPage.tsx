@@ -5,6 +5,7 @@ import { useHotkeys } from '../../../app/keyboard/index.ts'
 import { useCoachReadOnly } from '../../../app/useCoachReadOnly.ts'
 import { useViewer } from '../../../app/viewer.ts'
 import { ZoneBar } from '../../../charts/index.ts'
+import { thresholdsOn } from '../../../data/seed/people.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import type { AthleteId, PhaseKind, Sport, Step, WorkoutTemplate } from '../../../domain/types.ts'
@@ -20,7 +21,7 @@ import { ExportSlot } from './ExportSlot.tsx'
 import { metaOf, PHASES, retargetForSport, startingSteps, toTemplate, validate } from './draft.ts'
 import type { DraftMeta } from './draft.ts'
 import { StepList, StepSummary } from './StepList.tsx'
-import { TargetPreview, thresholdsFor } from './TargetPreview.tsx'
+import { TargetPreview } from './TargetPreview.tsx'
 import styles from './BuilderPage.module.css'
 
 interface Draft {
@@ -105,7 +106,7 @@ function Editor({ saved, onSaved }: EditorProps) {
   const previewParam = params.get('athlete')
   const previewId: AthleteId = isAthleteId(previewParam) ? previewParam : coachAthlete
   const today = currentDay()
-  const previewTh = useMemo(() => thresholdsFor(data, previewId, today), [data, previewId, today])
+  const previewTh = useMemo(() => thresholdsOn(previewId, today, data.thresholds), [data.thresholds, previewId, today])
 
   // A new template keeps one id until it is saved, so "Add to calendar" and Save agree.
   const [draftId] = useState(nextTemplateId)

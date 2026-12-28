@@ -1,7 +1,6 @@
 export { Icon, IconFrame } from './Icon.tsx'
 export type { IconComponentProps, IconProps } from './Icon.tsx'
 export * from './icons.tsx'
-export * from './nav.tsx'
 export { NamedIcon } from './NamedIcon.tsx'
 export type { NamedIconProps } from './NamedIcon.tsx'
 export { ICON_NAMES, ICON_PATHS } from './paths.ts'

@@ -12,7 +12,7 @@ import type { FlagsState } from '../../domain/flags.ts'
 import { dayToIso, weekRange } from '../../domain/time.ts'
 import type { Settings, WorkoutTemplate } from '../../domain/types.ts'
 
-export type Writer = 'athlete' | 'planner' | 'both' | 'owner'
+export type Writer = 'athlete' | 'planner' | 'owner'
 export type Scope = 'athlete' | 'owner'
 
 export interface Doc {
@@ -232,8 +232,6 @@ export function canWrite(writer: Writer, key: string, ctx: SyncContext): boolean
       return own && ctx.role === 'athlete'
     case 'planner':
       return planner
-    case 'both':
-      return planner || (own && ctx.role === 'athlete')
     case 'owner':
       return own
   }
