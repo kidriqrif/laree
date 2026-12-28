@@ -4,7 +4,7 @@ import { aiConsentRecorded } from './aiConsent.ts'
 import { clearPolishedCache } from './aiText.ts'
 import { BUCKET, dropWaitingFiles, sendWaitingFiles, waitingFileNames } from './files.ts'
 import { useAccount } from './account.ts'
-import { AI_LEFT, discardUnsent, signOut, supabase } from './session.ts'
+import { AI_LEFT, COPY_LEFT, discardUnsent, signOut, supabase } from './session.ts'
 import { SPECS } from './sync/docs.ts'
 import { supabaseBackend } from './sync/supabaseBackend.ts'
 
@@ -76,8 +76,8 @@ export function saveBlob(blob: Blob, fileName: string): void {
 }
 
 /** What could not be removed from this device, named for the person. */
-const dataLeft = (left: ReadonlySet<'unsent' | 'ai'>): string => {
-  const parts = [left.has('unsent') ? 'unsent data' : '', left.has('ai') ? 'AI summaries' : ''].filter(Boolean)
+const dataLeft = (left: ReadonlySet<'copy' | 'unsent' | 'ai'>): string => {
+  const parts = [left.has('copy') ? 'training data' : '', left.has('unsent') ? 'unsent data' : '', left.has('ai') ? 'AI summaries' : ''].filter(Boolean)
   return `Some ${parts.join(' and ')} could not be removed from this device: clear this site's data in your browser settings.`
 }
 
@@ -91,7 +91,7 @@ export async function deleteMyAccount(): Promise<string | null> {
   const uid = who.session?.user.id
   const { data, error } = await supabase().functions.invoke('delete-account', { body: { confirm: 'DELETE' } })
   if (error || !(data as { ok?: boolean } | null)?.ok) return 'Your account could not be deleted. Try again, or contact the owner.'
-  const left = new Set<'unsent' | 'ai'>()
+  const left = new Set<'copy' | 'unsent' | 'ai'>()
   if (!(await clearPolishedCache())) left.add('ai')
   if (uid) {
     // The sync stops first: a send on its way must not save the queue again after it is removed.
@@ -99,8 +99,10 @@ export async function deleteMyAccount(): Promise<string | null> {
     if (!(await dropWaitingFiles(uid))) left.add('unsent')
   }
   const signOutError = await signOut()
-  // Sign-out clears the AI wording once more and says so when that failed: keep that.
-  if (useAccount.getState().notice === AI_LEFT) left.add('ai')
+  // Sign-out clears the copy, and the AI wording once more, and says so when that failed: keep that.
+  const { notice } = useAccount.getState()
+  if (notice?.includes(AI_LEFT)) left.add('ai')
+  if (notice?.includes(COPY_LEFT)) left.add('copy')
   const warning = left.size > 0 ? ` ${dataLeft(left)}` : ''
   if (signOutError) return `Your account was deleted, but this device could not sign out. Reload the page.${warning} (${signOutError})`
   // This screen closes with the sign-out, so the sign-in screen carries the message.

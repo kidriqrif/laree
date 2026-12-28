@@ -5,6 +5,8 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../app/mode.ts'
+import { clearDeviceCopy } from '../data/deviceCopy.ts'
+import { isStorageFailed } from '../data/persist.ts'
 import { emptyLiveData, LIVE_STORE_KEY, useLaree } from '../data/store.ts'
 import { followAiConsent } from './aiConsent.ts'
 import { clearPolishedCache } from './aiText.ts'
@@ -239,16 +241,21 @@ export async function signOut(): Promise<string | null> {
   teardown()
   cacheAccount(null)
   const cleared = await clearPolishedCache()
+  // When it cannot be removed, what is left is the emptied store, if that at least was saved.
+  const copyCleared = await clearDeviceCopy(LIVE_STORE_KEY).then(() => true, () => !isStorageFailed())
   try {
-    localStorage.removeItem(LIVE_STORE_KEY)
     localStorage.removeItem(OWNER_KEY)
   } catch {
     // Nothing kept, nothing to clear.
   }
-  // The sign-in screen that follows says so when AI wording may still be on this device.
-  if (!cleared) useAccount.setState({ notice: AI_LEFT })
+  // The sign-in screen that follows says what may still be on this device.
+  const left = [copyCleared ? '' : COPY_LEFT, cleared ? '' : AI_LEFT].filter(Boolean)
+  if (left.length > 0) useAccount.setState({ notice: left.join(' ') })
   return null
 }
+
+export const COPY_LEFT =
+  "You are signed out, but your training data could not be removed from this device: clear this site's data in your browser settings."
 
 export const AI_LEFT =
   "You are signed out, but some AI summaries could not be removed from this device: clear this site's data in your browser settings."

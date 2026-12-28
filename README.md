@@ -116,7 +116,7 @@ Every screen is a hash route, such as `#/athlete/today`, and the build uses a re
 | `src/app` | Router, role picker, prototype switcher, athlete and coach shells, keyboard layer and PWA wiring. |
 | `src/features` | Screens, in `athlete/`, `coach/` and `shared/`. |
 | `src/domain` | Training logic with no UI: load and fitness metrics, baselines and flags, plans, workout steps and rewards. |
-| `src/data` | Seeded mock data, the store, selectors, saving to localStorage and migrations. |
+| `src/data` | Seeded mock data, the store, selectors, saving on the device (localStorage in the demo, IndexedDB in the live app) and migrations. |
 | `src/charts` | Charts: the track lap, the Fitness chart, bars, bullet, best-effort curve, heatmap, zone bar and sparkline. |
 | `src/io` | File import (.FIT, .GPX, .TCX) and export (.zwo, .fit, .mrc, .erg, .ics). |
 | `src/ai` | AI consent rules and the simulated AI output. |

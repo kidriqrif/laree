@@ -14,7 +14,7 @@ This page explains how the Laree repo is built, checked and deployed. It also li
 | Lint | oxlint |
 | Tests | Vitest with happy-dom |
 | Hosting | The demo on GitHub Pages; the live app on Vercel with Supabase (see `docs/dev/backend.md`) |
-| Data | Demo: browser only, a zustand store persisted to `localStorage` under `laree:v1`. Live: Supabase Postgres, synced into the same store (`docs/dev/backend.md`). |
+| Data | Demo: browser only, a zustand store persisted to `localStorage` under `laree:v1`. Live: Supabase Postgres, synced into the same store (`docs/dev/backend.md`), with a copy on the device in IndexedDB (`src/data/deviceCopy.ts`). |
 | Licence | All rights reserved (`LICENSE`). Third-party licences are listed in `THIRD_PARTY_NOTICES.md`. |
 
 ## Requirements

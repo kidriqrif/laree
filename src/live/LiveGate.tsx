@@ -2,6 +2,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
+import { useLaree } from '../data/store.ts'
 import { isSelfCoached, openFromCache, useAccount } from './account.ts'
 import { useSyncStatus } from './sync/syncStatus.ts'
 import styles from './live.module.css'
@@ -19,8 +20,14 @@ const DEMO_PATH = /^\/(brand|kit|reset)?(\/|$)/
 /** Readable before signing in. */
 const PUBLIC_PATH = /^\/privacy(\/|$)/
 
-// This module loads only in the live app, once. Open on the device's copy before the first draw.
-openFromCache()
+/**
+ * This module loads only in the live app, once. The app opens on the device's copy as soon as that is
+ * read. The sync starts after it too: records arriving in the store later would look like edits.
+ */
+const copyRead = new Promise<void>((resolve) => {
+  if (useLaree.persist.hasHydrated()) resolve()
+  else useLaree.persist.onFinishHydration(() => resolve())
+}).then(openFromCache)
 
 function Loading() {
   return (
@@ -46,8 +53,8 @@ export default function LiveGate({ children }: { children: ReactNode }) {
   const [startFailed, setStartFailed] = useState(false)
 
   const start = useCallback(() => {
-    void session()
-      .then((m) => {
+    void Promise.all([session(), copyRead])
+      .then(([m]) => {
         m.boot()
         setStartFailed(false)
       })
