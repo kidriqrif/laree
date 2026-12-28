@@ -434,3 +434,7 @@ content_path = "./supabase/templates/sign-in.html"
 [auth.email.template.confirmation]
 subject = "Your Laree sign-in code"
 content_path = "./supabase/templates/sign-in.html"
+
+# The database job and mail apps call it without a sign-in; it checks its callers itself.
+[functions.reminders]
+verify_jwt = false

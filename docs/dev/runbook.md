@@ -23,6 +23,7 @@ Day-to-day running of the live app. How it works: [backend.md](backend.md).
 |---|---|---|
 | `SUPABASE_ACCESS_TOKEN` | secret | `supabase-deploy.yml` |
 | `SUPABASE_DB_PASSWORD` | secret | `supabase-deploy.yml` |
+| `SMTP_USER`, `SMTP_PASS` | secrets, optional: the mailbox for email reminders | `supabase-deploy.yml` |
 | `SUPABASE_DB_URL` | secret, the session pooler connection string | `backup.yml` |
 | `SUPABASE_SECRET_KEY` | secret, the project's secret (service role) key | `backup.yml`, to read the private file bucket |
 | `SUPABASE_PROJECT_REF` | variable, optional: the workflows default to `lqxvjonypveaxsmcgbql` | `supabase-deploy.yml` |
@@ -39,6 +40,7 @@ The deploy and backup jobs use a GitHub environment named `production`. Add the 
 |---|---|
 | `APP_ORIGIN` | The production address, `https://laree-pi.vercel.app`, so functions answer only the app (CORS). Preview addresses are refused. |
 | `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` | AI provider keys. Any subset works. |
+| `SMTP_USER`, `SMTP_PASS` | The Gmail address that sends reminders, and an app password for it. Keep them as GitHub secrets of the same name: `supabase-deploy.yml` sets them. |
 | `AI_PROVIDERS` | Optional: the provider chain as JSON (backend.md, "AI") |
 
 **Supabase, Authentication:** the site URL is `https://laree-pi.vercel.app`, the project's production domain on Vercel (`laree.vercel.app` belongs to another project); the redirect URLs are that address and the preview addresses (`https://laree-*-kidriqrifs-projects.vercel.app/**`). A project first set up with `laree.vercel.app` must change three hosted settings to `https://laree-pi.vercel.app`: the site URL, the redirect list (Authentication, URL Configuration) and the `APP_ORIGIN` function secret. Until then, sign-in links lead to the other project's site and the functions refuse the app. The email templates "Magic link" and "Confirm signup" carry `{{ .Token }}` (copy `supabase/templates/sign-in.html`, subject "Your Laree sign-in code"). OTP expiry is 600 seconds. On the free plan, Supabase allows custom templates only with custom SMTP: until then the email holds a link, not a code, and the app's code screen cannot be used.
@@ -89,7 +91,7 @@ A backup holds the rows (`dump/data.sql`: the app's tables and the accounts) and
 1. **Get the backup.** Download the newest `laree-backup` artifact from the "Nightly backup" workflow run and decrypt it with your age key: `age -d -i key.txt laree-YYYY-MM-DD.tar.gz.age | tar -xz`
 2. **Make an empty project** in `ap-southeast-1` and note its project ref, database password, URL and keys.
 3. **Apply the migrations.** `npx supabase link --project-ref NEW_REF`, then `npx supabase db push --remote` (without `--remote` the CLI pushes to the local stack). This creates the tables, the access rules, the sign-up trigger on `auth.users`, and the `activity-files` bucket with its rules. A data dump contains none of these.
-4. **Deploy the functions and their secrets.** `npx supabase functions deploy ai delete-account --use-api`, then set every secret from "Settings to keep in place" with `npx supabase secrets set`. Without this step, AI and "Delete my account" do not work in the restored app.
+4. **Deploy the functions and their secrets.** `npx supabase functions deploy ai delete-account reminders --use-api`, then set every secret from "Settings to keep in place" with `npx supabase secrets set`. Without this step, AI and "Delete my account" do not work in the restored app. Push reminders need nothing: the function makes a new signing key when someone next opens the app, and each device then registers again by itself.
 5. **Set up sign-in** as in "Settings to keep in place": site URL, redirect URLs, email templates, OTP expiry and SMTP.
 6. **Load the rows.** The dump's first line turns triggers off for its own session (`SET session_replication_role = replica`). That matters: the sign-up trigger would otherwise make a second profile for every account, and the stamp triggers would rewrite every row's time. So load the file as it is, in one transaction, as the `postgres` user:
 

@@ -44,18 +44,22 @@ export async function exportMyData(account: Account): Promise<Blob> {
     const mine = rows.filter((r) => r.key === account.uid && !r.deleted).map((r) => ({ id: r.id, day: r.day, ...r.body }))
     if (mine.length > 0) records[spec.table] = [...(records[spec.table] ?? []), ...mine]
   }
-  const [consents, links, files] = await Promise.all([
+  const [consents, links, reminders, devices, files] = await Promise.all([
     db.from('consents').select('purpose, granted, text_version, at').eq('user_id', account.uid).order('at'),
     db.from('coach_athletes').select('coach_id, athlete_id, status, ai_access, started_at, ended_at'),
+    db.from('reminders').select('push, email, send_at, time_zone').eq('user_id', account.uid),
+    db.from('push_subscriptions').select('endpoint, created_at').eq('user_id', account.uid),
     fileNames(account.uid),
   ])
-  for (const r of [consents, links]) if (r.error) throw new Error(r.error.message)
+  for (const r of [consents, links, reminders, devices]) if (r.error) throw new Error(r.error.message)
   const doc = {
     exportedAt: new Date().toISOString(),
     email: account.email,
     profile: account.profile,
     consents: consents.data ?? [],
     coachLinks: links.data ?? [],
+    reminders: reminders.data ?? [],
+    notificationDevices: devices.data ?? [],
     activityFiles: files,
     // Kept on this device and not uploaded yet: offline, or the upload did not succeed.
     activityFilesNotUploaded: waiting,

@@ -23,6 +23,7 @@ import {
 } from './account.ts'
 import type { Account } from './account.ts'
 import { sendWaitingFiles } from './files.ts'
+import { forgetDevice, refreshReminders } from './reminders.ts'
 import { startSync } from './sync/engine.ts'
 import type { SyncHandle } from './sync/engine.ts'
 import { idbOutboxStore } from './sync/idbOutbox.ts'
@@ -169,6 +170,7 @@ async function enter(session: Session): Promise<void> {
     cacheAccount(a)
     useAccount.setState({ invitations })
     ready(a)
+    if (a.profile.role === 'athlete') void refreshReminders(uid).catch(() => undefined)
   } catch (e) {
     if (mine !== attempt) return
     if (!opened) useAccount.setState({ status: 'error', error: e instanceof Error ? e.message : String(e) })
@@ -240,6 +242,7 @@ export async function signOut(): Promise<string | null> {
   if (error) return `You are still signed in: ${error.message}`
   teardown()
   cacheAccount(null)
+  void forgetDevice().catch(() => undefined)
   const cleared = await clearPolishedCache()
   // When it cannot be removed, what is left is the emptied store, if that at least was saved.
   const copyCleared = await clearDeviceCopy(LIVE_STORE_KEY).then(() => true, () => !isStorageFailed())
