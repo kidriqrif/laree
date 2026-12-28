@@ -14,12 +14,6 @@ vi.mock('./session.ts', () => ({
         rows.push(row)
         return { error: null }
       },
-      update: (row: unknown) => ({
-        eq: async () => {
-          rows.push(row)
-          return { error: null }
-        },
-      }),
     }),
   }),
 }))
@@ -27,6 +21,7 @@ vi.mock('./session.ts', () => ({
 import { CONSENT_VERSION } from './account.ts'
 import type { Account } from './account.ts'
 import { OwnTraining } from './OwnTraining.tsx'
+import { useSyncStatus } from './sync/syncStatus.ts'
 
 afterEach(() => {
   cleanup()
@@ -49,18 +44,23 @@ it('starts a coach’s own training only after they agree to Laree keeping healt
   expect(rows).toEqual([{ user_id: 'me', purpose: 'health_data', granted: true, text_version: CONSENT_VERSION }])
 })
 
-it('takes the agreement back, and stops the reminders with it', async () => {
+it('takes the agreement back once, and only when nothing can be waiting', async () => {
   vi.stubGlobal('confirm', () => true)
   render(
     <MemoryRouter>
       <OwnTraining account={{ uid: 'me', trains: true } as Account} />
     </MemoryRouter>,
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Stop logging my training' }))
-  await waitFor(() => expect(rows).toHaveLength(2))
-  expect(rows).toEqual([
-    { push: false, email: false },
-    { user_id: 'me', purpose: 'health_data', granted: false, text_version: CONSENT_VERSION },
-  ])
+  const button = screen.getByRole('button', { name: 'Stop logging my training' })
+  fireEvent.click(button)
+  expect(await screen.findByText(/have not been sent yet/)).toBeTruthy()
+  expect(rows).toEqual([])
+
+  useSyncStatus.setState({ ready: true })
+  refreshAccount.mockClear()
+  fireEvent.click(button)
+  fireEvent.click(button)
+  await waitFor(() => expect(refreshAccount).toHaveBeenCalled())
+  expect(rows).toEqual([{ user_id: 'me', purpose: 'health_data', granted: false, text_version: CONSENT_VERSION }])
   vi.unstubAllGlobals()
 })

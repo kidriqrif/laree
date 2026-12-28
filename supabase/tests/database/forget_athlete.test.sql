@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(4);
+select plan(5);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-a000-00000000000a', 'coach@example.test'),
@@ -28,6 +28,15 @@ set local role authenticated;
 select lives_ok($$update coach_athletes set status = 'ended' where athlete_id = '00000000-0000-4000-a000-0000000000a1'$$, 'an athlete leaves');
 reset role;
 select is(pg_temp.kept(), 'a2,a3 a2,a3 dark', 'their nickname and photo go, the rest stays');
+-- A device of the coach's that was offline sends its old copy.
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-a000-00000000000a", "role": "authenticated"}', true);
+set local role authenticated;
+insert into settings (owner_id, id, body) values ('00000000-0000-4000-a000-00000000000a', 'coach', '{"theme": "dark",
+  "nicknames": {"00000000-0000-4000-a000-0000000000a1": "N", "00000000-0000-4000-a000-0000000000a2": "N", "00000000-0000-4000-a000-0000000000a3": "N"},
+  "photos": {"00000000-0000-4000-a000-0000000000a1": "P", "00000000-0000-4000-a000-0000000000a2": "P", "00000000-0000-4000-a000-0000000000a3": "P"}}')
+  on conflict (owner_id, id) do update set body = excluded.body;
+reset role;
+select is(pg_temp.kept(), 'a2,a3 a2,a3 dark', 'and an old copy does not bring them back');
 delete from auth.users where id = '00000000-0000-4000-a000-0000000000a2';
 select is(pg_temp.kept(), 'a3 a3 dark', 'and when an athlete deletes their account');
 select lives_ok($$delete from auth.users where id = '00000000-0000-4000-a000-00000000000a'$$, 'a coach can still delete theirs');

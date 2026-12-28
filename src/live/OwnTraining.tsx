@@ -1,11 +1,13 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- status region for the saving message */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { CONSENT_VERSION, useAccount } from './account.ts'
 import type { Account } from './account.ts'
+import { aiConsentRecorded } from './aiConsent.ts'
 import { HEALTH_CONSENT } from './consentText.ts'
 import { pendingWrites, refreshAccount, supabase, syncNow } from './session.ts'
+import { useSyncStatus } from './sync/syncStatus.ts'
 import styles from './live.module.css'
 
 /** A coach's own training. Coaches are not asked about health data when they join, so they agree here first. */
@@ -13,6 +15,7 @@ export function OwnTraining({ account }: { account: Account }) {
   const [agreed, setAgreed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
+  const stopping = useRef(false)
 
   const answer = async (granted: boolean) => {
     setBusy(true)
@@ -26,13 +29,20 @@ export function OwnTraining({ account }: { account: Account }) {
   }
 
   const stop = async () => {
-    if (!globalThis.confirm('Stop logging your own training? Laree keeps nothing new. What you logged stays until you delete your account.')) return
-    // What is still waiting could not be sent afterwards, and reminders would go on.
-    await syncNow()
-    if (pendingWrites() > 0) return setNote('Some of your changes have not been sent yet. Stop once they are saved.')
-    const { error } = await supabase().from('reminders').update({ push: false, email: false }).eq('user_id', account.uid)
-    if (error) return setNote(`Could not save: ${error.message}`)
-    await answer(false)
+    if (stopping.current || !globalThis.confirm('Stop logging your own training? Laree keeps nothing new. What you logged stays until you delete your account.')) return
+    stopping.current = true
+    setBusy(true)
+    try {
+      // The server refuses what is still waiting once this is recorded, and stops the reminders with it.
+      await syncNow()
+      if (!useSyncStatus.getState().ready || pendingWrites() > 0 || !(await aiConsentRecorded(account.uid))) {
+        return setNote('Some of your changes have not been sent yet. Stop once they are saved.')
+      }
+      await answer(false)
+    } finally {
+      stopping.current = false
+      setBusy(false)
+    }
   }
 
   if (account.trains) {

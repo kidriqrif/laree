@@ -25,13 +25,17 @@ async function shrink(file: File): Promise<string> {
 export function PhotoButtons({ photo, onChange }: { photo: string | undefined; onChange: (photo: string) => string | void }) {
   const input = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
+  /** Counts choices and removals: a picture still being made smaller is dropped when a newer one comes. */
+  const turn = useRef(0)
 
   const choose = async (file: File | undefined) => {
     if (!file) return
+    const mine = ++turn.current
     try {
-      setError(onChange(await shrink(file)) ?? '')
+      const small = await shrink(file)
+      if (mine === turn.current) setError(onChange(small) ?? '')
     } catch {
-      setError('That picture could not be opened. Try a JPEG or PNG.')
+      if (mine === turn.current) setError('That picture could not be opened. Try a JPEG or PNG.')
     }
   }
 
@@ -53,7 +57,13 @@ export function PhotoButtons({ photo, onChange }: { photo: string | undefined; o
         {photo ? 'Change photo' : 'Add photo'}
       </Button>
       {photo ? (
-        <Button variant="quiet" onPress={() => setError(onChange('') ?? '')}>
+        <Button
+          variant="quiet"
+          onPress={() => {
+            turn.current++
+            setError(onChange('') ?? '')
+          }}
+        >
           Remove photo
         </Button>
       ) : null}

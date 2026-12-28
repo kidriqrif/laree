@@ -159,7 +159,11 @@ export default function MePage() {
                     {cur ? (
                       <span className={styles.num}>{valueText(k.kind, cur.value)}</span>
                     ) : (
-                      <span>Not set. {coached ? 'Coach can add it.' : <Link to={`/coach/athlete/${athleteId}`}>Set it</Link>}</span>
+                      // The thresholds editor has no resting heart rate.
+                      <span>
+                        Not set.{' '}
+                        {k.kind === 'restingHr' ? null : coached ? 'Coach can add it.' : <Link to={`/coach/athlete/${athleteId}`}>Set it</Link>}
+                      </span>
                     )}
                   </div>
                   {lines.length > 0 ? (

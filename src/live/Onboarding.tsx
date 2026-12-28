@@ -17,6 +17,11 @@ interface OnboardingProps {
   onLater: () => void
 }
 
+async function start(): Promise<void> {
+  await refreshAccount()
+  showToast('You’re all set. Welcome to Laree.')
+}
+
 /** First visit: the steps that set up the account. Later visits: invitations to accept. */
 export function Onboarding({ account, invitations, onLater }: OnboardingProps) {
   return account.profile.onboarded_at ? (
@@ -122,11 +127,6 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
     if (saved.error) return setError(`Could not save: ${saved.error.message}`)
     if (coach) return go('invite')
     await start()
-  }
-
-  const start = async () => {
-    await refreshAccount()
-    showToast('You’re all set. Welcome to Laree.')
   }
 
   const invite = async (e: FormEvent) => {
