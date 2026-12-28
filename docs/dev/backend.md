@@ -35,7 +35,7 @@ Training records are **synced documents**. Each row has typed key columns (`athl
 | The athlete | `activities`, `check_ins`, `check_in_skips`, `badges`, `badge_seen` |
 | The planner: the active coach, or a self-coached athlete | `planned_workouts`, `races`, `phases`, `thresholds`, `excuses`, `activity_notes`, `flag_states` |
 | Both | `kudos` (the coach sends, the athlete marks seen) |
-| The owner only | `workout_templates`, `settings` (the coach can read an athlete's settings) |
+| The owner only | `workout_templates`, `settings` (the coach can read an athlete's settings). A person's photo is in their settings, as a 128 px JPEG. The nicknames a coach gives are in the coach's own, so the athletes cannot read them. |
 
 Reading an athlete's rows needs `can_read_athlete`: the athlete themself or their active coach. A trigger stamps `updated_at` and `updated_by` with server values and writes an `audit_log` row (who, what, which row, never the body).
 
@@ -52,7 +52,8 @@ The live code is in `src/live/`. `vite.config.ts` writes `__LIVE__` into the bui
 - **Sign-in** (`SignInPage.tsx`): a 6-digit code sent by email, typed into the app. A link would open the browser instead of an installed PWA. The same code creates a new account.
 - **Onboarding** (`Onboarding.tsx`): the person's name and two consents, health data and storage in Singapore, written to `consents`. Invitations show here too; accepting an athlete invitation also records `coach_sharing`.
 - **Opening** (`LiveGate.tsx`, `account.ts`, `session.ts`): with a saved session and a cached account, the app opens at once, also offline, and starts its sync, so nothing logged is missed. The session is checked in the background. One that has expired and cannot be renewed offline keeps the app open. A sign-out in one tab stops the sync and clears the data in every tab.
-- **Guards** (`LiveGate.tsx`): a coach stays on coach pages, a coached athlete on athlete pages. A self-coached athlete opens both, so they can plan their own training. The role picker, `#/brand`, `#/kit` and `#/reset` redirect to the person's home page.
+- **Guards** (`LiveGate.tsx`): a coach stays on coach pages, a coached athlete on athlete pages. A self-coached athlete opens both, so they can plan their own training. So does a coach who logs their own.
+- **A coach's own training** (`OwnTraining.tsx`): coaches give no `health_data` consent when they join. Once they give it, in Settings under Account, `account.trains` is true: they join the roster marked `self`, open the athlete pages and plan for themselves. `TEAM` is the roster without them. They take no place on the free plan. The role picker, `#/brand`, `#/kit` and `#/reset` redirect to the person's home page.
 - **Day 0** (`src/app/liveEpoch.ts`): the live app fixes day 0 to Monday 27 July 2026. Day offsets saved in a body never move, so records are stored as the app holds them.
 
 ### Sync

@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(110);
+select plan(112);
 
 -- People: coach A coaches athlete A1; coach B coaches athlete B1; S1 is self-coached on free;
 -- S2 is self-coached on premium.
@@ -109,6 +109,12 @@ select lives_ok(
 select throws_ok(
   $$insert into invitations (coach_id, email, role) values (null, 'x@example.test', 'coach')$$,
   '42501', null, 'a coach cannot invite another coach');
+select lives_ok(
+  $$insert into activities (athlete_id, id, body) values ('00000000-0000-4000-a000-00000000000a', 'coach-own', '{}')$$,
+  'coach A logs their own training');
+select lives_ok(
+  $$insert into planned_workouts (athlete_id, id, body) values ('00000000-0000-4000-a000-00000000000a', 'coach-own', '{}')$$,
+  'coach A plans for themself');
 reset role;
 
 -- ---- Athlete A1: own record yes, plan no. ----
