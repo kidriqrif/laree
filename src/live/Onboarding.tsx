@@ -6,6 +6,7 @@ import { CONSENT_VERSION, EMAIL, FREE_COACH_ATHLETES } from './account.ts'
 import type { Account, Invitation } from './account.ts'
 import { deviceLocale, deviceTimeZone, inMalaysia } from './region.ts'
 import { refreshAccount, supabase } from './session.ts'
+import { showToast } from '../ui/overlay/index.ts'
 import styles from './live.module.css'
 
 interface OnboardingProps {
@@ -119,7 +120,12 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
     setBusy(false)
     if (saved.error) return setError(`Could not save: ${saved.error.message}`)
     if (coach) return go('invite')
+    await start()
+  }
+
+  const start = async () => {
     await refreshAccount()
+    showToast('You’re all set. Welcome to Laree.')
   }
 
   const invite = async (e: FormEvent) => {
@@ -130,7 +136,7 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
     const { error: inviteError } = await supabase().from('invitations').insert({ coach_id: account.uid, email: address })
     setBusy(false)
     if (inviteError) return setError(`Could not invite: ${inviteError.message}`)
-    await refreshAccount()
+    await start()
   }
 
   const number = steps.indexOf(step) + 1
@@ -274,7 +280,7 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
             They sign in to Laree with this email and accept. You can invite more later in Settings, under Team.
           </p>
           <div className={styles.row}>
-            <button type="button" className={styles.link} disabled={busy} onClick={() => void refreshAccount()}>
+            <button type="button" className={styles.link} disabled={busy} onClick={() => void start()}>
               Skip for now
             </button>
             <button type="submit" className={styles.primary} disabled={busy}>
