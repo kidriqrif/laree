@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(28);
+select plan(30);
 
 -- The stack may hold rows of its own.
 delete from reminders;
@@ -33,12 +33,16 @@ select throws_ok($$update reminders set sent_on = null$$, '42501', null, 'nor ca
 select throws_ok($$update reminders set send_at = '23:00'$$, '23514', null, 'no reminders at night');
 select throws_ok($$select * from claim_reminders('00000000-0000-4000-a000-00000000000f', true)$$, '42501', null, 'only the server claims');
 select throws_ok($$select push_keys()$$, '42501', null, 'only the server reads the signing key');
-select throws_ok(format('select save_push_subscription(%L, %L, %L)', 'https://evil.example/fcm.googleapis.com/', repeat('a', 87), repeat('b', 22)),
+select throws_ok(format('select save_push_subscription(auth.uid(), %L, %L, %L)', 'https://evil.example/fcm.googleapis.com/', repeat('a', 87), repeat('b', 22)),
   '23514', null, 'the server sends only to a browser push service');
-select lives_ok(format('select save_push_subscription(%L, %L, %L)', 'https://fcm.googleapis.com/send/1', repeat('a', 87), repeat('b', 22)), 'a browser is saved');
+select throws_ok(format('select save_push_subscription(auth.uid(), %L, %L, %L)', 'https://www.google.com/search', repeat('a', 87), repeat('b', 22)),
+  '23514', null, 'nor to any other address at Google');
+select throws_ok(format('select save_push_subscription(%L, %L, %L, %L)', '00000000-0000-4000-a000-0000000000b1', 'https://fcm.googleapis.com/fcm/send/1', repeat('a', 87), repeat('b', 22)),
+  '42501', null, 'a request made for someone else saves nothing');
+select lives_ok(format('select save_push_subscription(auth.uid(), %L, %L, %L)', 'https://fcm.googleapis.com/fcm/send/1', repeat('a', 87), repeat('b', 22)), 'a browser is saved');
 select pg_temp.login('00000000-0000-4000-a000-0000000000b1');
 select is((select count(*)::int from reminders) + (select count(*)::int from push_subscriptions), 0, 'another person sees neither');
-select save_push_subscription('https://fcm.googleapis.com/send/1', repeat('a', 87), repeat('b', 22));
+select save_push_subscription(auth.uid(), 'https://fcm.googleapis.com/fcm/send/1', repeat('a', 87), repeat('b', 22));
 select is((select count(*)::int from push_subscriptions), 1, 'a shared browser moves to whoever signed in last');
 select pg_temp.login('00000000-0000-4000-a000-0000000000a1');
 delete from push_subscriptions;
@@ -76,7 +80,7 @@ select pg_temp.again();
 select is(pg_temp.claimed(mail => false), 0, 'no email when none can be sent');
 update reminders set push = true;
 select is(pg_temp.claimed(mail => false), 0, 'nor a push without a browser to send it to');
-insert into push_subscriptions values ('https://fcm.googleapis.com/send/2', '00000000-0000-4000-a000-0000000000a1', repeat('a', 87), repeat('b', 22));
+insert into push_subscriptions values ('https://fcm.googleapis.com/fcm/send/2', '00000000-0000-4000-a000-0000000000a1', repeat('a', 87), repeat('b', 22));
 -- One person fills their day with rubbish: everyone else still hears.
 insert into reminders (user_id, email) values ('00000000-0000-4000-a000-0000000000b1', true);
 insert into planned_workouts (athlete_id, id, day, body)

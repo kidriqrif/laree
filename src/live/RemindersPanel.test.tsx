@@ -92,7 +92,7 @@ it('turns on both, and registers this device', async () => {
   render(<RemindersPanel />)
   await pick('Both')
   expect(fake.saved.at(-1)).toMatchObject({ user_id: 'me', push: true, email: true, time_zone: 'Europe/London' })
-  expect(fake.devices).toEqual([{ endpoint: 'https://fcm.googleapis.com/1', p256dh: 'AQID', auth: 'AQID' }])
+  expect(fake.devices).toEqual([{ owner: 'me', endpoint: 'https://fcm.googleapis.com/1', p256dh: 'AQID', auth: 'AQID' }])
   expect(browser.made).toBe(1)
   expect(screen.queryByText('Notifications are off on this device.')).toBeNull()
 })

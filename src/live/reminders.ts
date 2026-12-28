@@ -57,7 +57,7 @@ async function setup(): Promise<{ key: string; email: boolean }> {
 const base64url = (b: ArrayBuffer | null): string =>
   btoa(String.fromCharCode(...new Uint8Array(b ?? new ArrayBuffer(0)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 
-async function subscribe(key: string): Promise<void> {
+async function subscribe(uid: string, key: string): Promise<void> {
   const reg = await navigator.serviceWorker.getRegistration()
   if (!reg) throw new Error('No service worker')
   let sub = await reg.pushManager.getSubscription()
@@ -68,6 +68,7 @@ async function subscribe(key: string): Promise<void> {
   }
   sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
   const { error } = await supabase().rpc('save_push_subscription', {
+    owner: uid,
     endpoint: sub.endpoint,
     p256dh: base64url(sub.getKey('p256dh')),
     auth: base64url(sub.getKey('auth')),
@@ -125,7 +126,7 @@ export async function saveReminders(uid: string, change: Partial<Reminders>, her
         const server = await setup()
         if (change.email && !server.email) return EMAIL_OFF
         if (here) {
-          await subscribe(server.key)
+          await subscribe(uid, server.key)
           remember(uid)
         }
       }
@@ -156,6 +157,6 @@ export function refreshReminders(uid: string): Promise<void> {
     // For email too: on a restored database, the first call here starts the reminders again.
     const { key } = await setup()
     const mine = sub !== null || localStorage.getItem(DEVICE_KEY) === uid
-    if (saved.push && mine && canPush() && Notification.permission === 'granted') await subscribe(key)
+    if (saved.push && mine && canPush() && Notification.permission === 'granted') await subscribe(uid, key)
   })
 }

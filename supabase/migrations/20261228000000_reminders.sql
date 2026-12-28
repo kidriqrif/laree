@@ -27,7 +27,7 @@ create policy reminders_change on public.reminders for update to authenticated
 -- browsers' own push services are accepted.
 create table public.push_subscriptions (
   endpoint text primary key check (char_length(endpoint) <= 1000 and endpoint ~
-    '^https://([a-z0-9-]+\.)*(googleapis\.com|google\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)/'),
+    '^https://([a-z0-9-]+\.google(apis)?\.com/(fcm|wp)/|([a-z0-9-]+\.)*(push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)/)'),
   user_id uuid not null references public.profiles (id) on delete cascade,
   p256dh text not null check (p256dh ~ '^[A-Za-z0-9_-]{87}$'),
   auth text not null check (auth ~ '^[A-Za-z0-9_-]{22}$'),
@@ -42,14 +42,15 @@ create policy push_subscriptions_read on public.push_subscriptions for select to
 create policy push_subscriptions_remove on public.push_subscriptions for delete to authenticated
   using (user_id = (select auth.uid()));
 
--- A shared device keeps its endpoint when another person signs in: the row moves to them.
-create function public.save_push_subscription(endpoint text, p256dh text, auth text) returns void
+-- A shared device keeps its endpoint when another person signs in: the row moves to them. `owner` is who
+-- asked: a request still on its way when someone else signed in must not give them the device.
+create function public.save_push_subscription(owner uuid, endpoint text, p256dh text, auth text) returns void
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
   me uuid := (select auth.uid());
 begin
-  if me is null then raise exception 'Not signed in' using errcode = '42501'; end if;
+  if me is null or me <> owner then raise exception 'Not signed in as this person' using errcode = '42501'; end if;
   insert into public.push_subscriptions (endpoint, user_id, p256dh, auth)
   values (save_push_subscription.endpoint, me, save_push_subscription.p256dh, save_push_subscription.auth)
   on conflict on constraint push_subscriptions_pkey do update
@@ -177,7 +178,7 @@ begin
   end if;
 end $$;
 
-revoke execute on function public.save_push_subscription(text, text, text), public.push_keys(text, jsonb),
+revoke execute on function public.save_push_subscription(uuid, text, text, text), public.push_keys(text, jsonb),
   public.claim_reminders(uuid, boolean, timestamptz) from public, anon, authenticated;
-grant execute on function public.save_push_subscription(text, text, text) to authenticated;
+grant execute on function public.save_push_subscription(uuid, text, text, text) to authenticated;
 grant execute on function public.push_keys(text, jsonb), public.claim_reminders(uuid, boolean, timestamptz) to service_role;
