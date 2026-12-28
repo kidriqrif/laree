@@ -8,6 +8,8 @@ const fake = vi.hoisted(() => ({
   saved: [] as Record<string, unknown>[],
   devices: [] as Record<string, unknown>[],
   removed: [] as string[][],
+  /** The server's answer to a removal. */
+  removal: async (): Promise<{ error: unknown }> => ({ error: null }),
 }))
 // Not the zone of the saved row, wherever this runs.
 vi.mock('./region.ts', () => ({ deviceTimeZone: () => 'Europe/London' }))
@@ -24,7 +26,7 @@ vi.mock('./session.ts', () => ({
       delete: () => ({
         eq: async (column: string, value: string) => {
           fake.removed.push([column, value])
-          return { error: null }
+          return fake.removal()
         },
       }),
     }),
@@ -77,7 +79,7 @@ const pick = async (name: string) => {
 }
 
 beforeEach(() => {
-  Object.assign(fake, { row: null, email: true, saved: [], devices: [], removed: [] })
+  Object.assign(fake, { row: null, email: true, saved: [], devices: [], removed: [], removal: async () => ({ error: null }) })
   localStorage.clear()
   useAccount.setState({ status: 'ready', account: { uid: 'me' } as Account })
 })
@@ -173,6 +175,23 @@ it('brings notifications back when the same person signs in again, not for someo
   expect(browser.sub).toBeNull()
   await refreshReminders('me')
   expect(browser.sub).not.toBeNull()
+})
+
+it('stops the browser at once when the server is slow, and says so when neither could be stopped', async () => {
+  const browser = installPush('granted', KEY)
+  let answer: (r: { error: unknown }) => void = () => undefined
+  fake.removal = () => new Promise((done) => (answer = done))
+  const leaving = forgetDevice()
+  await waitFor(() => expect(browser.sub).toBeNull())
+  answer({ error: null })
+  await leaving
+
+  const stuck = installPush('granted', KEY)
+  Object.assign(stuck.sub as object, { unsubscribe: () => Promise.reject(new Error('no')) })
+  fake.removal = async () => ({ error: null })
+  await forgetDevice()
+  fake.removal = async () => ({ error: { message: 'offline' } })
+  await expect(forgetDevice()).rejects.toThrow('Still subscribed')
 })
 
 it('finishes a sign-out before the next person turns notifications on', async () => {

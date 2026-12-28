@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(30);
+select plan(33);
 
 -- The stack may hold rows of its own.
 delete from reminders;
@@ -35,6 +35,8 @@ select throws_ok($$select * from claim_reminders('00000000-0000-4000-a000-000000
 select throws_ok($$select push_keys()$$, '42501', null, 'only the server reads the signing key');
 select throws_ok(format('select save_push_subscription(auth.uid(), %L, %L, %L)', 'https://evil.example/fcm.googleapis.com/', repeat('a', 87), repeat('b', 22)),
   '23514', null, 'the server sends only to a browser push service');
+select throws_ok(format('select save_push_subscription(auth.uid(), %L, %L, %L)', 'https://evil.example/a.notify.windows.com/', repeat('a', 87), repeat('b', 22)),
+  '23514', null, 'whichever push service the rest of the address names');
 select throws_ok(format('select save_push_subscription(auth.uid(), %L, %L, %L)', 'https://www.google.com/search', repeat('a', 87), repeat('b', 22)),
   '23514', null, 'nor to any other address at Google');
 select throws_ok(format('select save_push_subscription(%L, %L, %L, %L)', '00000000-0000-4000-a000-0000000000b1', 'https://fcm.googleapis.com/fcm/send/1', repeat('a', 87), repeat('b', 22)),
@@ -81,6 +83,19 @@ select is(pg_temp.claimed(mail => false), 0, 'no email when none can be sent');
 update reminders set push = true;
 select is(pg_temp.claimed(mail => false), 0, 'nor a push without a browser to send it to');
 insert into push_subscriptions values ('https://fcm.googleapis.com/fcm/send/2', '00000000-0000-4000-a000-0000000000a1', repeat('a', 87), repeat('b', 22));
+-- A crowded day: 60 sessions, all but the last logged, among many other activities.
+update planned_workouts set deleted_at = now();
+insert into planned_workouts (athlete_id, id, day, body)
+  select '00000000-0000-4000-a000-0000000000a1', 'p' || lpad(n::text, 3, '0'), '2026-12-01', '{"sport": "bike"}' from generate_series(1, 60) n;
+insert into activities (athlete_id, id, day, body)
+  select '00000000-0000-4000-a000-0000000000a1', 'y' || n, '2026-12-01',
+    case when n <= 59 then jsonb_build_object('matchedWorkoutId', 'p' || lpad(n::text, 3, '0')) else '{}' end from generate_series(1, 200) n;
+select is((select jsonb_array_length(sessions) from claim_reminders('00000000-0000-4000-a000-00000000000f', true, pg_temp.at())), 1,
+  'the one session left is found behind any number of logged ones');
+select pg_temp.again();
+insert into activities (athlete_id, id, day, body) values ('00000000-0000-4000-a000-0000000000a1', 'z', '2026-12-01', '{"matchedWorkoutId": "p060"}');
+select is(pg_temp.claimed(), 0, 'and none is left once it is logged');
+update activities set deleted_at = now() where id = 'z';
 -- One person fills their day with rubbish: everyone else still hears.
 insert into reminders (user_id, email) values ('00000000-0000-4000-a000-0000000000b1', true);
 insert into planned_workouts (athlete_id, id, day, body)

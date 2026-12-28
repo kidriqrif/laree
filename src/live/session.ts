@@ -241,9 +241,16 @@ export const pendingWrites = (): number => useSyncStatus.getState().pending
  */
 export async function signOut(): Promise<string | null> {
   // While still signed in, so the server drops this device's address too. Never holds up the sign-out.
-  await Promise.race([forgetDevice().catch(() => undefined), new Promise((done) => setTimeout(done, 3000))])
+  const quiet = await Promise.race([
+    forgetDevice().then(() => true, () => false),
+    new Promise<boolean>((done) => setTimeout(done, 3000, false)),
+  ])
   const { error } = await supabase().auth.signOut({ scope: 'local' })
-  if (error) return `You are still signed in: ${error.message}`
+  if (error) {
+    const uid = useAccount.getState().account?.uid
+    if (uid) void refreshReminders(uid).catch(() => undefined)
+    return `You are still signed in: ${error.message}`
+  }
   teardown()
   cacheAccount(null)
   const cleared = await clearPolishedCache()
@@ -255,13 +262,16 @@ export async function signOut(): Promise<string | null> {
     // Nothing kept, nothing to clear.
   }
   // The sign-in screen that follows says what may still be on this device.
-  const left = [copyCleared ? '' : COPY_LEFT, cleared ? '' : AI_LEFT].filter(Boolean)
+  const left = [copyCleared ? '' : COPY_LEFT, cleared ? '' : AI_LEFT, quiet ? '' : REMINDERS_LEFT].filter(Boolean)
   if (left.length > 0) useAccount.setState({ notice: left.join(' ') })
   return null
 }
 
 export const COPY_LEFT =
   "You are signed out, but your training data could not be removed from this device: clear this site's data in your browser settings."
+
+const REMINDERS_LEFT =
+  'You are signed out, but this device may still show training reminders: block notifications for Laree in your browser settings.'
 
 export const AI_LEFT =
   "You are signed out, but some AI summaries could not be removed from this device: clear this site's data in your browser settings."

@@ -82,6 +82,11 @@ begin
   return (select k.vapid from private.push_keys k);
 end $$;
 
+-- Finds what a planned session was logged as. Cut to the length of an id: an index entry has a size
+-- limit, and the body is the app's own record.
+create index activities_matched on public.activities (athlete_id, left(body ->> 'matchedWorkoutId', 120))
+  where deleted_at is null and body ->> 'matchedWorkoutId' is not null;
+
 -- Who is due now. Each person is marked as sent before the message goes out: a failure loses one
 -- reminder, never sends two. Emails stop at 300 in 24 hours: the mailbox allows about 500, and
 -- sign-in codes use it too. Whoever has waited longest goes first, so a limit never leaves out the
@@ -122,14 +127,12 @@ begin
           case when jsonb_typeof(w.body -> 'plannedDurationS') = 'number' then w.body -> 'plannedDurationS' end as seconds
         from (
           select x.id, x.body from public.planned_workouts x
-          where x.athlete_id = h.user_id and x.day = h.at_home::date and x.deleted_at is null order by x.id limit 20
+          where x.athlete_id = h.user_id and x.day = h.at_home::date and x.deleted_at is null
+            -- Not `not exists`: that may be planned as a join, which reads every activity's body.
+            and (select a.id from public.activities a where a.athlete_id = x.athlete_id and a.deleted_at is null
+              and a.body ->> 'matchedWorkoutId' is not null and left(a.body ->> 'matchedWorkoutId', 120) = x.id limit 1) is null
+          order by x.id limit 20
         ) w
-        where not exists (
-          select 1 from (
-            select x.body from public.activities x
-            where x.athlete_id = h.user_id and x.day between h.at_home::date - 7 and h.at_home::date and x.deleted_at is null
-            order by x.day desc, x.id limit 50
-          ) a where a.body ->> 'matchedWorkoutId' = w.id)
         order by n limit 5
       ) p
     ) plan

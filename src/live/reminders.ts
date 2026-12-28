@@ -76,12 +76,19 @@ async function subscribe(uid: string, key: string): Promise<void> {
   if (error) throw new Error(error.message)
 }
 
-/** Stop notifications on this device. Signed out, the server drops the address when it next finds it dead. */
+/**
+ * Stop notifications on this device. Either half is enough: the server drops an address it finds dead.
+ * Rejects when both failed, so reminders may still arrive.
+ */
 async function dropDevice(): Promise<void> {
   const sub = await deviceSubscription()
   if (!sub) return
-  await supabase().from('push_subscriptions').delete().eq('endpoint', sub.endpoint)
-  await sub.unsubscribe()
+  // At the same time: a slow server must not keep the browser subscribed.
+  const [here, there] = await Promise.allSettled([
+    sub.unsubscribe(),
+    supabase().from('push_subscriptions').delete().eq('endpoint', sub.endpoint),
+  ])
+  if (here.status === 'rejected' && (there.status === 'rejected' || there.value.error)) throw new Error('Still subscribed')
 }
 
 /** On sign-out. In turn, so it cannot end the subscription of the next person to sign in. */
