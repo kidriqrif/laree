@@ -158,4 +158,25 @@ describe('activity files', () => {
     }
     await expect(files.waiting(UID)).rejects.toThrow('blocked')
   })
+
+  it('counts an upload of a file the device could not keep until it ends', async () => {
+    const queue = memoryFileQueue()
+    queue.put = async () => {
+      throw new Error('full')
+    }
+    const { upload, finish } = slowUpload()
+    const files = fileSender(queue, upload)
+    const kept = files.keep(UID, 'act-1', file('a'))
+    await settle()
+    expect(await files.waiting(UID)).toEqual(['act-1.gpx'])
+    expect(await files.waiting(OTHER)).toEqual([])
+    let sent = false
+    const sending = files.send(UID).then(() => (sent = true))
+    await settle()
+    expect(sent).toBe(false)
+    finish[0]?.(true)
+    await sending
+    expect(await kept).toBe(true)
+    expect(await files.waiting(UID)).toEqual([])
+  })
 })

@@ -20,13 +20,6 @@ interface OnboardingProps {
 /** Singapore's regulator (PDPC, March 2024) lets people agree for themselves from 13. */
 const MIN_AGE = 13
 
-async function start(): Promise<void> {
-  await refreshAccount()
-  // A reload that failed keeps the account as it was, and these steps on screen.
-  const opened = useAccount.getState().account?.profile.onboarded_at
-  showToast(opened ? 'You’re all set. Welcome to Laree.' : 'Saved. Open Laree again when you are online.')
-}
-
 /** First visit: the steps that set up the account. Later visits: invitations to accept. */
 export function Onboarding({ account, invitations, onLater }: OnboardingProps) {
   return account.profile.onboarded_at ? (
@@ -100,6 +93,13 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
     e.preventDefault()
     if (!name.trim()) return setError(coach ? 'Enter the name your athletes will see.' : 'Enter the name your coach will see.')
     go('agree')
+  }
+
+  const start = async () => {
+    await refreshAccount()
+    // A reload that failed keeps the account as it was, and these steps on screen.
+    if (useAccount.getState().account?.profile.onboarded_at) showToast('You’re all set. Welcome to Laree.')
+    else setError('Saved. Open Laree again when you are online.')
   }
 
   const finish = async (e: FormEvent) => {
@@ -237,18 +237,18 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
           <fieldset className={styles.consents}>
             <legend>Your agreement</legend>
             <label className={styles.check}>
-              <input type="checkbox" checked={oldEnough} onChange={(e) => setOldEnough(e.target.checked)} />
+              <input type="checkbox" required checked={oldEnough} onChange={(e) => setOldEnough(e.target.checked)} />
               <span>I am {MIN_AGE} or older.</span>
             </label>
             {coach ? null : (
               <label className={styles.check}>
-                <input type="checkbox" checked={health} onChange={(e) => setHealth(e.target.checked)} />
+                <input type="checkbox" required checked={health} onChange={(e) => setHealth(e.target.checked)} />
                 <span>{HEALTH_CONSENT}</span>
               </label>
             )}
             {malaysia ? (
               <label className={styles.check}>
-                <input type="checkbox" checked={abroad} onChange={(e) => setAbroad(e.target.checked)} />
+                <input type="checkbox" required checked={abroad} onChange={(e) => setAbroad(e.target.checked)} />
                 <span>I understand my data is stored in Singapore, outside Malaysia.</span>
               </label>
             ) : null}

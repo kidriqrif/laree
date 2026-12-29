@@ -132,7 +132,8 @@ describe('starting Laree', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /13 or older/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /training and health data/ }))
     click('Start')
-    await waitFor(() => expect(toast).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/when you are online/)))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/when you are online/))
+    expect(toast).not.toHaveBeenCalled()
   })
 
   it('asks a device in Malaysia to agree to storage in Singapore too', async () => {
