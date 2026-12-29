@@ -92,6 +92,12 @@ npx supabase secrets set OPENROUTER_API_KEY=... GROQ_API_KEY=...
 npx supabase secrets set AI_PROVIDERS='[{"name":"Groq","baseUrl":"https://api.groq.com/openai/v1","model":"openai/gpt-oss-120b","keyEnv":"GROQ_API_KEY"}]'
 ```
 
+`AI_PROVIDERS` replaces the default chain, and a deploy does not change it. **A project set up before 29 December 2026 may still name a Google model there**, because this guide's example did: health summaries then still go to Google. `npx supabase secrets list` shows whether the secret exists, but not its value. If it does, set it again as above, or go back to the default chain. Remove the old Google key as well:
+
+```bash
+npx supabase secrets unset AI_PROVIDERS GEMINI_API_KEY
+```
+
 Free models come and go: list the current ones with `curl -s https://openrouter.ai/api/v1/models | grep -o '"id":"[^"]*:free"'`, and change a `model` that stops answering. Before adding one, look up who runs it (`https://openrouter.ai/api/v1/models/MODEL_ID/endpoints`) and read that company's terms. Do not add Google, or a model Google runs: the Gemini API terms bar apps that under-18s are likely to use, and Laree allows 13 and over. An entry may carry `extra` request options for its provider, such as `{"reasoning":{"enabled":false}}` for a model that would otherwise spend its whole answer thinking. Free OpenRouter models allow about 50 requests a day per key without credit. A provider without a key is skipped. With no keys at all, the app keeps the rule-based text.
 
 For a mock provider on your own machine only, `AI_ALLOW_LOCAL_HTTP=1` lets a `http://localhost` address through. Never set it on a hosted project.
