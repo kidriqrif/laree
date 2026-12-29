@@ -82,17 +82,23 @@ The `ai` function (`supabase/functions/ai/`):
 5. Refuses any reply it cannot verify (`check.ts`) and tries the next provider. The reply must have the draft's lines, one for one, and each line must state the same numbers as the draft's line, with their signs and units: none added, dropped, moved or swapped ("60 km" is refused when the draft says "12 km" and "60 minutes"). The words that say what a number measures (resting, maximum, sleep, load, the sport, the day, up or down, and the like) must stay, none added or dropped, so "resting heart rate 60 bpm" cannot become "maximum heart rate 60 bpm". A line with two different values of the same kind, such as two heart rates, must come back word for word, because a swap there cannot be seen from the numbers. In a line with several values and several such words, the numbers keep their order and each word stays on its side of them; text between two numbers stays exactly as written, since a word there could go with either. A sentence with a negation (no, not, never) must come back word for word, since its reach turns on the exact words. A rewording may use only the draft line's own words and a short list of grammar words (`NEUTRAL` in `check.ts`), so no new verb or adjective ("exceeded", "great", "only") can change what is said.
 6. Records the provider, model, outcome and token counts, never the text, in the request's `ai_runs` row.
 
-Providers are any OpenAI-compatible API. The default chain uses free tiers listed in [awesome-free-llm-apis](https://github.com/mnfst/awesome-free-llm-apis): three free OpenRouter models in turn (Nemotron 3 Ultra with thinking off, then two Gemma 4 models), then Groq (GPT-OSS 120B), then Google Gemini (3.6 Flash), both with little thinking. On OpenRouter only free models are used: a model whose id does not end in `:free` is skipped, so the key never spends credit. Each provider needs its own key, from that provider's own site. Set the chain without a deploy:
+Providers are any OpenAI-compatible API. The default chain uses free tiers listed in [awesome-free-llm-apis](https://github.com/mnfst/awesome-free-llm-apis): a free OpenRouter model (Nemotron 3 Ultra, with thinking off), then Groq (GPT-OSS 120B, with little thinking). On OpenRouter only free models are used: a model whose id does not end in `:free` is skipped, so the key never spends credit. Each provider needs its own key, from that provider's own site. Set the chain without a deploy:
 
 ```bash
-npx supabase secrets set OPENROUTER_API_KEY=... GROQ_API_KEY=... GEMINI_API_KEY=...
+npx supabase secrets set OPENROUTER_API_KEY=... GROQ_API_KEY=...
 ```
 
 ```bash
-npx supabase secrets set AI_PROVIDERS='[{"name":"OpenRouter","baseUrl":"https://openrouter.ai/api/v1","model":"google/gemma-4-31b-it:free","keyEnv":"OPENROUTER_API_KEY"}]'
+npx supabase secrets set AI_PROVIDERS='[{"name":"Groq","baseUrl":"https://api.groq.com/openai/v1","model":"openai/gpt-oss-120b","keyEnv":"GROQ_API_KEY"}]'
 ```
 
-Free models come and go: list the current ones with `curl -s https://openrouter.ai/api/v1/models | grep -o '"id":"[^"]*:free"'`, and change a `model` that stops answering. An entry may carry `extra` request options for its provider, such as `{"reasoning":{"enabled":false}}` for a model that would otherwise spend its whole answer thinking. Free OpenRouter models allow about 50 requests a day per key without credit. A provider without a key is skipped. With no keys at all, the app keeps the rule-based text.
+`AI_PROVIDERS` replaces the default chain, and a deploy does not change it. A project set up before 29 December 2026 may name a Google model there, because this guide's example did. The function now skips Google entries, so with only those AI is off and people see the rule-based text. To go back to the default chain and remove the old Google key:
+
+```bash
+npx supabase secrets unset AI_PROVIDERS GEMINI_API_KEY
+```
+
+Free models come and go: list the current ones with `curl -s https://openrouter.ai/api/v1/models | grep -o '"id":"[^"]*:free"'`, and change a `model` that stops answering. Before adding one, look up who runs it (`https://openrouter.ai/api/v1/models/MODEL_ID/endpoints`) and read that company's terms. Do not add Google, or a model Google runs: the Gemini API terms bar apps that under-18s are likely to use, and Laree allows 13 and over. An entry may carry `extra` request options for its provider, such as `{"reasoning":{"enabled":false}}` for a model that would otherwise spend its whole answer thinking. Free OpenRouter models allow about 50 requests a day per key without credit. A provider without a key is skipped. With no keys at all, the app keeps the rule-based text.
 
 For a mock provider on your own machine only, `AI_ALLOW_LOCAL_HTTP=1` lets a `http://localhost` address through. Never set it on a hosted project.
 

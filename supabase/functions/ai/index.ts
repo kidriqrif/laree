@@ -2,7 +2,7 @@
 // rewrites the wording. The request carries the rule-based draft, never raw health data, names or
 // notes. Providers are any OpenAI-compatible APIs, tried in order (secret AI_PROVIDERS).
 import { asCaller, asService, cors, reply } from '../_shared/http.ts'
-import { checkOutput, freeOnly, safeBaseUrl } from './check.ts'
+import { checkOutput, freeOnly, runByGoogle, safeBaseUrl } from './check.ts'
 
 interface Provider {
   name: string
@@ -25,15 +25,13 @@ const DAILY_LIMIT = 40
 const TIMEOUT_MS = 20_000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// Free OpenRouter models, tried in turn: a busy free model answers 429 and the next one is asked.
+// Tried in turn: a busy free model answers 429 and the next one is asked. No Google, and no model
+// Google runs for OpenRouter (Gemma): the Gemini API terms bar apps under-18s are likely to use.
 // Thinking is switched off, or set low where it cannot be: it counts towards max_tokens.
 const OPENROUTER = { baseUrl: 'https://openrouter.ai/api/v1', keyEnv: 'OPENROUTER_API_KEY' }
 const DEFAULT_PROVIDERS: Provider[] = [
   { name: 'OpenRouter', ...OPENROUTER, model: 'nvidia/nemotron-3-ultra-550b-a55b:free', extra: { reasoning: { enabled: false } } },
-  { name: 'OpenRouter', ...OPENROUTER, model: 'google/gemma-4-31b-it:free' },
-  { name: 'OpenRouter', ...OPENROUTER, model: 'google/gemma-4-26b-a4b-it:free' },
   { name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b', keyEnv: 'GROQ_API_KEY', extra: { reasoning_effort: 'low' } },
-  { name: 'Google', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.6-flash', keyEnv: 'GEMINI_API_KEY', extra: { reasoning_effort: 'low' } },
 ]
 
 function providers(): Provider[] {
@@ -54,8 +52,12 @@ function providers(): Provider[] {
   return list.filter((p) => {
     if (!p || typeof p.name !== 'string' || typeof p.baseUrl !== 'string' || typeof p.model !== 'string' || typeof p.keyEnv !== 'string') return false
     if (p.extra !== undefined && (typeof p.extra !== 'object' || p.extra === null || Array.isArray(p.extra))) return false
-    if (safeBaseUrl(p.baseUrl, allowLocalHttp)) return true
-    console.error(`AI provider ${p.name} is skipped: its address is not HTTPS`)
+    if (!safeBaseUrl(p.baseUrl, allowLocalHttp)) {
+      console.error(`AI provider ${p.name} is skipped: its address is not HTTPS`)
+      return false
+    }
+    if (!runByGoogle(p)) return true
+    console.error(`AI provider ${p.name} is skipped: Google may not be used (docs/dev/backend.md, "AI")`)
     return false
   })
 }

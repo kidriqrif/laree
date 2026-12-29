@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkOutput, facts, freeModelOnly, freeOnly, marks, safeBaseUrl, sameFacts } from './check.ts'
+import { checkOutput, facts, freeModelOnly, freeOnly, marks, runByGoogle, safeBaseUrl, sameFacts } from './check.ts'
 
 const draft = { headline: 'A steady week', lines: ['You ran 12 km in 60 minutes.', 'Sleep was 7.5 h on 3 of 4 nights.'] }
 const answer = (headline: string, ...lines: string[]) => JSON.stringify({ headline, lines })
@@ -171,10 +171,25 @@ describe('a provider address', () => {
   })
 })
 
+describe('Google', () => {
+  const base = 'https://openrouter.ai/api/v1'
+
+  it('is refused at its own address, on OpenRouter and as a fallback', () => {
+    expect(runByGoogle({ baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.6-flash' })).toBe(true)
+    expect(runByGoogle({ baseUrl: base, model: 'google/gemma-4-31b-it:free' })).toBe(true)
+    expect(runByGoogle({ baseUrl: base, model: 'a/b:free', extra: { models: ['google/gemma-4-31b-it:free'] } })).toBe(true)
+  })
+
+  it('does not stop the others', () => {
+    expect(runByGoogle({ baseUrl: base, model: 'nvidia/nemotron-3-ultra-550b-a55b:free', extra: { reasoning: { enabled: false } } })).toBe(false)
+    expect(runByGoogle({ baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b' })).toBe(false)
+  })
+})
+
 describe('a model on OpenRouter', () => {
   it('must be a free one: one key reaches paid models too', () => {
-    expect(freeModelOnly('https://openrouter.ai/api/v1', 'google/gemma-4-31b-it:free')).toBe(true)
-    expect(freeModelOnly('https://openrouter.ai/api/v1', 'google/gemma-4-31b-it')).toBe(false)
+    expect(freeModelOnly('https://openrouter.ai/api/v1', 'x/y:free')).toBe(true)
+    expect(freeModelOnly('https://openrouter.ai/api/v1', 'x/y')).toBe(false)
     expect(freeModelOnly('https://OpenRouter.ai/api/v1', 'openai/gpt-5')).toBe(false)
     expect(freeModelOnly('https://eu.openrouter.ai/api/v1', 'x/y:free-ish')).toBe(false)
     expect(freeModelOnly('not a url', 'x:free')).toBe(false)

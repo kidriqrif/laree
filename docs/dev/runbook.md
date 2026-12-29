@@ -39,7 +39,7 @@ The deploy and backup jobs use a GitHub environment named `production`. Add the 
 | Name | What |
 |---|---|
 | `APP_ORIGIN` | The production address, `https://laree-pi.vercel.app`, so functions answer only the app (CORS). Preview addresses are refused. |
-| `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` | AI provider keys. Any subset works. |
+| `OPENROUTER_API_KEY`, `GROQ_API_KEY` | AI provider keys. Any subset works. |
 | `SMTP_USER`, `SMTP_PASS` | The Gmail address that sends reminders, and an app password for it. Keep them as GitHub secrets of the same name: `supabase-deploy.yml` sets them. |
 | `AI_PROVIDERS` | Optional: the provider chain as JSON (backend.md, "AI") |
 

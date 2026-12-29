@@ -45,6 +45,16 @@ export function freeOnly(p: { baseUrl: string; model: string; extra?: Record<str
   return Array.isArray(fallbacks) && fallbacks.every((m) => typeof m === 'string' && freeModelOnly(p.baseUrl, m))
 }
 
+/**
+ * Would Google run this entry? Its Gemini API terms bar apps that under-18s are likely to use, so an
+ * AI_PROVIDERS secret may not name it either: not its own address, nor a Google model on OpenRouter
+ * (Google hosts the free ones), nor one among the fallbacks in `extra.models`.
+ */
+export function runByGoogle(p: { baseUrl: string; model: string; extra?: Record<string, unknown> }): boolean {
+  if (/(^|\.)googleapis\.com$/i.test(new URL(p.baseUrl).hostname)) return true
+  return [p.model, p.extra?.['models']].flat().some((m) => typeof m === 'string' && /^~?google\//i.test(m))
+}
+
 /** Units a summary may use, each under one name, so "7 h" and "7 hours" are the same fact. */
 const UNITS: Record<string, string> = {
   '%': '%', percent: '%',

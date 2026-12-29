@@ -8,6 +8,6 @@ vi.mock('../app/mode.ts', () => ({ isLive: true }))
 it('tells a live athlete that health data leaves the device, and never calls it simulated', () => {
   render(<ConsentCopy audience="athlete" />)
   expect(screen.getByText(/It holds health data/)).toBeTruthy()
-  expect(screen.getByText(/OpenRouter, Groq or Google/)).toBeTruthy()
-  expect(screen.queryByText(/simulated|prototype|Nothing leaves/i)).toBeNull()
+  expect(screen.getByText(/OpenRouter or Groq/)).toBeTruthy()
+  expect(screen.queryByText(/simulated|prototype|Nothing leaves|Google/i)).toBeNull()
 })
