@@ -11,6 +11,7 @@ import { pendingWrites, refreshAccount, supabase, syncNow } from './session.ts'
 import { useSyncStatus } from './sync/syncStatus.ts'
 import styles from './live.module.css'
 
+const FILES_WAIT_MS = 15_000
 const FILES_LEFT =
   'Some original activity files may not have been uploaded yet. If you stop now, they stay on this device only. Stop anyway?'
 
@@ -43,13 +44,15 @@ export function OwnTraining({ account }: { account: Account }) {
     if (stopping.current || !globalThis.confirm('Stop logging your own training? Laree keeps nothing new. What you logged stays until you delete your account.')) return
     stopping.current = true
     setBusy(true)
+    setNote('Sending what is still on this device…')
     try {
       // The server refuses what is still waiting once this is recorded, and stops the reminders with it.
       const answered = await aiConsentRecorded(account.uid)
-      await sendWaitingFiles(account.uid)
+      // An upload has no time limit of its own.
+      await Promise.race([sendWaitingFiles(account.uid), new Promise((done) => setTimeout(done, FILES_WAIT_MS))])
       // A file the server never accepts must not keep the agreement in force: the person decides.
       const left = await waitingFileNames(account.uid).then((names) => names.length > 0, () => true)
-      if (!here.current || (left && !globalThis.confirm(FILES_LEFT))) return
+      if (!here.current || (left && !globalThis.confirm(FILES_LEFT))) return setNote('')
       // Last, with no wait after it: a session logged during the waits above counts too.
       await syncNow()
       if (!answered || !useSyncStatus.getState().ready || pendingWrites() > 0) {
