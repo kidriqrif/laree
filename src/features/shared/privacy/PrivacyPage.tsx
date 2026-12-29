@@ -88,8 +88,8 @@ export default function PrivacyPage() {
 
       <h2>How long</h2>
       <p>
-        Until you delete your account. AI requests are logged for 90 days (which provider and model, never the
-        text), and error reports for 30 days.
+        Until you delete your account. Error reports are kept for 30 days.
+        {aiOffered ? ' AI requests are logged for 90 days (which provider and model, never the text).' : ''}
       </p>
     </article>
   )

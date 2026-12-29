@@ -14,5 +14,6 @@ it('without AI in the build, an earlier yes starts nothing, and the privacy page
   expect(aiActiveFor(settings, 'a1')).toBe(false)
   render(<PrivacyPage />)
   expect(screen.getByText(/no AI features yet/)).toBeTruthy()
-  expect(screen.queryByText(/Groq/)).toBeNull()
+  expect(screen.queryByText(/Groq|AI requests|AI summaries/)).toBeNull()
+  expect(screen.getByText(/Error reports are kept for 30 days/)).toBeTruthy()
 })
