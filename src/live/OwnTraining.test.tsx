@@ -105,7 +105,7 @@ it('asks again when an original file is only on this device', async () => {
 it('does not stop for someone who left the page meanwhile', async () => {
   vi.stubGlobal('confirm', () => true)
   useSyncStatus.setState({ ready: true })
-  let answer = (_: boolean) => {}
+  let answer: (recorded: boolean) => void = () => undefined
   device.answered = () => new Promise((done) => (answer = done))
   openTraining()
   stop()

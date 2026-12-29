@@ -40,7 +40,7 @@ vi.mock('./session.ts', () => ({
     if (!fake.offline) useAccount.setState({ account: { ...account, profile: { ...account.profile, onboarded_at: '2026-12-29' } } })
   },
 }))
-const toast = vi.hoisted(() => vi.fn())
+const toast = vi.hoisted(() => vi.fn<(text: string) => void>())
 vi.mock('../ui/overlay/index.ts', () => ({ showToast: toast }))
 vi.mock('./region.ts', () => ({
   inMalaysia: () => fake.malaysia,
