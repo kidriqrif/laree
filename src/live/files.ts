@@ -25,6 +25,8 @@ export type Upload = (w: Waiting) => Promise<boolean>
 
 export const BUCKET = 'activity-files'
 
+const SEND_WAIT_MS = 15_000
+
 const extension = (name: string): string => {
   const ext = name.split('.').pop()?.toLowerCase() ?? ''
   return ['fit', 'gpx', 'tcx'].includes(ext) ? ext : 'bin'
@@ -105,9 +107,12 @@ export function fileSender(queue: FileQueue, upload: Upload) {
       void work.finally(() => mine.delete(work))
       return work
     },
-    /** Upload what waits, and let the uploads without a kept copy finish. */
+    /** Upload what waits, and let the uploads without a kept copy finish. An upload has no time limit of its own, so the wait has. */
     async send(uid: string): Promise<void> {
-      await Promise.all([send(uid), ...directFor(uid).map(([, only]) => only)])
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const enough = new Promise<void>((done) => (timer = setTimeout(done, SEND_WAIT_MS)))
+      await Promise.race([Promise.all([send(uid), ...directFor(uid).map(([, only]) => only)]), enough])
+      clearTimeout(timer)
     },
     /**
      * The names of this account's files still waiting on this device or on their way up, as the bucket would list

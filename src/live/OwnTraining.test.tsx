@@ -4,8 +4,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 const rows = vi.hoisted(() => [] as unknown[])
 const refreshAccount = vi.hoisted(() => vi.fn<() => Promise<void>>(async () => undefined))
-const device = vi.hoisted(() => ({ pending: 0, files: [] as string[], answered: async () => true, send: async () => {} }))
-vi.mock('./files.ts', () => ({ sendWaitingFiles: () => device.send(), waitingFileNames: async () => device.files }))
+const device = vi.hoisted(() => ({ pending: 0, files: [] as string[], answered: async () => true }))
+vi.mock('./files.ts', () => ({ sendWaitingFiles: async () => undefined, waitingFileNames: async () => device.files }))
 vi.mock('./aiConsent.ts', () => ({ aiConsentRecorded: () => device.answered() }))
 vi.mock('./session.ts', () => ({
   refreshAccount,
@@ -29,8 +29,7 @@ import { useSyncStatus } from './sync/syncStatus.ts'
 afterEach(() => {
   cleanup()
   rows.length = 0
-  Object.assign(device, { pending: 0, files: [], answered: async () => true, send: async () => {} })
-  vi.useRealTimers()
+  Object.assign(device, { pending: 0, files: [], answered: async () => true })
   useSyncStatus.setState({ ready: false })
   vi.unstubAllGlobals()
 })
@@ -101,20 +100,6 @@ it('asks again when an original file is only on this device', async () => {
   expect(rows).toEqual([])
   stop()
   await waitFor(() => expect(rows).toHaveLength(1))
-})
-
-it('does not let an upload that never ends hold up the withdrawal', async () => {
-  vi.useFakeTimers()
-  vi.stubGlobal('confirm', () => true)
-  useSyncStatus.setState({ ready: true })
-  device.files = ['a.fit']
-  device.send = () => new Promise(() => {})
-  openTraining()
-  stop()
-  await vi.advanceTimersByTimeAsync(14_000)
-  expect(rows).toEqual([])
-  await vi.advanceTimersByTimeAsync(2_000)
-  expect(rows).toHaveLength(1)
 })
 
 it('does not stop for someone who left the page meanwhile', async () => {

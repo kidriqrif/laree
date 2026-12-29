@@ -11,7 +11,6 @@ import { pendingWrites, refreshAccount, supabase, syncNow } from './session.ts'
 import { useSyncStatus } from './sync/syncStatus.ts'
 import styles from './live.module.css'
 
-const FILES_WAIT_MS = 15_000
 const FILES_LEFT =
   'Some original activity files may not have been uploaded yet. If you stop now, Laree cannot upload them, so keep your own copies. Stop anyway?'
 
@@ -48,8 +47,7 @@ export function OwnTraining({ account }: { account: Account }) {
     try {
       // The server refuses what is still waiting once this is recorded, and stops the reminders with it.
       const answered = await aiConsentRecorded(account.uid)
-      // An upload has no time limit of its own.
-      await Promise.race([sendWaitingFiles(account.uid), new Promise((done) => setTimeout(done, FILES_WAIT_MS))])
+      await sendWaitingFiles(account.uid)
       // A file the server never accepts must not keep the agreement in force: the person decides.
       const left = await waitingFileNames(account.uid).then((names) => names.length > 0, () => true)
       if (!here.current || (left && !globalThis.confirm(FILES_LEFT))) return setNote('')
