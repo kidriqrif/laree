@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
+import { aiOffered } from '../ai/offered.ts'
 import { CONSENT_VERSION, EMAIL, FREE_COACH_ATHLETES, useAccount } from './account.ts'
 import type { Account, Invitation } from './account.ts'
 import { HEALTH_CONSENT } from './consentText.ts'
@@ -230,8 +231,8 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
           {progress}
           {coach ? (
             <p className={styles.card}>
-              The free coach plan has room for {FREE_COACH_ATHLETES} athletes at a time. AI summaries for your athletes
-              come with Premium.
+              The free coach plan has room for {FREE_COACH_ATHLETES} athletes at a time.
+              {aiOffered ? ' AI summaries for your athletes come with Premium.' : ''}
             </p>
           ) : null}
           <fieldset className={styles.consents}>

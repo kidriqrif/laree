@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
+import { aiOffered } from '../../../ai/offered.ts'
 import { ATHLETES, personName } from '../../../app/people.ts'
 import { isLive } from '../../../app/mode.ts'
 import { useViewer } from '../../../app/viewer.ts'
@@ -32,7 +33,7 @@ const SECTIONS = [
   ['profile', 'Profile'],
   ['thresholds', 'Thresholds'],
   ['data-in', 'Data in and out'],
-  ['ai', 'AI summaries'],
+  ...(aiOffered ? ([['ai', 'AI summaries']] as const) : []),
   ['preferences', 'Preferences'],
   ...(isLive ? ([['reminders', 'Reminders'], ['account', 'Account']] as const) : ([['prototype', 'Prototype']] as const)),
 ] as const
@@ -239,9 +240,11 @@ export default function MePage() {
         </Card>
       </section>
 
-      <section id="me-ai" tabIndex={-1} className={styles.section} aria-label="AI summaries">
-        <AiSection athleteId={athleteId} />
-      </section>
+      {aiOffered ? (
+        <section id="me-ai" tabIndex={-1} className={styles.section} aria-label="AI summaries">
+          <AiSection athleteId={athleteId} />
+        </section>
+      ) : null}
 
       <section id="me-preferences" tabIndex={-1} className={styles.section} aria-labelledby="me-pref-h">
         <h2 id="me-pref-h" className={styles.h}>

@@ -1,3 +1,4 @@
+import { aiOffered } from '../../../ai/offered.ts'
 import { isLive } from '../../../app/mode.ts'
 import styles from './PrivacyPage.module.css'
 
@@ -36,7 +37,7 @@ export default function PrivacyPage() {
       </ul>
 
       <h2>Age</h2>
-      <p>Laree is for people aged 13 or older. AI summaries are for people aged 18 or older.</p>
+      <p>Laree is for people aged 13 or older.{aiOffered ? ' AI summaries are for people aged 18 or older.' : ''}</p>
 
       <h2>Why</h2>
       <p>
@@ -57,14 +58,18 @@ export default function PrivacyPage() {
       </p>
 
       <h2>AI</h2>
-      <p>
-        Off unless you turn it on. When on, Laree sends the short summary it has already written to Groq, an AI
-        company in the United States, to reword it. The summary holds health data: recent sleep hours, resting
-        heart rate, HRV, soreness, mood, open flags and training totals, and the titles of sessions and races. Your
-        profile name, notes and files are not sent.
-        Groq&rsquo;s terms say it does not train AI on what it is sent. It may keep it for up to 30 days to fix
-        faults or look into misuse, or longer if the law requires. Turning AI off stops this at once.
-      </p>
+      {aiOffered ? (
+        <p>
+          Off unless you turn it on. When on, Laree sends the short summary it has already written to Groq, an AI
+          company in the United States, to reword it. The summary holds health data: recent sleep hours, resting
+          heart rate, HRV, soreness, mood, open flags and training totals, and the titles of sessions and races. Your
+          profile name, notes and files are not sent.
+          Groq&rsquo;s terms say it does not train AI on what it is sent. It may keep it for up to 30 days to fix
+          faults or look into misuse, or longer if the law requires. Turning AI off stops this at once.
+        </p>
+      ) : (
+        <p>Laree has no AI features yet, and sends nothing to an AI company.</p>
+      )}
 
       <h2>Reminders</h2>
       <p>
