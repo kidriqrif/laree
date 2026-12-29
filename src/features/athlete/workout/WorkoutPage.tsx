@@ -1,4 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router'
+import { isLive } from '../../../app/mode.ts'
 import { usePageTitle } from '../../../app/pageTitle.ts'
 import { useViewer } from '../../../app/viewer.ts'
 import { fmtDistance, fmtDuration, fmtNumber } from '../../../charts/index.ts'
@@ -166,9 +167,11 @@ export default function WorkoutPage() {
             Log it
           </Button>
         ) : null}
-        <Button variant="quiet" onPress={() => showToast('Sent to your device (simulated). Nothing leaves this prototype.')}>
-          Send to device (simulated)
-        </Button>
+        {isLive ? null : (
+          <Button variant="quiet" onPress={() => showToast('Sent to your device (simulated). Nothing leaves this prototype.')}>
+            Send to device (simulated)
+          </Button>
+        )}
       </div>
     </article>
   )

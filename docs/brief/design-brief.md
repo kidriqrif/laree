@@ -160,7 +160,7 @@ One token set serves both sides. The shell sets `data-register="athlete"` or `da
 | Display type | Anybody, expanded and italic | Anybody, condensed |
 | Numbers | Big, in the display face (assumption) | Atkinson Hyperlegible Mono, tabular and right-aligned |
 | Surfaces | Race-bib cards | Ruled sections with hairlines instead of cards |
-| Hit areas | 44 px touch targets | 28 px table rows |
+| Hit areas | 44 px touch targets | 28 px table rows; 44 px under 1024 px wide when touch is the main pointer |
 | Navigation | Bottom bar: Today · Week · [+ Log] · Progress · Me | Left rail, keyboard-first |
 | Motion | Playful: the track lap fills and badges get a finish tape | Quiet: short state changes only (assumption) |
 | One screen holds | One main idea | Many athletes and many numbers |
@@ -305,7 +305,7 @@ The floor is WCAG 2.2 level AA (assumption: the plan names the checks, not the s
 - **Screen readers.** Pages use real headings and landmarks, and tables use table markup. Each chart has a text summary, and the track lap has a full text version. Toasts and saves are announced through a polite live region.
 - **Motion.** With `prefers-reduced-motion`, the track lap and the finish tape show their end state without animation. Nothing flashes more than three times a second.
 - **Zoom and reflow.** Content survives 200% zoom. The athlete side reflows at 320 CSS px without sideways scrolling.
-- **Target size.** Athlete controls are at least 44 px. Coach rows are 28 px, above the WCAG 2.2 minimum of 24 px.
+- **Target size.** Athlete controls are at least 44 px. Coach rows are 28 px, above the WCAG 2.2 minimum of 24 px, and 44 px under 1024 px wide when touch is the main pointer.
 - **Language.** The page language is en-MY. Copy is plain English, every metric is explained in words where it first appears, and every number carries its unit.
 - **Forms.** Every field has a visible label, errors are written out in text, and nothing times out.
 

@@ -1,18 +1,32 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- status region for the saving message */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { CONSENT_VERSION, useAccount } from './account.ts'
 import type { Account } from './account.ts'
+import { aiConsentRecorded } from './aiConsent.ts'
 import { HEALTH_CONSENT } from './consentText.ts'
+import { sendWaitingFiles, waitingFileNames } from './files.ts'
 import { pendingWrites, refreshAccount, supabase, syncNow } from './session.ts'
+import { useSyncStatus } from './sync/syncStatus.ts'
 import styles from './live.module.css'
+
+const FILES_LEFT =
+  'Some original activity files may not have been uploaded yet. If you stop now, Laree cannot upload them, so keep your own copies. Stop anyway?'
 
 /** A coach's own training. Coaches are not asked about health data when they join, so they agree here first. */
 export function OwnTraining({ account }: { account: Account }) {
   const [agreed, setAgreed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
+  const stopping = useRef(false)
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
 
   const answer = async (granted: boolean) => {
     setBusy(true)
@@ -26,13 +40,29 @@ export function OwnTraining({ account }: { account: Account }) {
   }
 
   const stop = async () => {
-    if (!globalThis.confirm('Stop logging your own training? Laree keeps nothing new. What you logged stays until you delete your account.')) return
-    // What is still waiting could not be sent afterwards, and reminders would go on.
-    await syncNow()
-    if (pendingWrites() > 0) return setNote('Some of your changes have not been sent yet. Stop once they are saved.')
-    const { error } = await supabase().from('reminders').update({ push: false, email: false }).eq('user_id', account.uid)
-    if (error) return setNote(`Could not save: ${error.message}`)
-    await answer(false)
+    if (stopping.current || !globalThis.confirm('Stop logging your own training? Laree keeps nothing new. What you logged stays until you delete your account.')) return
+    stopping.current = true
+    setBusy(true)
+    setNote('Sending what is still on this device…')
+    try {
+      // The server refuses what is still waiting once this is recorded, and stops the reminders with it.
+      const answered = await aiConsentRecorded(account.uid)
+      await sendWaitingFiles(account.uid)
+      // A file the server never accepts must not keep the agreement in force: the person decides.
+      const left = await waitingFileNames(account.uid).then((names) => names.length > 0, () => true)
+      if (!here.current || (left && !globalThis.confirm(FILES_LEFT))) return setNote('')
+      // Last, with no wait after it: a session logged during the waits above counts too.
+      await syncNow()
+      if (!answered || !useSyncStatus.getState().ready || pendingWrites() > 0) {
+        return setNote('Some of your changes have not been sent yet. Stop once they are saved.')
+      }
+      // Whoever left this page may be logging again.
+      if (!here.current) return
+      await answer(false)
+    } finally {
+      stopping.current = false
+      setBusy(false)
+    }
   }
 
   if (account.trains) {

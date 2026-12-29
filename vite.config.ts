@@ -28,6 +28,10 @@ export default defineConfig(({ mode }) => {
   base: './',
   define: {
     __LIVE__: JSON.stringify(live),
+    // Link previews need a full address for the image. Vercel gives its own; elsewhere it stays relative.
+    'import.meta.env.VITE_SITE': JSON.stringify(
+      process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}/` : './',
+    ),
     // The build id in error reports: the commit on Vercel, empty elsewhere.
     'import.meta.env.VITE_APP_VERSION': JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 12)),
   },

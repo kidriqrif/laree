@@ -1,0 +1,32 @@
+name: App error alert
+
+# Fails when the live app reported errors yesterday, and GitHub then emails the owner about the failed
+# run. It counts the whole day (UTC) before the run, so a few hours' delay changes nothing. A run GitHub
+# drops, or starts after the next midnight, leaves a day uncounted: the errors stay in the table for 30 days.
+# This repository is public, and so are these logs: print the count only, never what the errors say.
+on:
+  schedule:
+    - cron: '7 1 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Count yesterday's errors
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          [ -n "$DB_URL" ] || { echo "::error::SUPABASE_DB_URL is not set (docs/dev/runbook.md)."; exit 1; }
+          count=$(psql "$DB_URL" -v ON_ERROR_STOP=1 -At -c "
+            select count(*) from public.client_errors
+            where at >= (date_trunc('day', now() at time zone 'utc') - interval '1 day') at time zone 'utc'
+              and at < date_trunc('day', now() at time zone 'utc') at time zone 'utc'")
+          echo "Errors yesterday: $count"
+          if [ "$count" -gt 0 ]; then
+            echo "::error::The live app reported $count errors yesterday. See \"See what broke\" in docs/dev/runbook.md."
+            exit 1
+          fi

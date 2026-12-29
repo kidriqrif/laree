@@ -88,7 +88,7 @@ Still not covered: if the browser still reads the earlier saved copy but refuses
 - **Processors and breaches.** The amended Act gives processors a security duty and requires breach notification to the Commissioner [verify the deadlines]. The breach runbook covers `ai_runs` and the API key.
 - **Minimum data.** Section 3 is the data-minimisation rule. A new field needs a consent text change.
 - **No automated decisions.** Coach decides every plan change.
-- **Minors.** For an athlete under 18, AI stays off unless a parent or guardian also agrees [verify the age rule].
+- **Minors.** AI is only for people aged 18 or older, as the person states when they turn it on. A parent or guardian cannot agree instead. Decided for Singapore (2026-12-29); Malaysia is still open (`docs/roadmap/mvp.md`).
 
 ## 6. The three features
 

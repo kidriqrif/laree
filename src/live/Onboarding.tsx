@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
-import { CONSENT_VERSION, EMAIL, FREE_COACH_ATHLETES } from './account.ts'
+import { CONSENT_VERSION, EMAIL, FREE_COACH_ATHLETES, useAccount } from './account.ts'
 import type { Account, Invitation } from './account.ts'
 import { HEALTH_CONSENT } from './consentText.ts'
 import { deviceLocale, deviceTimeZone, inMalaysia } from './region.ts'
 import { refreshAccount, supabase } from './session.ts'
+import { showToast } from '../ui/overlay/index.ts'
 import styles from './live.module.css'
 
 interface OnboardingProps {
@@ -15,6 +16,9 @@ interface OnboardingProps {
   /** Close the invitations for this visit; they come back next time. */
   onLater: () => void
 }
+
+/** Singapore's regulator (PDPC, March 2024) lets people agree for themselves from 13. */
+const MIN_AGE = 13
 
 /** First visit: the steps that set up the account. Later visits: invitations to accept. */
 export function Onboarding({ account, invitations, onLater }: OnboardingProps) {
@@ -52,6 +56,7 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
   const [role, setRole] = useState<Role | null>(() => suggestedRole(invitations))
   const [name, setName] = useState(account.profile.display_name)
   const [sports, setSports] = useState<string[]>(account.profile.sports)
+  const [oldEnough, setOldEnough] = useState(false)
   const [health, setHealth] = useState(false)
   const [abroad, setAbroad] = useState(false)
   const [malaysia] = useState(() => inMalaysia())
@@ -90,9 +95,17 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
     go('agree')
   }
 
+  const start = async () => {
+    await refreshAccount()
+    // A reload that failed keeps the account as it was, and these steps on screen.
+    if (useAccount.getState().account?.profile.onboarded_at) showToast('You’re all set. Welcome to Laree.')
+    else setError('Saved. Open Laree again when you are online.')
+  }
+
   const finish = async (e: FormEvent) => {
     e.preventDefault()
     if (!role) return go('role')
+    if (!oldEnough) return setError(`Laree is for people aged ${MIN_AGE} or older.`)
     if (!coach && !health) return setError('Laree needs this agreement to keep your training.')
     if (malaysia && !abroad) return setError('Laree needs this agreement to store your data in Singapore.')
     setBusy(true)
@@ -120,7 +133,7 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
     setBusy(false)
     if (saved.error) return setError(`Could not save: ${saved.error.message}`)
     if (coach) return go('invite')
-    await refreshAccount()
+    await start()
   }
 
   const invite = async (e: FormEvent) => {
@@ -131,7 +144,7 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
     const { error: inviteError } = await supabase().from('invitations').insert({ coach_id: account.uid, email: address })
     setBusy(false)
     if (inviteError) return setError(`Could not invite: ${inviteError.message}`)
-    await refreshAccount()
+    await start()
   }
 
   const number = steps.indexOf(step) + 1
@@ -221,23 +234,25 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
               come with Premium.
             </p>
           ) : null}
-          {!coach || malaysia ? (
-            <fieldset className={styles.consents}>
-              <legend>Your agreement</legend>
-              {coach ? null : (
-                <label className={styles.check}>
-                  <input type="checkbox" checked={health} onChange={(e) => setHealth(e.target.checked)} />
-                  <span>{HEALTH_CONSENT}</span>
-                </label>
-              )}
-              {malaysia ? (
-                <label className={styles.check}>
-                  <input type="checkbox" checked={abroad} onChange={(e) => setAbroad(e.target.checked)} />
-                  <span>I understand my data is stored in Singapore, outside Malaysia.</span>
-                </label>
-              ) : null}
-            </fieldset>
-          ) : null}
+          <fieldset className={styles.consents}>
+            <legend>Your agreement</legend>
+            <label className={styles.check}>
+              <input type="checkbox" required checked={oldEnough} onChange={(e) => setOldEnough(e.target.checked)} />
+              <span>I am {MIN_AGE} or older.</span>
+            </label>
+            {coach ? null : (
+              <label className={styles.check}>
+                <input type="checkbox" required checked={health} onChange={(e) => setHealth(e.target.checked)} />
+                <span>{HEALTH_CONSENT}</span>
+              </label>
+            )}
+            {malaysia ? (
+              <label className={styles.check}>
+                <input type="checkbox" required checked={abroad} onChange={(e) => setAbroad(e.target.checked)} />
+                <span>I understand my data is stored in Singapore, outside Malaysia.</span>
+              </label>
+            ) : null}
+          </fieldset>
           {!coach && invitations.length === 0 ? (
             <p className={styles.small}>
               Training with a coach? Ask them to invite {account.email}. Until then you plan your own training.
@@ -272,7 +287,7 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
             They sign in to Laree with this email and accept. You can invite more later in Settings, under Team.
           </p>
           <div className={styles.row}>
-            <button type="button" className={styles.link} disabled={busy} onClick={() => void refreshAccount()}>
+            <button type="button" className={styles.link} disabled={busy} onClick={() => void start()}>
               Skip for now
             </button>
             <button type="submit" className={styles.primary} disabled={busy}>

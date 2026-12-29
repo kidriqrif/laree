@@ -320,7 +320,7 @@ select is(
 select is(
   (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by p.oid::regprocedure::text), '')
    from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')),
-  'accept_invitation(uuid), ai_allowed(uuid), can_plan_for(uuid), can_read_athlete(uuid), choose_role(user_role), has_active_coach(uuid), has_consent(uuid,text), is_coach_of(uuid), my_invitations(), ping(), save_push_subscription(uuid,text,text,text), server_now()',
+  'accept_invitation(uuid), ai_allowed(uuid), can_plan_for(uuid), can_read_athlete(uuid), choose_role(user_role), has_active_coach(uuid), has_consent(uuid,text), is_coach_of(uuid), my_health_withdrawn(), my_invitations(), ping(), save_push_subscription(uuid,text,text,text), server_now()',
   'a signed-in person can call exactly the functions granted to them');
 select ok(has_function_privilege('service_role', 'public.reserve_ai_run(uuid, uuid, text, integer)', 'execute'),
   'the server can take a place in an AI allowance');

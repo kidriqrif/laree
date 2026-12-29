@@ -158,4 +158,48 @@ describe('activity files', () => {
     }
     await expect(files.waiting(UID)).rejects.toThrow('blocked')
   })
+
+  it('counts an upload of a file the device could not keep until it ends', async () => {
+    const queue = memoryFileQueue()
+    queue.put = async () => {
+      throw new Error('full')
+    }
+    const { upload, finish } = slowUpload()
+    const files = fileSender(queue, upload)
+    const kept = files.keep(UID, 'act-1', file('a'))
+    await settle()
+    expect(await files.waiting(UID)).toEqual(['act-1.gpx'])
+    expect(await files.waiting(OTHER)).toEqual([])
+    let sent = false
+    const sending = files.send(UID).then(() => (sent = true))
+    await settle()
+    expect(sent).toBe(false)
+    finish[0]?.(true)
+    await sending
+    expect(await kept).toBe(true)
+    expect(await files.waiting(UID)).toEqual([])
+  })
+
+  it('waits 15 seconds at most for uploads that never end, and still names their files', async () => {
+    vi.useFakeTimers()
+    try {
+      const queue = memoryFileQueue()
+      const files = fileSender(queue, () => new Promise(() => {}))
+      void files.keep(UID, 'act-1', file('a'))
+      await vi.advanceTimersByTimeAsync(0)
+      queue.put = async () => {
+        throw new Error('full')
+      }
+      void files.keep(UID, 'act-2', file('b'))
+      let done = false
+      void files.send(UID).then(() => (done = true))
+      await vi.advanceTimersByTimeAsync(14_000)
+      expect(done).toBe(false)
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(done).toBe(true)
+      expect(await files.waiting(UID)).toEqual(['act-1.gpx', 'act-2.gpx'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

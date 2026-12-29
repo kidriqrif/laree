@@ -159,7 +159,11 @@ export default function MePage() {
                     {cur ? (
                       <span className={styles.num}>{valueText(k.kind, cur.value)}</span>
                     ) : (
-                      <span>Not set. {coached ? 'Coach can add it.' : <Link to={`/coach/athlete/${athleteId}`}>Set it</Link>}</span>
+                      // The thresholds editor has no resting heart rate.
+                      <span>
+                        Not set.{' '}
+                        {k.kind === 'restingHr' ? null : coached ? 'Coach can add it.' : <Link to={`/coach/athlete/${athleteId}`}>Set it</Link>}
+                      </span>
                     )}
                   </div>
                   {lines.length > 0 ? (
@@ -219,16 +223,18 @@ export default function MePage() {
                 <Button onPress={syncNow}>Sync now</Button>
               </li>
             )}
-            <li>
-              <div className={styles.row}>
-                <span>Send a session to Strava</span>
-                <Button isDisabled>Share to Strava</Button>
-              </div>
-              <p className={styles.note}>
-                Sharing to Strava comes with the full app. Strava only shows activities to the athlete who owns them,
-                so Coach could never see them there. Use file import or device sync instead.
-              </p>
-            </li>
+            {isLive ? null : (
+              <li>
+                <div className={styles.row}>
+                  <span>Send a session to Strava</span>
+                  <Button isDisabled>Share to Strava</Button>
+                </div>
+                <p className={styles.note}>
+                  Sharing to Strava comes with the full app. Strava only shows activities to the athlete who owns them,
+                  so Coach could never see them there. Use file import or device sync instead.
+                </p>
+              </li>
+            )}
           </ul>
         </Card>
       </section>
@@ -250,7 +256,7 @@ export default function MePage() {
                 { id: 'imperial', label: 'Imperial', isDisabled: true },
               ]}
               value="metric"
-              hint="Kilometres, metres and kilograms. Imperial comes with the full app."
+              hint="Kilometres, metres and kilograms. Imperial is not available yet."
             />
             <SegmentedControl
               label="Theme"

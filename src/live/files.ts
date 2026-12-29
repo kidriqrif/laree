@@ -25,6 +25,8 @@ export type Upload = (w: Waiting) => Promise<boolean>
 
 export const BUCKET = 'activity-files'
 
+const SEND_WAIT_MS = 15_000
+
 const extension = (name: string): string => {
   const ext = name.split('.').pop()?.toLowerCase() ?? ''
   return ['fit', 'gpx', 'tcx'].includes(ext) ? ext : 'bin'
@@ -37,6 +39,10 @@ export function fileSender(queue: FileQueue, upload: Upload) {
   const again = new Set<string>()
   /** Keeps still on their way, per account: a drop waits for them, so it cannot miss their file. */
   const keeping = new Map<string, Set<Promise<unknown>>>()
+
+  /** Uploads of files the device could not keep: nothing but the upload itself holds these. */
+  const direct = new Map<Waiting, Promise<boolean>>()
+  const directFor = (uid: string) => [...direct].filter(([w]) => w.path.startsWith(`${uid}/`))
 
   /** This account's files. Another account's files on a shared device are left alone. */
   const waitingFor = async (uid: string): Promise<Waiting[]> => (await queue.list()).filter((w) => w.path.startsWith(`${uid}/`))
@@ -88,7 +94,9 @@ export function fileSender(queue: FileQueue, upload: Upload) {
           await queue.put(w)
         } catch {
           // No storage on the device: try the upload once, without a copy kept for later.
-          return upload(w).catch(() => false)
+          const only = upload(w).catch(() => false).finally(() => direct.delete(w))
+          direct.set(w, only)
+          return only
         }
         await send(athleteId)
         return true
@@ -99,13 +107,20 @@ export function fileSender(queue: FileQueue, upload: Upload) {
       void work.finally(() => mine.delete(work))
       return work
     },
-    send,
+    /** Upload what waits, and let the uploads without a kept copy finish. An upload has no time limit of its own, so the wait has. */
+    async send(uid: string): Promise<void> {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const enough = new Promise<void>((done) => (timer = setTimeout(done, SEND_WAIT_MS)))
+      await Promise.race([Promise.all([send(uid), ...directFor(uid).map(([, only]) => only)]), enough])
+      clearTimeout(timer)
+    },
     /**
-     * The names of this account's files still waiting on this device, as the bucket would list
+     * The names of this account's files still waiting on this device or on their way up, as the bucket would list
      * them. Rejects when the queue cannot be read: that does not show that nothing is waiting.
      */
     async waiting(uid: string): Promise<string[]> {
-      return (await waitingFor(uid)).map((w) => w.path.slice(uid.length + 1)).toSorted()
+      const files = [...(await waitingFor(uid)), ...directFor(uid).map(([w]) => w)]
+      return [...new Set(files.map((w) => w.path.slice(uid.length + 1)))].toSorted()
     },
     /**
      * Forget this account's waiting files on this device (after the account is deleted). False

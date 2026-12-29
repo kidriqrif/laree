@@ -25,3 +25,8 @@ Thumbs.db
 # scratch
 .tmp*/
 .tmp*
+
+# A backup being restored, and its key: real people's data (docs/dev/runbook.md)
+/dump/
+key.txt
+laree-*.tar.gz*

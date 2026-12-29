@@ -332,6 +332,14 @@
     --dur-fill: 120ms;
   }
 
+  /* The dense desk is for a mouse. A coach on a phone or tablet taps, so targets grow (same query as CoachShell). */
+  @media (max-width: 1023px) and (pointer: coarse) {
+    [data-register="coach"] {
+      --row-h: 44px;
+      --target-min: 44px;
+    }
+  }
+
   /* Type scale derived from the register base and ratio. The smallest step never drops under 12 px (0.75rem) in either register. */
   :root,
   [data-register] {
