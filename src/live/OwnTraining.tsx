@@ -13,7 +13,7 @@ import styles from './live.module.css'
 
 const FILES_WAIT_MS = 15_000
 const FILES_LEFT =
-  'Some original activity files may not have been uploaded yet. If you stop now, they stay on this device only. Stop anyway?'
+  'Some original activity files may not have been uploaded yet. If you stop now, Laree cannot upload them, so keep your own copies. Stop anyway?'
 
 /** A coach's own training. Coaches are not asked about health data when they join, so they agree here first. */
 export function OwnTraining({ account }: { account: Account }) {

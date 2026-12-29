@@ -96,7 +96,7 @@ it('asks again when an original file is only on this device', async () => {
   openTraining()
   stop()
   await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2))
-  expect(confirm).toHaveBeenLastCalledWith(expect.stringMatching(/this device only/))
+  expect(confirm).toHaveBeenLastCalledWith(expect.stringMatching(/keep your own copies/))
   await waitFor(() => expect(screen.getByRole('button').hasAttribute('disabled')).toBe(false))
   expect(rows).toEqual([])
   stop()
