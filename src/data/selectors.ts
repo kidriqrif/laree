@@ -31,6 +31,7 @@ import { ATHLETE_IDS } from '../app/people.ts'
 import { START_FORM } from './seed/people.ts'
 import { aiStateFor } from '../ai/consent.ts'
 import type { AiState } from '../ai/consent.ts'
+import { aiOffered } from '../ai/offered.ts'
 /** A live athlete has no seeded starting form: their fitness builds from zero. */
 const NO_FORM = { fitness: 0, fatigue: 0 }
 
@@ -408,9 +409,9 @@ export const selectPlannedWorkout = (data: LareeData, id: string): PlannedWorkou
 
 // ------------------------------------------------------------------ small helpers
 
-/** AI runs for an athlete only when both layers are on (docs/spec/ai.md 2.1). */
+/** AI runs for an athlete only when this build has it and both layers are on (docs/spec/ai.md 2.1). */
 export function aiActiveFor(settings: Readonly<Record<string, Settings>>, athleteId: AthleteId): boolean {
-  return aiStateFor(settings, athleteId) === 'active'
+  return aiOffered && aiStateFor(settings, athleteId) === 'active'
 }
 
 /** The threshold in force on a day: the latest row of that kind effective on or before it. */

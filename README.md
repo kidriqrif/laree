@@ -11,7 +11,7 @@ Laree is for a coach and the athletes they train one-to-one. Athletes get a simp
 **Status:** two builds from one code base.
 
 - **The demo** (GitHub Pages): a clickable prototype on fictional mock data, with no accounts and no backend. What you change is saved in this browser's localStorage until the week ends. Each Monday the demo starts again from a fresh seed.
-- **The live app** (Vercel and Supabase): real accounts with email-code sign-in, a coach and their athletes, data in Postgres with row-level access rules, offline logging that syncs later, opt-in AI for premium users, and data export and deletion. A build is live when `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set. See [docs/dev/backend.md](docs/dev/backend.md) and [docs/dev/runbook.md](docs/dev/runbook.md).
+- **The live app** (Vercel and Supabase): real accounts with email-code sign-in, a coach and their athletes, data in Postgres with row-level access rules, offline logging that syncs later, and data export and deletion. A build is live when `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set. See [docs/dev/backend.md](docs/dev/backend.md) and [docs/dev/runbook.md](docs/dev/runbook.md).
 
 ## Live site
 
@@ -145,7 +145,7 @@ Start with these:
 
 - What you enter is stored in a database in Singapore (Supabase) and is kept on your device too, so the app works offline. Your coach, if you have one, can read your training and check-ins. Nobody else's account can.
 - Original activity files you import are kept in private storage.
-- AI is off by default and is a premium feature. When it is on, a short rule-based summary, with no name, note or GPS track, goes to Groq, an AI company in the United States.
+- There are no AI features yet, and nothing is sent to an AI company. The demo shows simulated ones.
 - You can download your data and delete your account in the app. The in-app privacy page (`#/privacy`) has the details.
 
 ## Licence

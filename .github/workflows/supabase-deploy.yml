@@ -39,6 +39,19 @@ jobs:
       # --yes: this job is the confirmation that the hosted project changes.
       - run: supabase db push --remote --yes
       - run: supabase functions deploy --remote="$SUPABASE_PROJECT_REF" --use-api --yes
+      # A new address must be proven by its code before it can sign in. This log is public: it says yes or no, never a value.
+      - name: Require a code for new accounts
+        run: |
+          url="https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/auth"
+          call() { curl -sS --fail --max-time 30 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' "$@" "$url"; }
+          call -X PATCH -d '{"mailer_autoconfirm": false}' > /dev/null
+          call | jq -r '
+            "New addresses need a code: \(.mailer_autoconfirm == false)",
+            "Own mail server: \((.smtp_host // "") != "")",
+            "Sign-in email has the code: \((.mailer_templates_magic_link_content // "") | test("[.]Token *}}"))",
+            "Sign-up email has the code: \((.mailer_templates_confirmation_content // "") | test("[.]Token *}}"))",
+            "Codes last 10 minutes: \(.mailer_otp_exp == 600)",
+            "Site address is the live app: \((.site_url // "") | startswith("https://laree-pi.vercel.app"))"'
       # The mailbox for email reminders. Without these two, the app offers push only.
       - name: Set the mailbox for reminders
         run: |
@@ -59,7 +72,7 @@ jobs:
           elif grep -q '"GROQ_API_KEY"' <<< "$names"; then
             echo "GROQ_API_KEY is set on the project."
           else
-            echo "::warning::AI text is off: add the repository secret GROQ_API_KEY and run this again (docs/dev/backend.md, AI)."
+            echo "AI text is off: the project has no GROQ_API_KEY (docs/dev/backend.md, AI)."
           fi
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}

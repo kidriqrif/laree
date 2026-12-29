@@ -1,6 +1,7 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- status region for invite and access messages */
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { aiOffered } from '../ai/offered.ts'
 import { useLaree } from '../data/store.ts'
 import { EMAIL, coachRoom, useAccount } from './account.ts'
 import { pendingWrites, refreshAccount, supabase, syncNow } from './session.ts'
@@ -135,8 +136,8 @@ export default function CoachTeamPanel({ headingId = 'team-h' }: { headingId?: s
       {room.premium ? null : (
         <p className={styles.card}>
           Free coach plan: {room.used} {room.used === 1 ? 'athlete' : 'athletes'} and {open} open{' '}
-          {open === 1 ? 'invitation' : 'invitations'}, of {room.limit} places. Premium lifts the limit and adds AI
-          summaries for your athletes.
+          {open === 1 ? 'invitation' : 'invitations'}, of {room.limit} places. Premium lifts the limit
+          {aiOffered ? ' and adds AI summaries for your athletes' : ''}.
         </p>
       )}
       <form className={styles.card} onSubmit={(e) => void invite(e)} noValidate>
@@ -184,11 +185,13 @@ export default function CoachTeamPanel({ headingId = 'team-h' }: { headingId?: s
       ) : null}
       <div className={styles.card}>
         <h3>Your athletes</h3>
-        <p className={styles.small}>
-          {room.premium
-            ? 'AI is part of your premium plan. Turn it on for an athlete here; it runs only once they agree too.'
-            : 'AI summaries for your athletes come with the premium plan.'}
-        </p>
+        {aiOffered ? (
+          <p className={styles.small}>
+            {room.premium
+              ? 'AI is part of your premium plan. Turn it on for an athlete here; it runs only once they agree too.'
+              : 'AI summaries for your athletes come with the premium plan.'}
+          </p>
+        ) : null}
         {account.athletes.length === 0 ? (
           <p>No athletes yet. Invite one above.</p>
         ) : (
@@ -199,18 +202,20 @@ export default function CoachTeamPanel({ headingId = 'team-h' }: { headingId?: s
               return (
                 <li key={a.id} className={styles.listRow}>
                   <strong>{name}</strong>
-                  <label className={styles.check}>
-                    <input
-                      type="checkbox"
-                      checked={on && room.premium}
-                      disabled={!room.premium}
-                      aria-label={`AI for ${name}`}
-                      onChange={(e) => void setAi(a.id, e.target.checked)}
-                    />
-                    <span className={styles.small}>
-                      AI · {settings[a.id]?.aiConsent ? 'they have agreed' : 'they have not agreed yet'}
-                    </span>
-                  </label>
+                  {aiOffered ? (
+                    <label className={styles.check}>
+                      <input
+                        type="checkbox"
+                        checked={on && room.premium}
+                        disabled={!room.premium}
+                        aria-label={`AI for ${name}`}
+                        onChange={(e) => void setAi(a.id, e.target.checked)}
+                      />
+                      <span className={styles.small}>
+                        AI · {settings[a.id]?.aiConsent ? 'they have agreed' : 'they have not agreed yet'}
+                      </span>
+                    </label>
+                  ) : null}
                   <button type="button" className={styles.link} onClick={() => void stop(a.id, name)}>
                     Stop coaching
                   </button>
