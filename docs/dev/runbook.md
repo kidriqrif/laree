@@ -121,7 +121,7 @@ Keep the age private key somewhere safe and offline. Without it the backups cann
 
 ## Rotate a key
 
-- **AI provider key:** create a new key on the provider's site, set it with `supabase secrets set`, then revoke the old one.
+- **Groq key:** create a new key on Groq's site, save it as the GitHub secret `GROQ_API_KEY`, and run "Deploy the database and functions" by hand. When it has finished, revoke the old key. A key set only on the project is overwritten by the next deploy.
 - **Supabase secret (service role) key:** create a new secret key under Settings, API keys. Functions read it from the platform. Update `SUPABASE_SECRET_KEY` in GitHub for the backup. Then delete the old key.
 - **Database password:** reset it under Settings, Database. Update `SUPABASE_DB_PASSWORD` and `SUPABASE_DB_URL` in GitHub.
 

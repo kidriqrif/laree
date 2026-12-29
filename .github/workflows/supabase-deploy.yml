@@ -54,8 +54,9 @@ jobs:
           if [ -n "$GROQ_API_KEY" ]; then
             supabase secrets set --remote="$SUPABASE_PROJECT_REF" --yes "GROQ_API_KEY=$GROQ_API_KEY"
           fi
-          names=$(supabase secrets list --remote="$SUPABASE_PROJECT_REF" -o json)
-          if grep -q '"GROQ_API_KEY"' <<< "$names"; then
+          if ! names=$(supabase secrets list --remote="$SUPABASE_PROJECT_REF" -o json); then
+            echo "::warning::Could not check whether GROQ_API_KEY is set on the project. The functions are deployed."
+          elif grep -q '"GROQ_API_KEY"' <<< "$names"; then
             echo "GROQ_API_KEY is set on the project."
           else
             echo "::warning::AI text is off: add the repository secret GROQ_API_KEY and run this again (docs/dev/backend.md, AI)."
