@@ -29,7 +29,7 @@ function LiveConsentCopy() {
       <div>
         <dt>Who gets it</dt>
         <dd>
-          An outside AI provider, such as OpenRouter, Groq or Google, which may be in another country. OpenRouter passes
+          An outside AI provider, such as OpenRouter or Groq, which may be in another country. OpenRouter passes
           it on to the company that runs the model. Free models may keep what they are sent.
         </dd>
       </div>

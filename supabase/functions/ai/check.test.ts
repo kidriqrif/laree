@@ -173,8 +173,8 @@ describe('a provider address', () => {
 
 describe('a model on OpenRouter', () => {
   it('must be a free one: one key reaches paid models too', () => {
-    expect(freeModelOnly('https://openrouter.ai/api/v1', 'google/gemma-4-31b-it:free')).toBe(true)
-    expect(freeModelOnly('https://openrouter.ai/api/v1', 'google/gemma-4-31b-it')).toBe(false)
+    expect(freeModelOnly('https://openrouter.ai/api/v1', 'x/y:free')).toBe(true)
+    expect(freeModelOnly('https://openrouter.ai/api/v1', 'x/y')).toBe(false)
     expect(freeModelOnly('https://OpenRouter.ai/api/v1', 'openai/gpt-5')).toBe(false)
     expect(freeModelOnly('https://eu.openrouter.ai/api/v1', 'x/y:free-ish')).toBe(false)
     expect(freeModelOnly('not a url', 'x:free')).toBe(false)
