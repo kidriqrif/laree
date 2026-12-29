@@ -2,7 +2,7 @@
 // rewrites the wording. The request carries the rule-based draft, never raw health data, names or
 // notes. Providers are any OpenAI-compatible APIs, tried in order (secret AI_PROVIDERS).
 import { asCaller, asService, cors, reply } from '../_shared/http.ts'
-import { checkOutput, freeOnly, safeBaseUrl } from './check.ts'
+import { checkOutput, freeOnly, runByGoogle, safeBaseUrl } from './check.ts'
 
 interface Provider {
   name: string
@@ -52,8 +52,12 @@ function providers(): Provider[] {
   return list.filter((p) => {
     if (!p || typeof p.name !== 'string' || typeof p.baseUrl !== 'string' || typeof p.model !== 'string' || typeof p.keyEnv !== 'string') return false
     if (p.extra !== undefined && (typeof p.extra !== 'object' || p.extra === null || Array.isArray(p.extra))) return false
-    if (safeBaseUrl(p.baseUrl, allowLocalHttp)) return true
-    console.error(`AI provider ${p.name} is skipped: its address is not HTTPS`)
+    if (!safeBaseUrl(p.baseUrl, allowLocalHttp)) {
+      console.error(`AI provider ${p.name} is skipped: its address is not HTTPS`)
+      return false
+    }
+    if (!runByGoogle(p)) return true
+    console.error(`AI provider ${p.name} is skipped: Google may not be used (docs/dev/backend.md, "AI")`)
     return false
   })
 }

@@ -92,7 +92,7 @@ npx supabase secrets set OPENROUTER_API_KEY=... GROQ_API_KEY=...
 npx supabase secrets set AI_PROVIDERS='[{"name":"Groq","baseUrl":"https://api.groq.com/openai/v1","model":"openai/gpt-oss-120b","keyEnv":"GROQ_API_KEY"}]'
 ```
 
-`AI_PROVIDERS` replaces the default chain, and a deploy does not change it. **A project set up before 29 December 2026 may still name a Google model there**, because this guide's example did: health summaries then still go to Google. `npx supabase secrets list` shows whether the secret exists, but not its value. If it does, set it again as above, or go back to the default chain. Remove the old Google key as well:
+`AI_PROVIDERS` replaces the default chain, and a deploy does not change it. A project set up before 29 December 2026 may name a Google model there, because this guide's example did. The function now skips Google entries, so with only those AI is off and people see the rule-based text. To go back to the default chain and remove the old Google key:
 
 ```bash
 npx supabase secrets unset AI_PROVIDERS GEMINI_API_KEY

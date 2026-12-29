@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkOutput, facts, freeModelOnly, freeOnly, marks, safeBaseUrl, sameFacts } from './check.ts'
+import { checkOutput, facts, freeModelOnly, freeOnly, marks, runByGoogle, safeBaseUrl, sameFacts } from './check.ts'
 
 const draft = { headline: 'A steady week', lines: ['You ran 12 km in 60 minutes.', 'Sleep was 7.5 h on 3 of 4 nights.'] }
 const answer = (headline: string, ...lines: string[]) => JSON.stringify({ headline, lines })
@@ -168,6 +168,21 @@ describe('a provider address', () => {
     expect(safeBaseUrl('http://localhost:8787/v1', true)).toBe(true)
     expect(safeBaseUrl('http://127.0.0.1:8787/v1', true)).toBe(true)
     expect(safeBaseUrl('http://localhost.example.com/v1', true)).toBe(false)
+  })
+})
+
+describe('Google', () => {
+  const base = 'https://openrouter.ai/api/v1'
+
+  it('is refused at its own address, on OpenRouter and as a fallback', () => {
+    expect(runByGoogle({ baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.6-flash' })).toBe(true)
+    expect(runByGoogle({ baseUrl: base, model: 'google/gemma-4-31b-it:free' })).toBe(true)
+    expect(runByGoogle({ baseUrl: base, model: 'a/b:free', extra: { models: ['google/gemma-4-31b-it:free'] } })).toBe(true)
+  })
+
+  it('does not stop the others', () => {
+    expect(runByGoogle({ baseUrl: base, model: 'nvidia/nemotron-3-ultra-550b-a55b:free', extra: { reasoning: { enabled: false } } })).toBe(false)
+    expect(runByGoogle({ baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b' })).toBe(false)
   })
 })
 
