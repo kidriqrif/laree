@@ -1,18 +1,8 @@
 // AI text for Laree (docs/dev/backend.md "AI"). Rules decide what a summary says; a model only
 // rewrites the wording. The request carries the rule-based draft, never raw health data, names or
-// notes. Providers are any OpenAI-compatible APIs, tried in order (secret AI_PROVIDERS).
+// notes. Groq is the only provider, as the consent text says (src/ai/ConsentCopy.tsx).
 import { asCaller, asService, cors, reply } from '../_shared/http.ts'
-import { checkOutput, freeOnly, runByGoogle, safeBaseUrl } from './check.ts'
-
-interface Provider {
-  name: string
-  baseUrl: string
-  model: string
-  /** Name of the secret that holds this provider's key. */
-  keyEnv: string
-  /** Request options only this provider knows, sent as they are; the fields set below win. */
-  extra?: Record<string, unknown>
-}
+import { checkOutput } from './check.ts'
 
 interface Draft {
   feature: 'recap' | 'checkin'
@@ -25,42 +15,9 @@ const DAILY_LIMIT = 40
 const TIMEOUT_MS = 20_000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// Tried in turn: a busy free model answers 429 and the next one is asked. No Google, and no model
-// Google runs for OpenRouter (Gemma): the Gemini API terms bar apps under-18s are likely to use.
-// Thinking is switched off, or set low where it cannot be: it counts towards max_tokens.
-const OPENROUTER = { baseUrl: 'https://openrouter.ai/api/v1', keyEnv: 'OPENROUTER_API_KEY' }
-const DEFAULT_PROVIDERS: Provider[] = [
-  { name: 'OpenRouter', ...OPENROUTER, model: 'nvidia/nemotron-3-ultra-550b-a55b:free', extra: { reasoning: { enabled: false } } },
-  { name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b', keyEnv: 'GROQ_API_KEY', extra: { reasoning_effort: 'low' } },
-]
-
-function providers(): Provider[] {
-  const raw = Deno.env.get('AI_PROVIDERS')
-  if (!raw) return DEFAULT_PROVIDERS
-  let list: Provider[]
-  try {
-    list = JSON.parse(raw) as Provider[]
-  } catch {
-    console.error('AI_PROVIDERS is not valid JSON; using the default providers')
-    return DEFAULT_PROVIDERS
-  }
-  if (!Array.isArray(list)) {
-    console.error('AI_PROVIDERS is not a list; using the default providers')
-    return DEFAULT_PROVIDERS
-  }
-  const allowLocalHttp = Deno.env.get('AI_ALLOW_LOCAL_HTTP') === '1'
-  return list.filter((p) => {
-    if (!p || typeof p.name !== 'string' || typeof p.baseUrl !== 'string' || typeof p.model !== 'string' || typeof p.keyEnv !== 'string') return false
-    if (p.extra !== undefined && (typeof p.extra !== 'object' || p.extra === null || Array.isArray(p.extra))) return false
-    if (!safeBaseUrl(p.baseUrl, allowLocalHttp)) {
-      console.error(`AI provider ${p.name} is skipped: its address is not HTTPS`)
-      return false
-    }
-    if (!runByGoogle(p)) return true
-    console.error(`AI provider ${p.name} is skipped: Google may not be used (docs/dev/backend.md, "AI")`)
-    return false
-  })
-}
+// Before changing the provider, read its terms: health data, and an app open to people from 13.
+const PROVIDER = 'Groq'
+const MODEL = 'openai/gpt-oss-120b'
 
 function parseDraft(body: unknown): Draft | null {
   if (typeof body !== 'object' || body === null) return null
@@ -92,22 +49,22 @@ type Outcome =
   | { kind: 'invalid'; tokensIn: number | null; tokensOut: number | null }
   | { kind: 'unavailable' }
 
-async function ask(p: Provider, key: string, draft: Draft): Promise<Outcome> {
+async function ask(key: string, draft: Draft): Promise<Outcome> {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
   try {
-    const res = await fetch(`${p.baseUrl.replace(/\/$/, '')}/chat/completions`, {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       signal: ctrl.signal,
       // A redirect could send the draft on to another address, in the clear too: refuse them all.
-      // Each provider is set up with its final address.
       redirect: 'error',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        ...p.extra,
-        model: p.model,
+        model: MODEL,
+        // It cannot stop thinking, and thinking counts towards max_tokens.
+        reasoning_effort: 'low',
         temperature: 0.2,
-        // About 400 for the answer, the rest for models that must think first.
+        // About 400 for the answer, the rest for thinking.
         max_tokens: 1500,
         response_format: { type: 'json_object' },
         messages: [
@@ -147,18 +104,11 @@ Deno.serve(async (req) => {
   if (error || allowed !== true) return reply(403, { ok: false, reason: 'not-allowed' })
 
   // Nothing to call: say so without using up a place.
-  const chain = providers().flatMap((p) => {
-    if (!freeOnly(p)) {
-      console.error(`AI provider ${p.name} is skipped: ${p.model} or one of its fallbacks is not a free model`)
-      return []
-    }
-    const key = Deno.env.get(p.keyEnv)
-    return key ? [{ p, key }] : []
-  })
-  if (chain.length === 0) return reply(503, { ok: false, reason: 'not-configured' })
+  const key = Deno.env.get('GROQ_API_KEY')
+  if (!key) return reply(503, { ok: false, reason: 'not-configured' })
 
-  // Take a place in the daily allowance before any provider is called: two requests at once
-  // cannot both take the last one, and a request counts even when no provider answers.
+  // Take a place in the daily allowance before the provider is called: two requests at once
+  // cannot both take the last one, and a request counts even when it does not answer.
   const service = asService()
   const { data: runId, error: reserveError } = await service.rpc('reserve_ai_run', {
     p_user: who.user.id,
@@ -169,37 +119,19 @@ Deno.serve(async (req) => {
   if (reserveError) return reply(503, { ok: false, reason: 'unavailable' })
   if (runId === null) return reply(429, { ok: false, reason: 'daily-limit' })
 
-  const record = async (p: Provider | null, status: string, tokensIn: number | null, tokensOut: number | null) => {
-    const { error: recordError } = await service
-      .from('ai_runs')
-      .update({
-        provider: (p?.name ?? '').slice(0, 40),
-        model: (p?.model ?? '').slice(0, 120),
-        status,
-        input_tokens: tokensIn,
-        output_tokens: tokensOut,
-      })
-      .eq('id', runId)
-    if (recordError) console.error(`ai_runs ${runId} could not be updated: ${recordError.message}`)
-  }
+  const out = await ask(key, draft)
+  const { error: recordError } = await service
+    .from('ai_runs')
+    .update({
+      provider: PROVIDER,
+      model: MODEL,
+      status: out.kind,
+      input_tokens: out.kind === 'unavailable' ? null : out.tokensIn,
+      output_tokens: out.kind === 'unavailable' ? null : out.tokensOut,
+    })
+    .eq('id', runId)
+  if (recordError) console.error(`ai_runs ${runId} could not be updated: ${recordError.message}`)
 
-  let last: Provider | null = null
-  let lastStatus = 'unavailable'
-  let tokensIn: number | null = null
-  let tokensOut: number | null = null
-  const add = (sum: number | null, n: number | null) => (n === null ? sum : (sum ?? 0) + n)
-  for (const { p, key } of chain) {
-    const out = await ask(p, key, draft)
-    if (out.kind === 'unavailable') continue
-    last = p
-    lastStatus = out.kind
-    tokensIn = add(tokensIn, out.tokensIn)
-    tokensOut = add(tokensOut, out.tokensOut)
-    if (out.kind === 'ok') {
-      await record(p, 'ok', tokensIn, tokensOut)
-      return reply(200, { ok: true, headline: out.headline, lines: out.lines, provider: p.name, model: p.model })
-    }
-  }
-  await record(last, lastStatus, tokensIn, tokensOut)
-  return reply(502, { ok: false, reason: 'unavailable' })
+  if (out.kind !== 'ok') return reply(502, { ok: false, reason: 'unavailable' })
+  return reply(200, { ok: true, headline: out.headline, lines: out.lines, provider: PROVIDER, model: MODEL })
 })

@@ -29,8 +29,8 @@ function LiveConsentCopy() {
       <div>
         <dt>Who gets it</dt>
         <dd>
-          An outside AI provider, such as OpenRouter or Groq, which may be in another country. OpenRouter passes
-          it on to the company that runs the model. Free models may keep what they are sent.
+          Groq, an outside AI company in the United States. Its terms say it does not train AI on what it is sent.
+          It may keep it for up to 30 days to fix faults or look into misuse, or longer if the law requires.
         </dd>
       </div>
       <div>

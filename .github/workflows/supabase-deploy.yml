@@ -48,3 +48,17 @@ jobs:
         env:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      # Without a key on the project, AI stays off and people see the rule-based text.
+      - name: Set the key for AI text
+        run: |
+          if [ -n "$GROQ_API_KEY" ]; then
+            supabase secrets set --remote="$SUPABASE_PROJECT_REF" --yes "GROQ_API_KEY=$GROQ_API_KEY"
+          fi
+          names=$(supabase secrets list --remote="$SUPABASE_PROJECT_REF" -o json)
+          if grep -q '"GROQ_API_KEY"' <<< "$names"; then
+            echo "GROQ_API_KEY is set on the project."
+          else
+            echo "::warning::AI text is off: add the repository secret GROQ_API_KEY and run this again (docs/dev/backend.md, AI)."
+          fi
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
