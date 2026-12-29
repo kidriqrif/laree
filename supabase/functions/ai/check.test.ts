@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkOutput, facts, freeModelOnly, freeOnly, marks, runByGoogle, safeBaseUrl, sameFacts } from './check.ts'
+import { checkOutput, facts, marks, sameFacts } from './check.ts'
 
 const draft = { headline: 'A steady week', lines: ['You ran 12 km in 60 minutes.', 'Sleep was 7.5 h on 3 of 4 nights.'] }
 const answer = (headline: string, ...lines: string[]) => JSON.stringify({ headline, lines })
@@ -151,59 +151,5 @@ describe('the check on a provider answer', () => {
     expect(checkOutput(answer('', 'You ran 12 km.'), one)).toBeNull()
     expect(checkOutput(JSON.stringify({ headline: 'Fine', lines: [] }), one)).toBeNull()
     expect(checkOutput('```json\n' + answer('A steady week', 'A 12 km run.') + '\n```', one)).not.toBeNull()
-  })
-})
-
-describe('a provider address', () => {
-  it('must be HTTPS', () => {
-    expect(safeBaseUrl('https://openrouter.ai/api/v1', false)).toBe(true)
-    expect(safeBaseUrl('http://openrouter.ai/api/v1', false)).toBe(false)
-    expect(safeBaseUrl('http://openrouter.ai/api/v1', true)).toBe(false)
-    expect(safeBaseUrl('ftp://example.com', true)).toBe(false)
-    expect(safeBaseUrl('not a url', true)).toBe(false)
-  })
-
-  it('may be plain HTTP only for a mock on this machine, and only when switched on', () => {
-    expect(safeBaseUrl('http://localhost:8787/v1', false)).toBe(false)
-    expect(safeBaseUrl('http://localhost:8787/v1', true)).toBe(true)
-    expect(safeBaseUrl('http://127.0.0.1:8787/v1', true)).toBe(true)
-    expect(safeBaseUrl('http://localhost.example.com/v1', true)).toBe(false)
-  })
-})
-
-describe('Google', () => {
-  const base = 'https://openrouter.ai/api/v1'
-
-  it('is refused at its own address, on OpenRouter and as a fallback', () => {
-    expect(runByGoogle({ baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.6-flash' })).toBe(true)
-    expect(runByGoogle({ baseUrl: base, model: 'google/gemma-4-31b-it:free' })).toBe(true)
-    expect(runByGoogle({ baseUrl: base, model: 'a/b:free', extra: { models: ['google/gemma-4-31b-it:free'] } })).toBe(true)
-  })
-
-  it('does not stop the others', () => {
-    expect(runByGoogle({ baseUrl: base, model: 'nvidia/nemotron-3-ultra-550b-a55b:free', extra: { reasoning: { enabled: false } } })).toBe(false)
-    expect(runByGoogle({ baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b' })).toBe(false)
-  })
-})
-
-describe('a model on OpenRouter', () => {
-  it('must be a free one: one key reaches paid models too', () => {
-    expect(freeModelOnly('https://openrouter.ai/api/v1', 'x/y:free')).toBe(true)
-    expect(freeModelOnly('https://openrouter.ai/api/v1', 'x/y')).toBe(false)
-    expect(freeModelOnly('https://OpenRouter.ai/api/v1', 'openai/gpt-5')).toBe(false)
-    expect(freeModelOnly('https://eu.openrouter.ai/api/v1', 'x/y:free-ish')).toBe(false)
-    expect(freeModelOnly('not a url', 'x:free')).toBe(false)
-  })
-
-  it('does not limit other providers, which are free tiers of their own', () => {
-    expect(freeModelOnly('https://api.groq.com/openai/v1', 'openai/gpt-oss-120b')).toBe(true)
-  })
-  it('checks every fallback model too: OpenRouter would try a paid one at its price', () => {
-    const base = 'https://openrouter.ai/api/v1'
-    expect(freeOnly({ baseUrl: base, model: 'a:free', extra: { reasoning: { enabled: false } } })).toBe(true)
-    expect(freeOnly({ baseUrl: base, model: 'a:free', extra: { models: ['b:free', 'c:free'] } })).toBe(true)
-    expect(freeOnly({ baseUrl: base, model: 'a:free', extra: { models: ['b:free', 'openai/gpt-5'] } })).toBe(false)
-    expect(freeOnly({ baseUrl: base, model: 'a:free', extra: { models: 'b:free' } })).toBe(false)
-    expect(freeOnly({ baseUrl: base, model: 'a', extra: {} })).toBe(false)
   })
 })

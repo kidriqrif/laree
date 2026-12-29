@@ -16,8 +16,11 @@ import { useLaree } from '../data/store.ts'
 import { supabase } from './session.ts'
 import { useSyncStatus } from './sync/syncStatus.ts'
 
-/** The wording in src/ai/ConsentCopy.tsx. Answers under '2026-11' were given to a text that wrongly said nothing leaves the device. */
-const AI_CONSENT_VERSION = '2026-12'
+/**
+ * The wording in src/ai/ConsentCopy.tsx: a new wording needs a new version. '2026-11' wrongly said nothing leaves
+ * the device, and '2026-12' named other providers than Groq.
+ */
+const AI_CONSENT_VERSION = '2026-12-29'
 
 export interface ConsentServer {
   /** The latest AI answer on record, false when there is none. Rejects when it cannot be read. */

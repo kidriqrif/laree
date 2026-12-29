@@ -24,6 +24,7 @@ Day-to-day running of the live app. How it works: [backend.md](backend.md).
 | `SUPABASE_ACCESS_TOKEN` | secret | `supabase-deploy.yml` |
 | `SUPABASE_DB_PASSWORD` | secret | `supabase-deploy.yml` |
 | `SMTP_USER`, `SMTP_PASS` | secrets, optional: the mailbox for email reminders | `supabase-deploy.yml` |
+| `GROQ_API_KEY` | secret, optional: the key for AI text | `supabase-deploy.yml` |
 | `SUPABASE_DB_URL` | secret, the session pooler connection string | `backup.yml`, `error-alert.yml` |
 | `SUPABASE_SECRET_KEY` | secret, the project's secret (service role) key | `backup.yml`, to read the private file bucket |
 | `SUPABASE_PROJECT_REF` | variable, optional: the workflows default to `lqxvjonypveaxsmcgbql` | `supabase-deploy.yml` |
@@ -39,9 +40,8 @@ The deploy and backup jobs use a GitHub environment named `production`. Add the 
 | Name | What |
 |---|---|
 | `APP_ORIGIN` | The production address, `https://laree-pi.vercel.app`, so functions answer only the app (CORS). Preview addresses are refused. |
-| `OPENROUTER_API_KEY`, `GROQ_API_KEY` | AI provider keys. Any subset works. |
+| `GROQ_API_KEY` | The key for AI text (backend.md, "AI"). Keep it as a GitHub secret of the same name: `supabase-deploy.yml` sets it. |
 | `SMTP_USER`, `SMTP_PASS` | The Gmail address that sends reminders, and an app password for it. Keep them as GitHub secrets of the same name: `supabase-deploy.yml` sets them. |
-| `AI_PROVIDERS` | Optional: the provider chain as JSON (backend.md, "AI") |
 
 **Supabase, Authentication:** the site URL is `https://laree-pi.vercel.app`, the project's production domain on Vercel (`laree.vercel.app` belongs to another project); the redirect URLs are that address and the preview addresses (`https://laree-*-kidriqrifs-projects.vercel.app/**`). A project first set up with `laree.vercel.app` must change three hosted settings to `https://laree-pi.vercel.app`: the site URL, the redirect list (Authentication, URL Configuration) and the `APP_ORIGIN` function secret. Until then, sign-in links lead to the other project's site and the functions refuse the app. The email templates "Magic link" and "Confirm signup" carry `{{ .Token }}` (copy `supabase/templates/sign-in.html`, subject "Your Laree sign-in code"). OTP expiry is 600 seconds. On the free plan, Supabase allows custom templates only with custom SMTP: until then the email holds a link, not a code, and the app's code screen cannot be used.
 
@@ -121,7 +121,7 @@ Keep the age private key somewhere safe and offline. Without it the backups cann
 
 ## Rotate a key
 
-- **AI provider key:** create a new key on the provider's site, set it with `supabase secrets set`, then revoke the old one.
+- **Groq key:** create a new key on Groq's site, save it as the GitHub secret `GROQ_API_KEY`, and run "Deploy the database and functions" by hand. When it has finished, revoke the old key. A key set only on the project is overwritten by the next deploy.
 - **Supabase secret (service role) key:** create a new secret key under Settings, API keys. Functions read it from the platform. Update `SUPABASE_SECRET_KEY` in GitHub for the backup. Then delete the old key.
 - **Database password:** reset it under Settings, Database. Update `SUPABASE_DB_PASSWORD` and `SUPABASE_DB_URL` in GitHub.
 
