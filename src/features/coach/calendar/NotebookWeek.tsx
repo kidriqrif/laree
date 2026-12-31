@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button as AriaButton } from 'react-aria-components/Button'
-import { Link } from 'react-router'
+import { Link, useBlocker } from 'react-router'
 import { ATHLETES } from '../../../app/people.ts'
 import { fmtDay, fmtDuration } from '../../../charts/index.ts'
 import type { PlannedItem, selectWeek } from '../../../data/selectors.ts'
@@ -9,7 +9,7 @@ import { WEEKDAYS, weekdayIndex } from '../../../domain/time.ts'
 import type { AthleteId, DayOffset, PlannedWorkout } from '../../../domain/types.ts'
 import { Button, SportGlyph } from '../../../ui/core/index.ts'
 import { TextField } from '../../../ui/form/index.ts'
-import { showUndoToast } from '../../../ui/overlay/index.ts'
+import { showToast, showUndoToast } from '../../../ui/overlay/index.ts'
 import styles from './NotebookWeek.module.css'
 import { canHide, halfOfDay, halvesInOrder, sessionFromShorthand, undoIfLatest, undoStepOf } from './sessionModel.ts'
 import type { Half } from './sessionModel.ts'
@@ -19,6 +19,15 @@ const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
 
 /** Only the newest Undo works, and a stack of messages would cover the boxes: each one replaces the last. */
 let dismissAdded: () => void = () => {}
+
+/**
+ * Leave the box being written in, so it saves. The router asks this before every change of page, Back
+ * included, and it never blocks one. An iPhone keeps the keyboard in the box when a tab is tapped.
+ */
+const saveOpenBox = (): boolean => {
+  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+  return false
+}
 
 /** One tab per athlete, like the sticky notes on a coach's notebook. */
 export function AthleteTabs({ value, search }: { value: AthleteId; search: string }) {
@@ -72,6 +81,7 @@ function Session({ item, onOpen }: { item: PlannedItem; onOpen: (id: string) => 
             {hidden ? ', hidden' : ''}
             {activity ? ', done' : ''}
           </span>
+          {w.coachNote ? <span className={styles.meta}>{w.coachNote}</span> : null}
         </span>
       </AriaButton>
       {hidden ? (
@@ -87,6 +97,18 @@ function Session({ item, onOpen }: { item: PlannedItem; onOpen: (id: string) => 
 function WriteBox({ athleteId, day, half }: { athleteId: AthleteId; day: DayOffset; half: Half }) {
   const [text, setText] = useState('')
   const [error, setError] = useState<string>()
+  const unsaved = useRef('')
+  const change = (next: string) => {
+    unsaved.current = next
+    setText(next)
+  }
+  useEffect(
+    () => () => {
+      const left = unsaved.current.trim()
+      if (left !== '') showToast(`Not added: ${left}`)
+    },
+    [],
+  )
   const write = () => {
     if (text.trim() === '') {
       setError(undefined)
@@ -103,14 +125,14 @@ function WriteBox({ athleteId, day, half }: { athleteId: AthleteId; day: DayOffs
     const step = undoStepOf(() => applyPlanChanges([{ kind: 'add', workout: w }, ...halvesInOrder([...sameDay, w])], `Added ${w.title}`))
     dismissAdded()
     if (step) dismissAdded = showUndoToast(`Added ${w.title}, ${fmtDuration(w.plannedDurationS)}.`, () => undoIfLatest(step))
-    setText('')
+    change('')
     setError(undefined)
   }
   return (
     <TextField
       label={`Add to ${WEEKDAYS[weekdayIndex(day)]} ${half}`}
       value={text}
-      onChange={setText}
+      onChange={change}
       onBlur={write}
       onKeyDown={(e) => {
         // Enter also accepts a word an input method is still composing. Safari marks that one only with 229.
@@ -136,13 +158,14 @@ export function NotebookWeek({
   today: DayOffset
   onOpen: (id: string) => void
 }) {
+  useBlocker(saveOpenBox)
   return (
     <div className={styles.week}>
       <p className={styles.total} data-numeric>
         <strong>{fmtDuration(summary.plannedDurationS)}</strong> planned
         {summary.target ? `, target ${fmtDuration(summary.target.hoursTarget * 3600)}` : ''}
       </p>
-      <p className={styles.meta}>Write a session in a box, such as run 1.30 (1 h 30 min) or easy 6km. Tap a session to change it.</p>
+      <p className={styles.meta}>Write a session in a box, such as run 1.30 (1 h 30 min) or easy 6km. Put sets after a comma: run 1.10, 15 x 1min. Tap a session to change or move it.</p>
       <ol className={styles.days} aria-label="Sessions by day">
         {summary.days.map((d) => {
           const anyTime = d.planned.filter((p) => halfOfDay(p.workout) === null)

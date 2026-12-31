@@ -338,6 +338,65 @@ describe('Calendar page', () => {
       expect(planned('t-mon')?.startMinute).toBe(1020)
     })
 
+    it('puts the sets after a comma in the note, and shows them on the page', async () => {
+      renderAt(week)
+      await screen.findByLabelText('Add to Friday AM')
+      write('Add to Friday AM', 'run 1.10, 15 x 1min')
+      expect(nextWeek().days[4]?.planned[0]?.workout).toMatchObject({ plannedDurationS: 4200, coachNote: '15 x 1min' })
+      expect(screen.getByText('15 x 1min')).toBeTruthy()
+    })
+
+    it('moves a session to another day in the editor, in its half of the day, and undoes it in one step', async () => {
+      renderAt(week)
+      await screen.findByLabelText('Add to Wednesday PM')
+      write('Add to Wednesday PM', 'bike 2')
+      write('Add to Monday AM', 'swim 1')
+      fireEvent.click(screen.getByRole('button', { name: /^Swim/ }))
+      await screen.findByRole('button', { name: 'Save session' })
+      const length = screen.getByRole('textbox', { name: 'Duration' })
+      fireEvent.change(length, { target: { value: '1.30' } })
+      fireEvent.blur(length)
+      fireEvent.click(screen.getByRole('button', { name: /Day$|^Day/ }))
+      fireEvent.click(await screen.findByRole('option', { name: /Wednesday/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Save session' }))
+      expect(nextWeek().days[2]?.planned.map((p) => [p.workout.title, p.workout.plannedDurationS])).toEqual([
+        ['Easy run', 1800],
+        ['Swim', 5400],
+        ['Bike', 7200],
+      ])
+      act(() => useLaree.getState().undo())
+      expect(nextWeek().days[0]?.planned.map((p) => p.workout.title)).toEqual(['Threshold run', 'Swim'])
+      expect(nextWeek().days[2]?.planned.map((p) => p.workout.title)).toEqual(['Easy run', 'Bike'])
+    })
+
+    it('saves the open box when the coach taps another athlete, and says so when it could not', async () => {
+      renderAt(week)
+      const type = async (box: string, text: string) => {
+        const input = await screen.findByLabelText(box)
+        act(() => input.focus())
+        fireEvent.change(input, { target: { value: text } })
+      }
+      await type('Add to Friday AM', 'run 1')
+      fireEvent.click(screen.getByRole('link', { name: 'Danial' }))
+      await waitFor(() => expect(nextWeek().days[4]?.planned.map((p) => p.workout.title)).toEqual(['Run']))
+      const messages = () => toastQueue.visibleToasts.map((t) => t.content.message)
+      expect(messages()).toEqual(['Added Run, 1:00.'])
+      await type('Add to Saturday AM', 'hill')
+      fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
+      await waitFor(() => expect(messages()).toContain('Not added: hill'))
+    })
+
+    it('saves the open box when the coach goes back', async () => {
+      const router = renderAt('/coach/calendar/danial?w=1')
+      await act(() => router.navigate(week))
+      const input = await screen.findByLabelText('Add to Friday AM')
+      act(() => input.focus())
+      fireEvent.change(input, { target: { value: 'run 1' } })
+      await act(() => router.navigate(-1))
+      await waitFor(() => expect(router.state.location.pathname).toBe('/coach/calendar/danial'))
+      expect(nextWeek().days[4]?.planned.map((p) => p.workout.title)).toEqual(['Run'])
+    })
+
     it('switches athlete with a tab and keeps the week', async () => {
       const router = renderAt(week)
       const tabs = await screen.findByRole('navigation', { name: 'Athletes' })
