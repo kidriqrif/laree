@@ -197,7 +197,7 @@ describe('registers switch only semantic tokens', () => {
   for (const reg of ['athlete', 'coach']) {
     it(`${reg} block has no raw colours and no palette or colour tokens`, () => {
       const bad = Object.entries(decls(block(`[data-register="${reg}"]`))).filter(
-        ([k, val]) => /#[0-9a-f]{3,8}b/i.test(val) || /^--(palette|color|sport|zone|status|series)-/.test(k),
+        ([k, val]) => /#[0-9a-f]{3,8}\b/i.test(val) || /^--(palette|color|sport|zone|status|series)-/.test(k),
       )
       expect(bad).toEqual([])
     })
