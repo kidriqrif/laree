@@ -75,7 +75,7 @@ export function RoleSwitcher() {
       ) : (
         <>
           <span className={styles.label} id="viewing-as-label">
-            Prototype · viewing as
+            Demo, viewing as
           </span>
           <RadioPicker choice={choice} onChoose={choose} />
         </>
@@ -148,7 +148,7 @@ function CompactPicker({ choice, onChoose }: { choice: ViewerChoice; onChoose: (
         onClick={() => setOpen((o) => !o)}
       >
         <span className={styles.menuLabel}>
-          <span className={styles.menuPrefix}>Prototype · viewing as{' '}</span>
+          <span className={styles.menuPrefix}>Demo, viewing as{' '}</span>
           <span className={styles.menuName}>{personName(choice)}</span>
         </span>
         <IconChevronDown size={20} />

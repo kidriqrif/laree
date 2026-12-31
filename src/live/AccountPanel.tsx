@@ -73,7 +73,7 @@ export default function AccountPanel({ headingId = 'account-h' }: { headingId?: 
           Signed in as <strong>{account.email}</strong>
           <br />
           <span className={styles.small}>
-            {account.profile.role === 'coach' ? 'Coach' : 'Athlete'} · {account.profile.plan === 'premium' ? 'Premium' : 'Free'} plan
+            {account.profile.role === 'coach' ? 'Coach' : 'Athlete'}, {account.profile.plan === 'premium' ? 'Premium' : 'Free'} plan
           </span>
         </p>
         {account.profile.role === 'athlete' ? (

@@ -132,7 +132,7 @@ export function defaultMatch(options: readonly MatchOption[], prematched: string
 /** "Today · Run · Easy run": the sport is named once, so a "Run:" prefix on the title is dropped. */
 export function matchLabel(o: MatchOption, today: DayOffset): string {
   const { day, sport, title } = o.workout
-  return `${dayLabel(day, today)} · ${sportName(sport)} · ${sessionName(title, sport)}${o.logged ? ' (logged)' : ''}`
+  return `${dayLabel(day, today)}, ${sportName(sport)}, ${sessionName(title, sport)}${o.logged ? ' (logged)' : ''}`
 }
 
 /** The log the chosen session already has, if any. */

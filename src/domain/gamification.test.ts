@@ -494,7 +494,7 @@ describe('lap', () => {
   });
   it('text version', () => {
     const t = lapText(lap(base, 1));
-    expect(t.short).toBe("This week's lap: 50% of planned load done, plan by today 55%. Swim 50%, bike 40%, run 70%.");
+    expect(t.short).toBe("This week: 50% of planned load done, plan by today 55%. Swim 50%, bike 40%, run 70%.");
     expect(t.full).toEqual([
       'Swim: 50% of planned load, 0:30 of 1:00. Plan by today: 100%.',
       'Bike: 40% of planned load, 1:30 of 4:00. Plan by today: 50%.',

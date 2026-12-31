@@ -1,6 +1,5 @@
 import {
   Badge,
-  BibCard,
   Button,
   buttonClass,
   Card,
@@ -209,15 +208,6 @@ export function CoreGroup() {
           <Card flush>
             <p style={{ margin: 0, padding: 'var(--space-2)' }}>Holds a table or list edge to edge.</p>
           </Card>
-        </State>
-      </Specimen>
-
-      <Specimen name="BibCard" covers={['BibCard']} from={FROM} note="Race-bib card in the athlete register; a plain hairline box in the coach register.">
-        <State label="Default">
-          <BibCard figure="1:45:00" caption="Tempo run" mark={<SportMark sport="run" />} stub="Thu 12 Nov, 1 h 45 min" />
-        </State>
-        <State label="Without stub">
-          <BibCard figure="42" caption="Bike endurance" mark={<SportMark sport="bike" />} />
         </State>
       </Specimen>
 

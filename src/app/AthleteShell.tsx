@@ -47,12 +47,12 @@ export function AthleteShell() {
           <li>
             <Item to="/athlete/week" label="Week" icon={<IconWeek />} active={weekActive} />
           </li>
-          <li className={styles.logSlot}>
-            <Link to="/athlete/today?sheet=log" className={styles.log}>
-              <span className={styles.disc}>
+          <li>
+            <Link to="/athlete/today?sheet=log" className={`${styles.item} ${styles.log}`}>
+              <span className={styles.glyph}>
                 <IconPlus size={28} />
               </span>
-              <span className={styles.logLabel}>Log</span>
+              <span className={styles.label}>Log</span>
             </Link>
           </li>
           <li>

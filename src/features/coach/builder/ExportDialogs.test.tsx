@@ -154,7 +154,7 @@ describe('CalendarExport', () => {
   it('week export calls the ics exporter and names the file without spaces', async () => {
     const week = currentDay() - 2
     wrap(<CalendarExport athleteId="amir" weekStartDay={week} />)
-    expect(screen.getByRole('button', { name: 'Export session (.ics)' })).toHaveProperty('disabled', true)
+    expect(screen.queryByRole('button', { name: 'Export session (.ics)' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Export week (.ics)' }))
     await waitFor(() => expect(downloads).toHaveLength(1))
     expect(ics.weekIcs).toHaveBeenCalledTimes(1)

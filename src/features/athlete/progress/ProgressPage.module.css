@@ -4,16 +4,14 @@
     display: grid;
     gap: var(--space-6);
     min-inline-size: 0;
-    padding-block: var(--space-4) var(--space-10);
+    padding-block-end: var(--space-10);
   }
 
   .title,
   .heading {
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: "wdth" var(--font-display-wdth);
     font-weight: var(--font-display-weight);
-    font-style: var(--font-display-style);
   }
 
   .title {
@@ -43,9 +41,7 @@
   .countdown {
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: "wdth" var(--font-display-wdth);
     font-weight: var(--font-display-weight);
-    font-style: var(--font-display-style);
     font-size: var(--text-2xl);
     line-height: 1.1;
   }
@@ -123,16 +119,18 @@
 
   .shelf {
     display: grid;
-    gap: var(--space-5);
-    /* A bib needs about 16rem; narrower tracks pushed the second column off a phone screen. */
+    column-gap: var(--space-5);
+    /* A badge needs about 16rem; narrower tracks pushed the second column off a phone screen. */
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   }
 
   .badge {
     min-inline-size: 0;
     display: grid;
-    gap: var(--space-1);
-    align-content: start;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-block-start: var(--hairline) solid var(--color-rule);
   }
 
   .line {
@@ -140,38 +138,11 @@
     font-size: var(--text-sm);
   }
 
-  .tapeWrap {
-    position: relative;
-  }
-
-  /* The finish tape crosses the bib, parted in the middle. Static, so reduced motion needs nothing. */
-  .tape {
-    position: absolute;
-    inset-inline: 0;
-    inset-block-start: 38%;
-    block-size: 14px;
-    pointer-events: none;
-  }
-
-  .tapeL,
-  .tapeR {
-    position: absolute;
-    inset-block: 0;
-    inline-size: 42%;
-    background: var(--palette-sun);
-    border-block: 2px solid var(--palette-ink);
-  }
-
-  .tapeL {
-    inset-inline-start: -4px;
-    transform: rotate(-6deg);
-    transform-origin: left center;
-  }
-
-  .tapeR {
-    inset-inline-end: -4px;
-    transform: rotate(6deg);
-    transform-origin: right center;
+  .face {
+    font-size: var(--text-xl);
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 
   .errorTile {

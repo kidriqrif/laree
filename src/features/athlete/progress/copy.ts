@@ -100,13 +100,13 @@ export const BADGES: Record<BadgeKey, BadgeInfo> = {
   'new-threshold': { name: 'New threshold', face: 'New', how: 'Coach sets a new best FTP, threshold pace or CSS.', line: 'A new best threshold.' },
   'coach-kudos': { name: 'Coach kudos', face: 'Kudos', how: 'Get kudos from Coach for the first time.', line: 'Your first kudos from Coach.' },
   'check-in-7': { name: 'Seven mornings', face: '7', how: 'Check in seven days in a row.', line: 'Seven check-ins in a row.' },
-  'full-lap': { name: 'Full lap', face: 'Lap', how: 'A week with every session on plan and every rest day kept.', line: 'Every session on plan and every rest day kept.' },
-  'easy-lap': { name: 'Easy lap', face: 'Easy', how: 'A recovery week done as planned, rest days and all.', line: 'A recovery week done as planned, rest days and all.' },
+  'full-lap': { name: 'Full week', face: 'Full', how: 'A week with every session on plan and every rest day kept.', line: 'Every session on plan and every rest day kept.' },
+  'easy-lap': { name: 'Easy week', face: 'Easy', how: 'A recovery week done as planned, rest days and all.', line: 'A recovery week done as planned, rest days and all.' },
   comeback: { name: 'Comeback', face: 'Back', how: 'After time off unwell, a week that counts towards your streak with no caution.', line: 'Back on plan after time off unwell.' },
   'race-finisher': { name: 'Race finisher', face: 'Race', how: 'Cover at least 80% of every leg of a race on its day.', line: 'Finished a race.' },
 }
 
-/** New threshold shows its new value on the bib; a race finisher shows the race priority letter. */
+/** New threshold shows its new value on the badge; a race finisher shows the race priority letter. */
 export function badgeFace(award: BadgeAward, races: readonly Race[]): string {
   if (award.key === 'new-threshold') {
     const m = /to (.+)\.$/.exec(award.line ?? '')

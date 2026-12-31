@@ -273,7 +273,7 @@ export default function LibraryPage() {
                       {t.name}
                     </Link>
                     <span className={styles.meta}>
-                      {listDuration(t.estimatedDurationS)} · Load {Math.round(t.estimatedLoad)}
+                      {listDuration(t.estimatedDurationS)}, Load {Math.round(t.estimatedLoad)}
                     </span>
                   </li>
                 ))}

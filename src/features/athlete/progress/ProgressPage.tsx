@@ -9,7 +9,7 @@ import type { BadgeKey } from '../../../domain/gamification.ts'
 import { weekOfDay } from '../../../domain/time.ts'
 import { Bars, Sparkline, fmtDay, fmtNumber } from '../../../charts/index.ts'
 import type { BarDatum } from '../../../charts/index.ts'
-import { BibCard, Card, Chip, EmptyState } from '../../../ui/core/index.ts'
+import { Card, EmptyState } from '../../../ui/core/index.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import {
   BADGES,
@@ -103,8 +103,8 @@ export default function ProgressPage() {
           <Card className={styles.race}>
             <p className={styles.countdown} data-testid="countdown">{countdownText(hero, today)}</p>
             <p className={styles.muted}>
-              {fmtDay(hero.day)}, priority <Chip>{hero.priority}</Chip>
-              {weeksText ? ` · ${weeksText}` : ''}
+              {fmtDay(hero.day)}, priority {hero.priority}
+              {weeksText ? `. ${weeksText}.` : ''}
             </p>
             {others.length > 0 ? (
               <ul className={styles.races} aria-label="Other races">
@@ -196,22 +196,15 @@ export default function ProgressPage() {
               const info = BADGES[a.key]
               return (
                 <li key={a.id} className={styles.badge} data-badge={a.key}>
-                  <div className={styles.tapeWrap}>
-                    <BibCard
-                      as="div"
-                      figure={badgeFace(a, data.races)}
-                      caption={info.name}
-                      stub={<span>{fmtDay(a.earnedDay)}</span>}
-                    />
-                    <span className={styles.tape} aria-hidden="true">
-                      <span className={styles.tapeL} />
-                      <span className={styles.tapeR} />
-                    </span>
-                  </div>
+                  <span className={styles.face} data-numeric>{badgeFace(a, data.races)}</span>
+                  <div>
+                    <strong>{info.name}</strong>
+                  <span className={styles.muted}> {fmtDay(a.earnedDay)}</span>
                   <p className={styles.line}>{badgeLine(a)}</p>
                   {activityIds.has(a.sourceItemId) ? (
                     <Link className={styles.link} to={`/athlete/activity/${a.sourceItemId}`}>Open the activity</Link>
                   ) : null}
+                  </div>
                 </li>
               )
             })}

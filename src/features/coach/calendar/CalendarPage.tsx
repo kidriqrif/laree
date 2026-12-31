@@ -21,10 +21,9 @@ import {
   weekdayIndex,
 } from '../../../domain/time.ts'
 import type { AthleteId, DayOffset } from '../../../domain/types.ts'
-import { Button, EmptyState, IconButton, SportGlyph, StatusGlyph } from '../../../ui/core/index.ts'
+import { Button, EmptyState, IconButton, SportMark, StatusGlyph } from '../../../ui/core/index.ts'
 import type { SportKey } from '../../../ui/core/index.ts'
 import { statusOf } from '../../shared/activity/format.ts'
-import { AthleteSwitcher } from '../AthleteSwitcher.tsx'
 import { Switch } from '../../../ui/form/index.ts'
 import { DragGrid } from '../../../ui/data/index.ts'
 import type { DragGridColumn, DragGridMove } from '../../../ui/data/index.ts'
@@ -33,6 +32,7 @@ import { Dialog, showToast, showUndoToast } from '../../../ui/overlay/index.ts'
 import { CalendarExport } from './CalendarExport.tsx'
 import { AthleteTabs, NotebookWeek } from './NotebookWeek.tsx'
 import { SuggestSlot } from './SuggestSlot.tsx'
+import { sessionName } from '../../shared/activity/format.ts'
 import styles from './CalendarPage.module.css'
 import { canHide, halfOfDay, newSession, undoIfLatest, undoStepOf } from './sessionModel.ts'
 
@@ -82,9 +82,9 @@ function SessionChip({ item, onOpen }: { item: PlannedItem; onOpen: (id: string)
   return (
     <span className={styles.chip}>
       <span className={styles.chipHead}>
-        {sport ? <SportGlyph sport={sport} size={16} /> : null}
+        {sport ? <SportMark sport={sport} size={18} /> : null}
         <AriaButton className={styles.titleButton} onPress={() => onOpen(workout.id)}>
-          {workout.title}
+          {sessionName(workout.title, workout.sport)}
         </AriaButton>
       </span>
       <span className={styles.chipMeta} data-numeric>
@@ -344,8 +344,11 @@ export default function CalendarPage() {
   const conflictOther = conflict ? plannedAll.find((p) => p.id === conflict.otherId) : undefined
   const conflictMoving = conflict ? plannedAll.find((p) => p.id === conflict.id) : undefined
 
+  const exportButtons = <CalendarExport athleteId={athleteId} weekStartDay={firstDay} selectedWorkoutId={editing ?? undefined} />
+
   return (
     <section className={styles.page} data-screen="C3">
+      <AthleteTabs value={athleteId} search={search.toString()} />
       <header className={styles.header}>
         <div className={styles.titleBlock}>
           <h1 className={styles.title}>Calendar</h1>
@@ -357,7 +360,6 @@ export default function CalendarPage() {
           </p>
         </div>
         <div className={styles.toolbar}>
-          {readOnly ? <AthleteTabs value={athleteId} search={search.toString()} /> : <AthleteSwitcher value={athleteId} onChange={goAthlete} />}
           <div className={styles.weekNav}>
             <IconButton aria-label="Previous week" onPress={() => setOffset(offset - 1)}>
               <IconChevronLeft aria-hidden="true" />
@@ -374,7 +376,7 @@ export default function CalendarPage() {
               Add session
             </Button>
           )}
-          <CalendarExport athleteId={athleteId} weekStartDay={firstDay} selectedWorkoutId={editing ?? undefined} />
+          {readOnly ? null : exportButtons}
           <SuggestSlot athleteId={athleteId} weekStartDay={lastDay + 1} />
         </div>
       </header>
@@ -403,7 +405,10 @@ export default function CalendarPage() {
       ) : null}
 
       {readOnly ? (
-        <NotebookWeek key={`${athleteId}-${week}`} athleteId={athleteId} summary={summary} today={today} onOpen={setEditing} also={also.ids} onAlso={(ids) => setAlso({ of: athleteId, ids })} />
+        <>
+          <NotebookWeek key={`${athleteId}-${week}`} athleteId={athleteId} summary={summary} today={today} onOpen={setEditing} also={also.ids} onAlso={(ids) => setAlso({ of: athleteId, ids })} />
+          <div className={styles.toolbar}>{exportButtons}</div>
+        </>
       ) : (
         <div className={styles.board} onFocusCapture={() => setFocusDay(columnDayOfFocus())}>
           <DragGrid

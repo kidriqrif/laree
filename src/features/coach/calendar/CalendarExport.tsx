@@ -39,20 +39,11 @@ export function CalendarExport({ athleteId, weekStartDay, selectedWorkoutId }: C
 
   return (
     <>
-      <Button
-        variant="secondary"
-        isDisabled={!selectedWorkoutId || busy !== null}
-        isPending={busy === 'session'}
-        aria-describedby={selectedWorkoutId ? undefined : 'cal-export-hint'}
-        onPress={() => void run('session')}
-      >
-        Export session (.ics)
-      </Button>
-      {selectedWorkoutId ? null : (
-        <span id="cal-export-hint" hidden>
-          Open a session to export it on its own.
-        </span>
-      )}
+      {selectedWorkoutId ? (
+        <Button variant="secondary" isDisabled={busy !== null} isPending={busy === 'session'} onPress={() => void run('session')}>
+          Export session (.ics)
+        </Button>
+      ) : null}
       <Button variant="secondary" isDisabled={busy !== null} isPending={busy === 'week'} onPress={() => void run('week')}>
         Export week (.ics)
       </Button>

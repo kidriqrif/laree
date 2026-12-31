@@ -482,30 +482,30 @@ export function summariseValues(ruleId: FlagRuleId, v: FlagValues, on?: string):
   const at = on ? ` on ${on}` : '';
   switch (ruleId) {
     case 'hrv-low':
-      return `7-day average ${n0(v.avg7)} ms${on ? ` to ${on}` : ''} (${n0(v.readings)} readings) · usual ${n0(v.mean)} ms ± ${n0(v.sd)} · line ${n0(v.line)} ms`;
+      return `7-day average ${n0(v.avg7)} ms${on ? ` to ${on}` : ''} (${n0(v.readings)} readings); usual ${n0(v.mean)} ms ± ${n0(v.sd)}; line ${n0(v.line)} ms`;
     case 'rhr-high':
       return on
-        ? `${n0(v.today)} bpm on ${on}, ${n0(v.yesterday)} bpm the day before · baseline ${n0(v.mean)} bpm · +${n0(v.diffToday)} and +${n0(v.diffYesterday)}`
-        : `${n0(v.today)} bpm this morning, ${n0(v.yesterday)} bpm yesterday · baseline ${n0(v.mean)} bpm · +${n0(v.diffToday)} and +${n0(v.diffYesterday)}`;
+        ? `${n0(v.today)} bpm on ${on}, ${n0(v.yesterday)} bpm the day before; baseline ${n0(v.mean)} bpm; +${n0(v.diffToday)} and +${n0(v.diffYesterday)}`
+        : `${n0(v.today)} bpm this morning, ${n0(v.yesterday)} bpm yesterday; baseline ${n0(v.mean)} bpm; +${n0(v.diffToday)} and +${n0(v.diffYesterday)}`;
     case 'sleep-short':
       return on
-        ? `${n1(v.last)} h the night to ${on}, ${n1(v.before)} h the night before · 7-day average ${n1(v.avg7)} h`
-        : `${n1(v.last)} h last night, ${n1(v.before)} h the night before · 7-day average ${n1(v.avg7)} h`;
+        ? `${n1(v.last)} h the night to ${on}, ${n1(v.before)} h the night before; 7-day average ${n1(v.avg7)} h`
+        : `${n1(v.last)} h last night, ${n1(v.before)} h the night before; 7-day average ${n1(v.avg7)} h`;
     case 'soreness-high':
       return (
         (on ? `Soreness ${n0(v.today)} on ${on}, ${n0(v.yesterday)} the day before` : `Soreness ${n0(v.today)} today, ${n0(v.yesterday)} yesterday`) +
-        (v.load3 === undefined ? '' : ` · last 3 days' load ${n0(v.load3)}`)
+        (v.load3 === undefined ? '' : `; last 3 days' load ${n0(v.load3)}`)
       );
     case 'mood-low-under-load':
-      return `Mood ${n0(v.mood)}${on ? at : ' today'} · Form ${near(Number(v.form), -25)} (Fitness ${n0(v.fitness)}, Fatigue ${n0(v.fatigue)}) · Ramp ${plus1(v.ramp)}`;
+      return `Mood ${n0(v.mood)}${on ? at : ' today'}; Form ${near(Number(v.form), -25)} (Fitness ${n0(v.fitness)}, Fatigue ${n0(v.fatigue)}); Ramp ${plus1(v.ramp)}`;
     case 'ramp-high':
       return on
-        ? `Ramp +${near(Number(v.ramp), 8)} in the week to ${on} · Fitness ${n1(v.fitness)}, ${n1(v.fitnessWeekAgo)} a week before`
-        : `Ramp +${near(Number(v.ramp), 8)} · Fitness ${n1(v.fitness)} now, ${n1(v.fitnessWeekAgo)} a week ago`;
+        ? `Ramp +${near(Number(v.ramp), 8)} in the week to ${on}; Fitness ${n1(v.fitness)}, ${n1(v.fitnessWeekAgo)} a week before`
+        : `Ramp +${near(Number(v.ramp), 8)}; Fitness ${n1(v.fitness)} now, ${n1(v.fitnessWeekAgo)} a week ago`;
     case 'form-deep':
-      return `Form ${near(Number(v.form), -30)} (Fitness ${n0(v.fitness)}, Fatigue ${n0(v.fatigue)})${at} · ${ordinal(Number(v.daysBelow))} day below ${MINUS}30`;
+      return `Form ${near(Number(v.form), -30)} (Fitness ${n0(v.fitness)}, Fatigue ${n0(v.fatigue)})${at}; ${ordinal(Number(v.daysBelow))} day below ${MINUS}30`;
     case 'key-missed':
-      return `Missed: ${String(v.missed)} · ${n0(v.done)} of ${n0(v.planned)} key sessions done`;
+      return `Missed: ${String(v.missed)}; ${n0(v.done)} of ${n0(v.planned)} key sessions done`;
   }
 }
 
@@ -531,7 +531,10 @@ export function flagValuesLine(
  * Every dated line keeps its date in this part, so a short row never passes old values off as new.
  */
 export function flagValuesShort(f: FlagRecord, today: number, dayLabel: (day: number) => string): string {
-  return flagValuesLine(f, 'latest', today, dayLabel).split(' · ')[0] ?? '';
+  const line = flagValuesLine(f, 'latest', today, dayLabel);
+  // A missed session's own name can hold a semicolon, so that line is cut at its last one.
+  const end = f.ruleId === 'key-missed' ? line.lastIndexOf('; ') : line.indexOf('; ');
+  return end === -1 ? line : line.slice(0, end);
 }
 
 

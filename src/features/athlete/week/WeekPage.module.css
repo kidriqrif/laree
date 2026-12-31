@@ -4,7 +4,7 @@
     gap: var(--space-4);
     max-inline-size: var(--column-max);
     margin-inline: auto;
-    padding-block: var(--space-4);
+    padding-block-end: var(--space-4);
     touch-action: pan-y;
   }
 
@@ -61,7 +61,6 @@
 
   .days {
     display: grid;
-    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -69,15 +68,16 @@
 
   .day {
     display: grid;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border: var(--hairline) solid var(--color-rule);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
+    padding-block: var(--space-3);
+    border-block-start: var(--hairline) solid var(--color-rule-strong);
   }
 
   .day[data-today='true'] {
-    border-color: var(--color-text);
+    border-block-start: 3px solid var(--color-text);
+  }
+
+  .now {
+    font-size: var(--text-sm);
   }
 
   .dayHead {
@@ -104,7 +104,6 @@
 
   .items {
     display: grid;
-    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -116,9 +115,7 @@
     align-items: center;
     gap: var(--space-2);
     min-block-size: var(--target-min);
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-control);
-    background: var(--color-bg);
+    padding-block: var(--space-1);
     color: var(--color-text);
     text-decoration: none;
   }
@@ -149,9 +146,8 @@
   .totals {
     display: grid;
     gap: var(--space-3);
-    padding: var(--space-4);
-    border: var(--hairline) solid var(--color-rule);
-    border-radius: var(--radius-card);
+    padding-block-start: var(--space-4);
+    border-block-start: var(--hairline) solid var(--color-rule-strong);
   }
 
   .totalsHead {

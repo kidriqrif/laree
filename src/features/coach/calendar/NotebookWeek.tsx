@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Button as AriaButton } from 'react-aria-components/Button'
 import { Link, useBlocker } from 'react-router'
-import { ATHLETES } from '../../../app/people.ts'
+import { ATHLETES, tabColour } from '../../../app/people.ts'
 import { fmtDay, fmtDuration } from '../../../charts/index.ts'
 import type { PlannedItem, selectWeek } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { WEEKDAYS, weekdayIndex } from '../../../domain/time.ts'
 import type { AthleteId, DayOffset, PlannedWorkout } from '../../../domain/types.ts'
-import { Button, SportGlyph } from '../../../ui/core/index.ts'
+import { Button, SportMark } from '../../../ui/core/index.ts'
 import { TextField } from '../../../ui/form/index.ts'
 import { showToast, showUndoToast } from '../../../ui/overlay/index.ts'
 import { AlsoFor, namesOf } from './AlsoFor.tsx'
+import { sessionName } from '../../shared/activity/format.ts'
 import styles from './NotebookWeek.module.css'
 import { addInOrder, canHide, halfOfDay, sessionFromShorthand, undoIfLatest, undoStepOf } from './sessionModel.ts'
 import type { Half } from './sessionModel.ts'
@@ -38,12 +40,13 @@ export function AthleteTabs({ value, search }: { value: AthleteId; search: strin
   }, [value])
   if (ATHLETES.length < 2) return null
   return (
-    <nav ref={tabs} className={styles.tabs} aria-label="Athletes">
+    <nav ref={tabs} className={styles.tabs} style={{ '--tab': tabColour(value) } as CSSProperties} aria-label="Athletes">
       {ATHLETES.map((a) => (
         <Link
           key={a.id}
           to={{ pathname: `/coach/calendar/${a.id}`, search }}
           className={styles.tab}
+          style={{ '--tab': tabColour(a.id) } as CSSProperties}
           aria-current={a.id === value ? 'page' : undefined}
         >
           {a.name}
@@ -72,9 +75,9 @@ function Session({ item, onOpen }: { item: PlannedItem; onOpen: (id: string) => 
           onOpen(w.id)
         }}
       >
-        {w.sport === 'other' ? null : <SportGlyph sport={w.sport} size={16} />}
+        {w.sport === 'other' ? null : <SportMark sport={w.sport} size={18} />}
         <span className={styles.sessionText}>
-          <span className={styles.sessionTitle}>{w.title}</span>
+          <span className={styles.sessionTitle}>{sessionName(w.title, w.sport)}</span>
           <span className={styles.meta} data-numeric>
             {w.plannedDistanceM ? `${Math.round(w.plannedDistanceM / 10) / 100} km, ` : ''}
             {fmtDuration(w.plannedDurationS)}
@@ -172,49 +175,58 @@ export function NotebookWeek({
         <strong>{fmtDuration(summary.plannedDurationS)}</strong> planned
         {summary.target ? `, target ${fmtDuration(summary.target.hoursTarget * 3600)}` : ''}
       </p>
-      <p className={styles.meta}>Write a session in a box, such as run 1.30 (1 h 30 min) or easy 6km. Put sets after a comma: run 1.10, 15 x 1min. Tap a session to change or move it.</p>
       <AlsoFor label="Also write for" athleteId={athleteId} value={also} onChange={onAlso} />
+      <div className={styles.columns} aria-hidden="true">
+        <span />
+        <span>AM</span>
+        <span>PM</span>
+      </div>
       <ol className={styles.days} aria-label="Sessions by day">
         {summary.days.map((d) => {
+          const weekday = WEEKDAYS[weekdayIndex(d.day)] ?? ''
+          const date = fmtDay(d.day)
           const anyTime = d.planned.filter((p) => halfOfDay(p.workout) === null)
           return (
-            <li key={d.day} className={styles.day}>
+            <li key={d.day} className={styles.day} data-today={d.day === today || undefined}>
               <div className={styles.dayHead}>
                 <h2 className={styles.dayName}>
-                  {WEEKDAYS[weekdayIndex(d.day)]} {fmtDay(d.day)}
+                  <span className="sr-only">
+                    {weekday} {date}
+                  </span>
+                  <span aria-hidden="true">{weekday.slice(0, 3)}</span>
+                  <span aria-hidden="true">{date.split(' ')[0]}</span>
                 </h2>
                 <span className={styles.dayTotal} data-numeric>
                   {d.planned.length > 0 ? fmtDuration(sum(d.planned.map((p) => p.workout.plannedDurationS))) : 'Rest'}
                 </span>
               </div>
               {anyTime.length > 0 ? (
-                <ul className={styles.sessions} aria-label="Any time">
+                <ul className={`${styles.sessions} ${styles.anyTime}`} aria-label="Any time">
                   {anyTime.map((p) => (
                     <Session key={p.workout.id} item={p} onOpen={onOpen} />
                   ))}
                 </ul>
               ) : null}
-              <div className={styles.halves}>
-                {(['AM', 'PM'] as const).map((half) => {
-                  const items = d.planned.filter((p) => halfOfDay(p.workout) === half)
-                  if (d.day < today && items.length === 0) return null
-                  return (
-                    <div key={half} className={styles.half}>
-                      <h3 className={styles.halfName}>{half}</h3>
-                      <ul className={styles.sessions}>
-                        {items.map((p) => (
-                          <Session key={p.workout.id} item={p} onOpen={onOpen} />
-                        ))}
-                      </ul>
-                      {d.day < today ? null : <WriteBox athleteId={athleteId} also={also} day={d.day} half={half} />}
-                    </div>
-                  )
-                })}
-              </div>
+              {(['AM', 'PM'] as const).map((half) => {
+                const items = d.planned.filter((p) => halfOfDay(p.workout) === half)
+                if (d.day < today && items.length === 0) return <div key={half} className={styles.half} />
+                return (
+                  <div key={half} className={styles.half}>
+                    <h3 className="sr-only">{half}</h3>
+                    <ul className={styles.sessions}>
+                      {items.map((p) => (
+                        <Session key={p.workout.id} item={p} onOpen={onOpen} />
+                      ))}
+                    </ul>
+                    {d.day < today ? null : <WriteBox athleteId={athleteId} also={also} day={d.day} half={half} />}
+                  </div>
+                )
+              })}
             </li>
           )
         })}
       </ol>
+      <p className={styles.meta}>Write a session in a box, such as run 1.30 (1 h 30 min) or easy 6km. Put sets after a comma: run 1.10, 15 x 1min. Tap a session to change or move it.</p>
     </div>
   )
 }

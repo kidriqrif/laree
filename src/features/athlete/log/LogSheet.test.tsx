@@ -79,7 +79,7 @@ describe('log sheet', () => {
     const dialog = screen.getByRole('dialog', { name: 'Log a session' })
     const today = matchOptions(data(), ME, currentDay()).find((o) => o.workout.day === currentDay() && !o.logged)!
     const name = sessionName(today.workout.title, today.workout.sport)
-    expect(within(dialog).getAllByText(new RegExp(`Today · .* · ${name}`)).length).toBeGreaterThan(0)
+    expect(within(dialog).getAllByText(new RegExp(`Today, .*, ${name}`)).length).toBeGreaterThan(0)
     const estimate = within(dialog).getByTestId('load-estimate').textContent ?? ''
     expect(estimate).toMatch(/^Load \d+, from .+, (high|medium|low) confidence$/)
     fireEvent.click(within(dialog).getByRole('button', { name: /Which session/ }))

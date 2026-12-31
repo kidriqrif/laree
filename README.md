@@ -6,7 +6,7 @@ Training planner for triathlon, running and cycling.
 
 *Laree* (la-REE) is a play on the Malay word *lari*, "run".
 
-Laree is for a coach and the athletes they train one-to-one. Athletes get a simple phone app: today's session, a quick log, a morning check-in and a lap that fills as the week goes. The coach gets a data-dense desktop tool: the whole team at a glance, flags from check-ins, a calendar, season plans, a workout builder and file exports.
+Laree is for a coach and the athletes they train one-to-one. Athletes get a simple phone app: today's session, a quick log, a morning check-in and a bar for each sport that fills as the week goes. The coach gets a data-dense desktop tool: the whole team at a glance, flags from check-ins, a calendar, season plans, a workout builder and file exports.
 
 **Status:** two builds from one code base.
 
@@ -35,18 +35,18 @@ The seed holds 16 weeks of history and 12 weeks of plan for three fictional athl
 
 ### Start (IA 7.7)
 
-1. Open the live site. `#/` shows the role picker, "Who are you today?", with a bib card each for Coach, Amir, Danial and Irfan.
+1. Open the live site. `#/` shows the role picker, "Who are you today?", with a block each for Coach, Amir, Danial and Irfan.
 2. Make the window phone-sized (about 390 px wide), or open the site on a phone. Press Amir's card. You land on `#/athlete/today`, viewing as Amir. The bar at the top is the prototype switcher. Below 600 px it is one button, "Prototype · viewing as Amir", that opens a list of people. Beside it, a chevron button ("More" on wider screens; a screen reader calls it "Prototype menu") holds Role picker, Brand board, UI kit and Reset demo data.
 
 ### Athlete, on a phone-sized window (IA 7.1, 7.2)
 
-3. Today shows Amir's session as a bib card, with "Key session" and "Coach's note" where the plan has them. Amir's key sessions are on Wednesday, Saturday and Sunday. Coach's notes are on Saturday and Sunday. Press the card. `#/athlete/workout/:id` lists the steps at Amir's own targets. "← Back" returns to Today. On a rest day Today shows a "Rest day" bib instead, and the raised "Log" button in the bottom bar still works.
-4. Press "Log it" under the bib, or the raised "Log" button. The "Log a session" sheet opens at `#/athlete/today?sheet=log`, with today's session chosen under "Which session?". On a Monday, a rest day, there is no "Log it", and the raised "Log" opens with "Not planned" chosen.
+3. Today shows Amir's session in a block of the sport's colour, with its steps, "Key session" and "Coach's note" where the plan has them. Amir's key sessions are on Wednesday, Saturday and Sunday. Coach's notes are on Saturday and Sunday. Press the block. `#/athlete/workout/:id` lists the steps at Amir's own targets. "← Back" returns to Today. On a rest day Today shows a "Rest day" block instead, and the "Log" button in the bottom bar still works.
+4. Press "Log it" under the steps, or "Log" in the bottom bar. The "Log a session" sheet opens at `#/athlete/today?sheet=log`, with today's session chosen under "Which session?". On a Monday, a rest day, there is no "Log it", and "Log" in the bar opens with "Not planned" chosen.
 5. Pick a method:
    - "Quick log": duration, distance (optional), effort from 1 to 10 and a note. The sheet shows the load estimate. Press "Save".
    - "Import file": drop a .FIT, .GPX or .TCX file, then press "Save". The file marks today's session done only if it is the same sport and from today. Otherwise it saves as its own activity. A file dated in the future, from before the 16 weeks of history, or already saved is refused.
    - "Sync device" (**simulated**): no watch is connected. "Sync now" makes a realistic session from the plan, and the toast says "(simulated)".
-6. Back on Today the session shows as done, with its result band and its Load, and "See activity" replaces "Log it". On a rest day, or when the log does not match the plan, it shows as an unplanned row instead. The "This week" lap fills in. Press "This week" to open Week.
+6. Back on Today the session shows as done, with its result band and its Load, and "See activity" replaces "Log it". On a rest day, or when the log does not match the plan, it shows as an unplanned row instead. The "This week" bars move on. Press "This week" to open Week.
 7. Press "Today" in the bottom bar. Then switch to Danial: press "Prototype · viewing as Amir" and choose Danial. Switching keeps the section you are on, so you stay on Today. The strip on Today reads "Morning check-in", with "Not today" and "Check in". On a Monday Danial has already checked in, so the strip shows his values and "Edit" instead.
 8. Press "Check in" ("Edit" on a Monday). "How am I this morning?" opens at `#/athlete/today?sheet=check-in`. Set "Sleep last night", "Soreness" and "Mood". Resting heart rate and HRV come "From your watch (simulated)" and can be changed. Press "Submit" ("Update" on a Monday). A toast says "Shared with Coach", and the strip reads, for example, "Checked in. Sleep 7 h. Soreness 2. Mood 4."
 
@@ -117,7 +117,7 @@ Every screen is a hash route, such as `#/athlete/today`, and the build uses a re
 | `src/features` | Screens, in `athlete/`, `coach/` and `shared/`. |
 | `src/domain` | Training logic with no UI: load and fitness metrics, baselines and flags, plans, workout steps and rewards. |
 | `src/data` | Seeded mock data, the store, selectors, saving on the device (localStorage in the demo, IndexedDB in the live app) and migrations. |
-| `src/charts` | Charts: the track lap, the Fitness chart, bars, bullet, best-effort curve, heatmap, zone bar and sparkline. |
+| `src/charts` | Charts: the week bars, the Fitness chart, bars, bullet, best-effort curve, heatmap, zone bar and sparkline. |
 | `src/io` | File import (.FIT, .GPX, .TCX) and export (.zwo, .fit, .mrc, .erg, .ics). |
 | `src/ai` | AI consent rules and the simulated AI output. |
 | `src/ui` | Shared components: core, form, data, overlay, icons and brand. |

@@ -27,7 +27,7 @@
     padding-inline: var(--space-1);
     border: var(--hairline) solid currentcolor;
     border-radius: var(--radius-1);
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-size: var(--text-sm);
   }
 

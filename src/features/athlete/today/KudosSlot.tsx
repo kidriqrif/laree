@@ -39,7 +39,7 @@ export function KudosSlot({ athleteId }: { athleteId: AthleteId }) {
       <p>{card.message ?? 'Nice work.'}</p>
       <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
         {activity ? <Link to={`/athlete/activity/${activity.id}`}>{activity.title}</Link> : 'This week'}
-        {' · '}
+        {', '}
         {when(currentDay() - card.day)}
       </p>
     </Card>

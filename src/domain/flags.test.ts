@@ -541,16 +541,16 @@ describe('explanations', () => {
 
   it('matches the spec examples', () => {
     expect(summariseValues('hrv-low', samples['hrv-low'] ?? {})).toBe(
-      '7-day average 66 ms (6 readings) · usual 72 ms ± 6 · line 69 ms',
+      '7-day average 66 ms (6 readings); usual 72 ms ± 6; line 69 ms',
     );
     expect(summariseValues('rhr-high', samples['rhr-high'] ?? {})).toBe(
-      '56 bpm this morning, 55 bpm yesterday · baseline 48 bpm · +8 and +7',
+      '56 bpm this morning, 55 bpm yesterday; baseline 48 bpm; +8 and +7',
     );
     expect(summariseValues('mood-low-under-load', samples['mood-low-under-load'] ?? {})).toBe(
-      'Mood 2 today · Form −28 (Fitness 61, Fatigue 89) · Ramp +6.1',
+      'Mood 2 today; Form −28 (Fitness 61, Fatigue 89); Ramp +6.1',
     );
     expect(summariseValues('form-deep', samples['form-deep'] ?? {})).toBe(
-      'Form −32 (Fitness 70, Fatigue 102) · 2nd day below −30',
+      'Form −32 (Fitness 70, Fatigue 102); 2nd day below −30',
     );
     expect(summariseValues('soreness-high', { today: 4, yesterday: 5 })).toBe('Soreness 4 today, 5 yesterday');
   });
@@ -558,11 +558,11 @@ describe('explanations', () => {
   it('dates values measured on an earlier day instead of saying today', () => {
     expect(summariseValues('soreness-high', { today: 5, yesterday: 4 }, '9 Nov')).toBe('Soreness 5 on 9 Nov, 4 the day before');
     expect(summariseValues('rhr-high', samples['rhr-high'] ?? {}, '9 Nov')).toBe(
-      '56 bpm on 9 Nov, 55 bpm the day before · baseline 48 bpm · +8 and +7',
+      '56 bpm on 9 Nov, 55 bpm the day before; baseline 48 bpm; +8 and +7',
     );
-    expect(summariseValues('mood-low-under-load', samples['mood-low-under-load'] ?? {}, '9 Nov')).toMatch(/^Mood 2 on 9 Nov · /);
+    expect(summariseValues('mood-low-under-load', samples['mood-low-under-load'] ?? {}, '9 Nov')).toMatch(/^Mood 2 on 9 Nov; /);
     expect(summariseValues('sleep-short', { last: 5.4, before: 5.6, avg7: 6.2 }, '9 Nov')).toBe(
-      '5.4 h the night to 9 Nov, 5.6 h the night before · 7-day average 6.2 h',
+      '5.4 h the night to 9 Nov, 5.6 h the night before; 7-day average 6.2 h',
     );
     for (const id of RULE_IDS) {
       const text = summariseValues(id, samples[id] ?? {}, '9 Nov');
@@ -585,7 +585,7 @@ describe('explanations', () => {
 
   it('dates ramp values by the day before the check, the day its Fitness is read', () => {
     expect(summariseValues('ramp-high', samples['ramp-high'] ?? {}, '9 Nov')).toBe(
-      'Ramp +9 in the week to 9 Nov · Fitness 58.4, 49.2 a week before',
+      'Ramp +9 in the week to 9 Nov; Fitness 58.4, 49.2 a week before',
     );
     const rec = {
       ruleId: 'ramp-high',
@@ -595,8 +595,8 @@ describe('explanations', () => {
       valuesLatest: samples['ramp-high'],
     } as unknown as FlagRecord;
     // Checked today, but Fitness is read up to yesterday: never "now".
-    expect(flagValuesLine(rec, 'latest', 92, label)).toBe('Ramp +9 in the week to day 91 · Fitness 58.4, 49.2 a week before');
-    expect(flagValuesLine(rec, 'open', 92, label)).toBe('Ramp +9 in the week to day 89 · Fitness 57.0, 48.5 a week before');
+    expect(flagValuesLine(rec, 'latest', 92, label)).toBe('Ramp +9 in the week to day 91; Fitness 58.4, 49.2 a week before');
+    expect(flagValuesLine(rec, 'open', 92, label)).toBe('Ramp +9 in the week to day 89; Fitness 57.0, 48.5 a week before');
   });
 
   it('keeps the date in the compact values line of every dated rule', () => {
@@ -606,8 +606,14 @@ describe('explanations', () => {
       const rec = { ruleId: id, openedDay: 90, lastTrueDay: 90, valuesAtOpen: samples[id], valuesLatest: samples[id] } as unknown as FlagRecord;
       const short = flagValuesShort(rec, 96, label);
       expect(`${id}: ${short}`).toContain(id === 'ramp-high' ? 'day 89' : 'day 90');
-      expect(`${id}: ${short}`).not.toContain(' · ');
+      expect(`${id}: ${short}`).not.toContain('; ');
     }
+  });
+
+  it('keeps a missed session name whole when it holds a semicolon', () => {
+    const values = { missed: 'Intervals; hills', done: 1, planned: 3 };
+    const rec = { ruleId: 'key-missed', openedDay: 90, lastTrueDay: 90, valuesAtOpen: values, valuesLatest: values } as unknown as FlagRecord;
+    expect(flagValuesShort(rec, 96, label)).toBe('Missed: Intervals; hills');
   });
 
   it('shows more decimals when rounding would hide the threshold', () => {

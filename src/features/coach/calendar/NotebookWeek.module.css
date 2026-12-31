@@ -1,10 +1,12 @@
 @layer components {
+  /* Sticky notes along the top of the page. The open one stands taller, and its colour runs across under them all. */
   .tabs {
     display: flex;
-    gap: var(--space-1);
+    align-items: flex-end;
+    gap: 3px;
     max-inline-size: 100%;
     overflow-x: auto;
-    border-block-end: var(--rule-weight) solid var(--color-rule-strong);
+    border-block-end: 6px solid var(--tab);
   }
 
   .tab {
@@ -12,18 +14,26 @@
     flex: none;
     align-items: center;
     min-block-size: var(--target-min);
-    padding-inline: var(--space-3);
-    border: var(--hairline) solid var(--color-rule-strong);
-    border-block-end: 0;
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-weight: 700;
+    padding-inline: var(--space-4);
+    border-radius: 4px 4px 0 0;
+    background: var(--tab);
+    color: var(--palette-ink);
     text-decoration: none;
   }
 
   .tab[aria-current] {
-    background: var(--color-text);
-    color: var(--color-bg);
+    min-block-size: calc(var(--target-min) + 8px);
+    font-size: var(--text-lg);
+    font-weight: 700;
+  }
+
+  .tab:hover {
+    text-decoration: underline;
+  }
+
+  .tab:focus-visible {
+    outline-color: var(--palette-ink);
+    outline-offset: calc(-2 * var(--focus-ring-width));
   }
 
   .week,
@@ -31,15 +41,17 @@
   .sessions {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  .week {
+    gap: var(--space-2);
+  }
+
   .total,
-  .dayName,
-  .halfName {
+  .dayName {
     margin: 0;
     font-size: var(--text-sm);
   }
@@ -48,37 +60,77 @@
     font-size: var(--text-lg);
   }
 
+  /* A ruled page: a day a line, with an AM and a PM cell. */
+  .columns,
   .day {
     display: grid;
-    gap: var(--space-2);
-    padding-block: var(--space-2) var(--space-3);
-    border-block-start: var(--rule-weight) solid var(--color-rule-strong);
+    grid-template-columns: 3.25rem repeat(2, minmax(0, 1fr));
+  }
+
+  .columns {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .columns > span + span {
+    padding-inline: var(--space-2);
+  }
+
+  .day {
+    border-block-start: var(--hairline) solid var(--color-rule-strong);
+  }
+
+  .day:last-child {
+    border-block-end: var(--hairline) solid var(--color-rule-strong);
+  }
+
+  .day[data-today] .dayName {
+    background: var(--palette-sun);
+    color: var(--palette-ink);
   }
 
   .dayHead {
+    grid-row: 1 / span 2;
+    padding-block: var(--space-1);
+  }
+
+  .dayName {
     display: flex;
-    justify-content: space-between;
-    gap: var(--space-2);
+    gap: var(--space-1);
+    inline-size: fit-content;
+    white-space: nowrap;
   }
 
   .dayTotal {
+    color: var(--color-text-muted);
     font-size: var(--text-sm);
-    font-weight: 700;
-  }
-
-  .halves {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
   }
 
   .half {
-    display: grid;
     align-content: start;
-    gap: var(--space-1);
+    min-inline-size: 0;
+    padding: var(--space-1) var(--space-2);
+    border-inline-start: var(--hairline) solid var(--color-rule-strong);
   }
 
-  .halfName,
+  .anyTime {
+    grid-column: 2 / -1;
+    padding: var(--space-1) var(--space-2);
+    border-block-end: var(--hairline) solid var(--color-rule);
+    border-inline-start: var(--hairline) solid var(--color-rule-strong);
+  }
+
+  /* The box is the cell's own paper: no frame until it is written in. */
+  .half input {
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .meta {
+    color: var(--color-text-muted);
+  }
+
   .meta {
     color: var(--color-text-muted);
   }
@@ -90,8 +142,8 @@
 
   .session {
     display: flex;
-    align-items: center;
-    gap: var(--space-2);
+    align-items: flex-start;
+    gap: var(--space-1);
     inline-size: 100%;
     min-block-size: var(--target-min);
     padding: var(--space-1) 0;

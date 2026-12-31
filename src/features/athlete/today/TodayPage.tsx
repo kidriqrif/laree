@@ -2,7 +2,7 @@
 import { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useViewer } from '../../../app/viewer.ts'
-import { TrackLap } from '../../../charts/index.ts'
+import { WeekBars } from '../../../charts/index.ts'
 import { currentDay, selectUnseenBadges } from '../../../data/selectors.ts'
 import { thresholdsOn } from '../../../data/seed/people.ts'
 import { useLaree } from '../../../data/store.ts'
@@ -17,7 +17,7 @@ import { fmtWeekdayDate } from '../../shared/activity/format.ts'
 import { CheckInStrip } from './CheckInStrip.tsx'
 import { KudosSlot } from './KudosSlot.tsx'
 import { useOpenLog } from './logMatch.ts'
-import { MissedRow, RestBib, SessionBib, TomorrowRows, UnplannedResult, WithheldRows } from './SessionBib.tsx'
+import { MissedRow, RestDay, TodaySession, TomorrowRows, UnplannedResult, WithheldRows } from './TodaySession.tsx'
 import { TodaySkeleton } from './TodaySkeleton.tsx'
 import { PHASE_LABEL, raceLine, todayModel } from './todayModel.ts'
 import type { TodayModel } from './todayModel.ts'
@@ -42,8 +42,11 @@ export default function TodayPage() {
   const th = useMemo(() => thresholdsOn(athleteId, day, data.thresholds), [athleteId, day, data.thresholds])
   const ready = readiness === 'ready'
 
+  // The date sits in the same block of colour as the day's first session.
+  const hero = !ready ? undefined : model.kind === 'rest' ? 'rest' : model.kind === 'sessions' ? model.today.planned[0]?.workout.sport : undefined
+
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-sport={hero}>
       <header className={styles.head}>
         <h1 className={styles.title}>Today</h1>
         <p className={styles.dateline}>
@@ -72,14 +75,14 @@ function TodayBody({ model, th, athleteId }: { model: TodayModel; th: LoadThresh
 
   return (
     <div className={styles.body} data-today={model.kind}>
-      <BadgeSlot athleteId={athleteId} />
       <section aria-label={sessions.length > 1 ? 'First session today' : "Today's session"} className={styles.hero}>
         {lead ? (
-          <SessionBib item={lead} th={th} primary={lead.workout.id === primaryId} onLog={openLog} />
+          <TodaySession item={lead} th={th} primary={lead.workout.id === primaryId} onLog={openLog} />
         ) : (
           <Hero model={model} onLog={openLog} />
         )}
       </section>
+      <BadgeSlot athleteId={athleteId} />
 
       <ErrorBoundary fallback={notShown('The morning check-in could not be shown here. Everything else on Today still works.')}>
         <CheckInStrip athleteId={athleteId} day={model.day} />
@@ -91,7 +94,7 @@ function TodayBody({ model, th, athleteId }: { model: TodayModel; th: LoadThresh
             Also today
           </h2>
           {later.map((item) => (
-            <SessionBib key={item.workout.id} item={item} th={th} primary={item.workout.id === primaryId} onLog={openLog} />
+            <TodaySession key={item.workout.id} item={item} th={th} primary={item.workout.id === primaryId} onLog={openLog} />
           ))}
           {withheld.length > 0 ? (
             <ul role="list" className={styles.list}>
@@ -126,7 +129,7 @@ function TodayBody({ model, th, athleteId }: { model: TodayModel; th: LoadThresh
 }
 
 /**
- * A badge earned by a log or by Coach's kudos shows here once, at the top. The live region is always
+ * A badge earned by a log or by Coach's kudos shows here once, under today's session. The live region is always
  * there so the card is announced when it appears; the card's code loads only while a badge is unseen.
  */
 function BadgeSlot({ athleteId }: { athleteId: AthleteId }) {
@@ -200,17 +203,17 @@ function Hero({ model, onLog }: { model: TodayModel; onLog: (workoutId?: string)
     case 'rest':
       return (
         <>
-          <RestBib day={model.day} />
+          <RestDay />
           {unplanned}
         </>
       )
     case 'sessions':
-      // TodayBody draws the session bibs itself.
+      // TodayBody draws the sessions itself.
       return null
   }
 }
 
-/** The compact lap. The whole tile opens Week. */
+/** The week so far. The whole section opens Week. */
 function LapSection({ lap }: { lap: LapState }) {
   const headId = useId()
   return (
@@ -221,8 +224,8 @@ function LapSection({ lap }: { lap: LapState }) {
           <IconChevronRight size={20} />
         </Link>
       </h2>
-      <ErrorBoundary fallback={notShown('The lap could not be drawn. Week has the same numbers.')}>
-        <TrackLap lap={lap} size="compact" className={styles.lap} />
+      <ErrorBoundary fallback={notShown('The week could not be drawn here. The Week page has the same numbers.')}>
+        <WeekBars lap={lap} className={styles.lap} />
       </ErrorBoundary>
     </section>
   )

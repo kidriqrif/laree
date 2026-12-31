@@ -94,7 +94,7 @@
 
   .totals dd {
     margin: 0;
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-variant-numeric: tabular-nums;
     font-size: var(--text-lg);
   }
@@ -201,7 +201,7 @@
     display: grid;
     gap: var(--space-2);
     padding-inline-start: var(--space-3);
-    border-inline-start: var(--space-1) solid var(--color-rule-strong);
+    border-inline-start: var(--hairline) solid var(--color-rule-strong);
   }
 
   @media (prefers-reduced-motion: no-preference) {

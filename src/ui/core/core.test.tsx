@@ -4,7 +4,6 @@ import { darkTokens, GRAPHIC, lightTokens, TEXT, tokenContrast } from '../../sty
 import { ErrorBoundary } from './ErrorBoundary.tsx'
 import {
   Badge,
-  BibCard,
   Button,
   Card,
   Chip,
@@ -129,7 +128,7 @@ describe('Badge', () => {
   })
 })
 
-describe('Card, BibCard', () => {
+describe('Card', () => {
   it('Card renders as the requested element', () => {
     render(
       <Card as="section" aria-label="Summary" data-x="1">
@@ -139,15 +138,6 @@ describe('Card, BibCard', () => {
     expect(screen.getByRole('region', { name: 'Summary' }).getAttribute('data-x')).toBe('1')
   })
 
-  it('BibCard shows figure, caption, mark and stub with two decorative pin holes', () => {
-    const { container } = render(
-      <BibCard figure="1:45:00" caption="Long run" mark={<SportMark sport="run" />} stub={<span>Sun 9 Nov</span>} />,
-    )
-    expect(screen.getByText('1:45:00')).toBeTruthy()
-    expect(screen.getByText('Long run')).toBeTruthy()
-    expect(screen.getByText('Sun 9 Nov')).toBeTruthy()
-    expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(2)
-  })
 })
 
 describe('SportMark', () => {

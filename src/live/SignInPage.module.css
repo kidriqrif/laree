@@ -65,16 +65,12 @@
     align-self: start;
     display: grid;
     gap: var(--space-4);
-    padding: var(--space-6) var(--space-5);
-    border: 1px solid var(--color-rule);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
   }
 
   @media (width >= 56rem) {
     .card {
       align-self: center;
-      padding: var(--space-8);
+      padding-inline-start: var(--space-8);
     }
   }
 
@@ -125,7 +121,7 @@
 
   /* Six digits, spaced so each one reads on its own. */
   .field input.code {
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-size: var(--text-xl);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.3em;
@@ -231,8 +227,7 @@
 
   .note {
     padding: var(--space-3);
-    border-inline-start: 3px solid var(--color-action);
-    background: var(--color-bg);
+    background: var(--color-surface-sunken);
     font-weight: 600;
     overflow-wrap: anywhere;
   }
@@ -242,10 +237,11 @@
     color: var(--color-text-muted);
   }
 
+  /* Blue for athletes and yellow for coaches, as in the two halves of the app. The third point is for both. */
   .points {
     grid-area: points;
     display: grid;
-    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
     margin: 0;
     padding: 0;
     list-style: none;
@@ -253,19 +249,26 @@
 
   .point {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-3);
-    align-items: start;
+    gap: var(--space-1);
+    align-content: start;
+    padding: var(--space-4);
+    background: var(--palette-swim);
+    color: #fff;
   }
 
-  .pointIcon {
-    display: grid;
-    place-items: center;
-    inline-size: var(--space-10, 2.5rem);
-    block-size: var(--space-10, 2.5rem);
-    border-radius: var(--radius-control);
-    background: var(--color-surface);
-    color: var(--color-action);
+  .point strong {
+    font-size: var(--text-lg);
+  }
+
+  .point:nth-child(2) {
+    background: var(--palette-sun);
+    color: var(--palette-ink);
+  }
+
+  .point:nth-child(3) {
+    grid-column: 1 / -1;
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
   }
 
   .footer {

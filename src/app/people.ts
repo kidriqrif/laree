@@ -86,3 +86,8 @@ export function isAthleteId(value: unknown): value is AthleteId {
 export function personName(choice: ViewerChoice): string {
   return PEOPLE.find((p) => p.id === choice)?.name ?? COACH.name
 }
+
+/** The colour of an athlete's tab in the coach's notebook. After six athletes the colours come round again. */
+export function tabColour(id: AthleteId): string {
+  return `var(--palette-tab-${(Math.max(0, ATHLETE_IDS.indexOf(id)) % 6) + 1})`
+}

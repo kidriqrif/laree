@@ -1,9 +1,8 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- status region for the sent-code note */
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Logo } from '../ui/brand/Logo.tsx'
-import { IconCalendar, IconCheckIns, IconWatch } from '../ui/icons/index.ts'
 import { EMAIL, FREE_COACH_ATHLETES, useAccount } from './account.ts'
 import { sendCode, verifyCode } from './session.ts'
 import styles from './SignInPage.module.css'
@@ -12,19 +11,16 @@ const RESEND_AFTER_S = 60
 const ERROR_ID = 'sign-in-error'
 
 /** What Laree is, for someone who has not used it yet. Each line says only what the app does today. */
-const POINTS: ReadonlyArray<{ icon: ReactNode; title: string; text: string }> = [
+const POINTS: ReadonlyArray<{ title: string; text: string }> = [
   {
-    icon: <IconCheckIns size={24} aria-hidden="true" />,
     title: 'For athletes',
     text: 'Today’s session, a morning check-in in a few taps, and your watch files (.FIT, .GPX or .TCX) in one place.',
   },
   {
-    icon: <IconCalendar size={24} aria-hidden="true" />,
     title: 'For coaches',
     text: 'Plan each athlete’s weeks and season, and see first who needs your attention.',
   },
   {
-    icon: <IconWatch size={24} aria-hidden="true" />,
     title: 'On your phone',
     text: 'Add Laree to your home screen. It saves without a signal and sends once you are back online.',
   },
@@ -205,10 +201,8 @@ export function SignInPage() {
       <ul className={styles.points} aria-label="What Laree does">
         {POINTS.map((p) => (
           <li key={p.title} className={styles.point}>
-            <span className={styles.pointIcon}>{p.icon}</span>
-            <span>
-              <strong>{p.title}.</strong> {p.text}
-            </span>
+            <strong>{p.title}</strong>
+            <span>{p.text}</span>
           </li>
         ))}
       </ul>

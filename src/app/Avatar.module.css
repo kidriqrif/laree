@@ -5,8 +5,9 @@
     flex: none;
     inline-size: max(var(--avatar-size), calc(1.2em + 6px));
     block-size: max(var(--avatar-size), calc(1.2em + 6px));
-    border: var(--hairline) solid var(--color-text);
-    font-size: var(--text-xs);
+    background: var(--tab);
+    color: var(--palette-ink);
+    font-size: max(var(--text-xs), calc(var(--avatar-size) * 0.45));
     font-weight: 700;
     line-height: 1;
     object-fit: cover;

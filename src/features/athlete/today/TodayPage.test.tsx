@@ -10,7 +10,7 @@ import { setNow, weekOfDay } from '../../../domain/time.ts'
 import type { Activity, DayOffset } from '../../../domain/types.ts'
 import { LOG_MATCH_DRAFT, readLogMatch } from './logMatch.ts'
 import TodayPage from './TodayPage.tsx'
-import { durationFigure, mainSetLine, raceLine, sessionName, sportName, todayModel } from './todayModel.ts'
+import { durationWords, stepLines, raceLine, sessionName, sportName, todayModel } from './todayModel.ts'
 import { QUIET_WAIT_MS } from './useStoreReady.ts'
 
 // A fixed week, so the seed and "today" are the same on every run. Monday 9 Nov 2026, 10:00 in KL.
@@ -87,13 +87,13 @@ describe('TodayPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeTruthy()
     expect(kind()).toBe('sessions')
 
-    const bibs = screen.getAllByTestId('session-bib')
+    const bibs = screen.getAllByTestId('today-session')
     expect(bibs.length).toBe(amirPlanned(currentDay()).length)
     const bib = bibs[0]!
     // One link whose name joins sport, title, duration and the key-session mark (A1 accessibility).
     const name = bib.getAttribute('aria-label') ?? ''
     expect(name.startsWith(`${sportName(first.sport)}. ${sessionName(first.title, first.sport)}.`)).toBe(true)
-    expect(name).toContain(durationFigure(first.plannedDurationS).words)
+    expect(name).toContain(durationWords(first.plannedDurationS))
     expect(name.includes('Key session')).toBe(first.keySession === true)
     expect(within(bib).queryByText('Coach’s note') !== null).toBe(Boolean(first.coachNote))
 
@@ -126,10 +126,10 @@ describe('TodayPage', () => {
     renderToday()
     const logged = data().activities.find((a) => a.id === done.id)!
     expect(logged.matchedWorkoutId).toBe(w.id)
-    const bib = screen.getAllByTestId('session-bib')[0]!
-    expect(within(bib).getByText('Done in')).toBeTruthy()
-    expect(within(bib).getByText(BAND_LABELS[logged.complianceBand!])).toBeTruthy()
-    expect(within(bib).getByText(/^Load/)).toBeTruthy()
+    const bib = screen.getAllByTestId('today-session')[0]!
+    expect(bib.getAttribute('aria-label')).toContain('Done in')
+    expect(screen.getByText(BAND_LABELS[logged.complianceBand!])).toBeTruthy()
+    expect(screen.getByText(/^Planned .*, load \d+$/)).toBeTruthy()
     expect(screen.getByRole('link', { name: `See activity: ${sessionName(w.title, w.sport)}` }).getAttribute('href')).toBe(
       `/athlete/activity/${done.id}`,
     )
@@ -156,9 +156,9 @@ describe('TodayPage', () => {
 
     renderToday()
     expect(kind()).toBe('rest')
-    expect(screen.getByTestId('rest-bib')).toBeTruthy()
+    expect(screen.getByTestId('rest-day')).toBeTruthy()
     expect(screen.getByText('Rest days count towards your streak.')).toBeTruthy()
-    expect(screen.queryByTestId('session-bib')).toBeNull()
+    expect(screen.queryByTestId('today-session')).toBeNull()
   })
 
   it('says nothing is planned when the coach has not planned this week', () => {
@@ -202,7 +202,7 @@ describe('TodayPage', () => {
     try {
       renderToday()
       expect(screen.queryByTestId('today-skeleton')).toBeNull()
-      expect(screen.queryByTestId('session-bib')).toBeNull()
+      expect(screen.queryByTestId('today-session')).toBeNull()
       await act(async () => {
         vi.advanceTimersByTime(QUIET_WAIT_MS + 10)
       })
@@ -236,7 +236,7 @@ describe('badge moment on Today', () => {
     expect(screen.queryByTestId('badge-moment')).toBeNull()
   })
 
-  it('shows at the top of Today, in a live region, when a log earns a badge', async () => {
+  it('shows under the session, in a live region, when a log earns a badge', async () => {
     // The next log re-awards the badge through the real gamification rules.
     const badge = data().badges.find((b) => b.athleteId === 'amir' && b.key !== 'coach-kudos')!
     takeBack((b) => b.id !== badge.id)
@@ -248,7 +248,7 @@ describe('badge moment on Today', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     const moment = await screen.findByTestId('badge-moment', undefined, { timeout: 5000 })
     expect(moment.getAttribute('data-badge')).toBe(badge.key)
-    expect(slot()).toBe(document.querySelector('[data-today]')?.firstElementChild)
+    expect(slot()).toBe(document.querySelector('[data-today]')?.children[1])
     fireEvent.click(within(moment).getByRole('button', { name: 'Dismiss' }))
     expect(screen.queryByTestId('badge-moment')).toBeNull()
     expect(data().badgeSeen.amir).toContain(badge.id)
@@ -268,8 +268,8 @@ describe('badge moment on Today', () => {
 
 describe('todayModel words', () => {
   it('formats the bib figure', () => {
-    expect(durationFigure(55 * 60)).toEqual({ value: '55', unit: 'min', words: '55 min' })
-    expect(durationFigure(90 * 60).value).toBe('1:30')
+    expect(durationWords(55 * 60)).toBe('55 min')
+    expect(durationWords(90 * 60)).toBe('1 h 30 min')
   })
 
   it('writes the race countdown', () => {
@@ -284,7 +284,20 @@ describe('todayModel words', () => {
     expect(sessionName('Run:', 'run')).toBe('Run:')
   })
 
-  it('returns no main set for a session without structure', () => {
-    expect(mainSetLine([], { ftpW: 250, thresholdPaceSPerKm: 270, cssSPer100m: 95, lthrBpm: 170 } as never)).toBeNull()
+  it('writes each step on one line, with a repeat and its parts together', () => {
+    const th = { ftpW: 250, thresholdPaceSPerKm: 270, cssSPer100m: 95, lthrBpm: 170 } as never
+    expect(stepLines([], th)).toEqual([])
+    expect(
+      stepLines(
+        [
+          { id: 'w', kind: 'warmup', durationS: 600 },
+          { id: 'm', kind: 'repeat', repeat: 3, steps: [{ id: 'i', kind: 'interval', durationS: 600 }, { id: 'e', kind: 'recovery', durationS: 120 }] },
+        ],
+        th,
+      ),
+    ).toEqual([
+      { id: 'w', what: 'Warm-up', amount: '10 min' },
+      { id: 'm', what: '3 times', amount: '10 min, 2 min easy' },
+    ])
   })
 })

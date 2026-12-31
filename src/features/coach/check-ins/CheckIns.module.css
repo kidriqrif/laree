@@ -78,7 +78,6 @@
     padding: var(--space-1) var(--space-2);
     border: 0;
     border-block-end: var(--hairline) solid var(--color-rule);
-    border-inline-start: var(--space-1) solid transparent;
     background: transparent;
     color: var(--color-text);
     font: inherit;
@@ -97,14 +96,6 @@
   .row:focus-visible {
     outline: var(--focus-ring-width) solid var(--color-focus);
     outline-offset: calc(var(--focus-ring-width) * -1);
-  }
-
-  .row[data-severity='act'] {
-    border-inline-start-color: var(--color-danger);
-  }
-
-  .row[data-severity='watch'] {
-    border-inline-start-color: var(--status-partial);
   }
 
   /* A narrow list (a phone, a laptop-width screen, or a large text size): the title takes a line of
@@ -144,8 +135,6 @@
   .sev {
     font-size: var(--text-xs);
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
 
   .drawer {
@@ -174,7 +163,7 @@
   }
 
   .values {
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-size: var(--text-xs);
   }
 
@@ -208,13 +197,8 @@
     border-block-end: var(--rule-weight) solid var(--color-rule-strong);
     color: var(--color-text-muted);
     font-family: var(--font-display);
-    font-variation-settings: "wdth" var(--font-display-wdth);
-    font-stretch: calc(var(--font-display-wdth) * 1%);
     font-size: var(--text-xs);
     font-weight: var(--font-display-weight);
-    font-style: var(--font-display-style);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
 
   .sheet .date {

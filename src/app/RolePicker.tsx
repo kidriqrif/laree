@@ -32,7 +32,6 @@ export function RolePicker() {
 
   return (
     <div className={styles.page} data-register="athlete" data-screen="S1">
-      <div className={styles.lanes} aria-hidden="true" />
       <header className={styles.hero}>
         <div className={styles.lockup}>
           <Logo size={72} title="Laree" />
@@ -51,24 +50,16 @@ export function RolePicker() {
       </header>
 
       <ul className={styles.cards} role="list">
-        {CARDS.map((c, i) => {
+        {CARDS.map((c) => {
           const descId = `role-${c.id}-desc`
           return (
             <li key={c.id}>
-              <button type="button" className={styles.bib} aria-label={c.name} aria-describedby={descId} onClick={() => go(c.id)}>
-                <span className={styles.pin} data-side="start" aria-hidden="true" />
-                <span className={styles.pin} data-side="end" aria-hidden="true" />
-                <span className={styles.number} data-numeric="display" aria-hidden="true">
-                  {String(i + 1).padStart(3, '0')}
-                </span>
+              <button type="button" className={styles.card} data-role={c.id} aria-label={c.name} aria-describedby={descId} onClick={() => go(c.id)}>
                 <span className={styles.name}>{c.name}</span>
                 <span id={descId} className={styles.blurb}>
                   {c.blurb}
                 </span>
-                <span className={styles.stub}>
-                  <span>{c.focus}</span>
-                  <span aria-hidden="true">Go →</span>
-                </span>
+                <span className={styles.focus}>{c.focus}</span>
               </button>
             </li>
           )

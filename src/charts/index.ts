@@ -20,5 +20,5 @@ export { Heatmap } from './Heatmap.tsx';
 export type { HeatCell, HeatColumn, HeatLegendItem, HeatLevel, HeatmapProps, HeatRow } from './Heatmap.tsx';
 export { Curve, fmtSpan } from './Curve.tsx';
 export type { CurvePoint, CurveProps } from './Curve.tsx';
-export { TrackLap } from './TrackLap.tsx';
-export type { TrackLapProps, TrackLapSize } from './TrackLap.tsx';
+export { WeekBars } from './WeekBars.tsx';
+export type { WeekBarsProps } from './WeekBars.tsx';
