@@ -71,7 +71,7 @@
   }
 
   .rv b {
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-variant-numeric: tabular-nums;
     font-weight: 600;
   }

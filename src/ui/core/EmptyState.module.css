@@ -32,7 +32,7 @@
 
   .hint {
     color: var(--color-text-muted);
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-size: var(--text-data);
   }
 

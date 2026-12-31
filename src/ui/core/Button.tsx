@@ -8,7 +8,7 @@ export { buttonClass } from './buttonClass.ts'
 export type { ButtonVariant } from './buttonClass.ts'
 
 export interface ButtonProps extends Omit<AriaButtonProps, 'className'> {
-  /** Primary has an ink label on track red. Danger must sit behind a confirm step. */
+  /** Primary is solid ink. Danger must sit behind a confirm step. */
   variant?: ButtonVariant
   className?: string
 }

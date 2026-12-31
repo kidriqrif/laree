@@ -21,7 +21,7 @@ export const PNG_URLS = byName(pngModules)
 
 /** Exact byte sizes of the files in brand/ (a test checks this table against the disk). */
 export const FILE_BYTES: Record<string, number> = {
-  'construction.svg': 5000,
+  'construction.svg': 4970,
   'favicon-16.svg': 469,
   'favicon-32.svg': 451,
   'favicon-48.svg': 505,
@@ -38,14 +38,14 @@ export const FILE_BYTES: Record<string, number> = {
   'laree-wordmark-small.svg': 1069,
   'laree-wordmark-solid.svg': 955,
   'laree-wordmark.svg': 1260,
-  'misuse.svg': 82223,
-  'og-image.svg': 8550,
-  'laree-app-icon-1024.png': 24897,
-  'laree-mark-1024.png': 27219,
-  'laree-mark-512.png': 11167,
-  'laree-wordmark@1x.png': 7257,
-  'laree-wordmark@2x.png': 15031,
-  'laree-wordmark@4x.png': 32706,
+  'misuse.svg': 96709,
+  'og-image.svg': 11257,
+  'laree-app-icon-1024.png': 25270,
+  'laree-mark-1024.png': 27736,
+  'laree-mark-512.png': 11469,
+  'laree-wordmark@1x.png': 7155,
+  'laree-wordmark@2x.png': 14887,
+  'laree-wordmark@4x.png': 32835,
 }
 
 export function formatBytes(bytes: number): string {

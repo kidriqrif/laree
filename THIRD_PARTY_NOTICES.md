@@ -101,33 +101,25 @@ The bundler adds a few small helpers to the output: Vite's loader for lazy-loade
 
 ## Fonts
 
-All three fonts come from Fontsource packages and are licensed under the SIL Open Font License 1.1 (SPDX: OFL-1.1). They are used unmodified: the `.woff2` files in `dist/assets/` are byte-for-byte copies of the package files, renamed with a content hash.
+Both fonts come from Fontsource packages and are licensed under the SIL Open Font License 1.1 (SPDX: OFL-1.1). They are used unmodified: the `.woff2` files in `dist/assets/` are byte-for-byte copies of the package files, renamed with a content hash.
 
-### Anybody
+### Archivo
 
-- Package: @fontsource-variable/anybody 5.3.0
-- Files shipped: Latin, Latin Extended and Vietnamese subsets; upright and italic; weight and width axes
+- Package: @fontsource-variable/archivo 6.0.2
+- Files shipped: upright; weight axis
 - Licence: OFL-1.1
-- Copyright 2020 The Anybody Project Authors (https://github.com/Etcetera-Type-Co/Anybody)
-- Source: https://fontsource.org/fonts/anybody
+- Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+- Source: https://fontsource.org/fonts/archivo
 
-### Atkinson Hyperlegible Next
+### Karla
 
-- Package: @fontsource-variable/atkinson-hyperlegible-next 5.3.0
-- Files shipped: Latin and Latin Extended subsets; upright; weight axis
+- Package: @fontsource-variable/karla 6.0.1
+- Files shipped: upright; weight axis
 - Licence: OFL-1.1
-- Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
-- Source: https://fontsource.org/fonts/atkinson-hyperlegible-next
+- Copyright 2019 The Karla Project Authors (https://github.com/googlefonts/karla)
+- Source: https://fontsource.org/fonts/karla
 
-### Atkinson Hyperlegible Mono
-
-- Package: @fontsource-variable/atkinson-hyperlegible-mono 5.3.0
-- Files shipped: Latin and Latin Extended subsets; upright; weight axis
-- Licence: OFL-1.1
-- Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next-mono)
-- Source: https://fontsource.org/fonts/atkinson-hyperlegible-mono
-
-Some brand images in `dist/`, such as the social share card, contain words drawn as outlines from Anybody and Atkinson Hyperlegible Next at build time. These are pictures, not font files.
+Some brand images in `dist/`, such as the social share card, contain words drawn as outlines from Archivo at build time. These are pictures, not font files.
 
 ## Garmin FIT JavaScript SDK
 
@@ -382,7 +374,7 @@ Copied from `node_modules/react-aria/LICENSE` (the terms, up to "END OF TERMS AN
 
 ### SIL Open Font License 1.1
 
-Copied from `node_modules/@fontsource-variable/anybody/LICENSE`. The two Atkinson Hyperlegible packages carry the same text.
+Copied from `node_modules/@fontsource-variable/archivo/LICENSE`. The Karla package carries the same text.
 
 ```text
 -----------------------------------------------------------

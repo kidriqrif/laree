@@ -15,12 +15,14 @@
  */
 
 export const PALETTE = {
-  track: '#E4572E',
-  trackInk: '#B5391A',
-  sun: '#FFC83D',
-  ink: '#1A1714',
-  paper: '#FBF6EE',
-  paper2: '#F3EBDD',
+  track: '#0A5BC4',
+  trackInk: '#084A9F',
+  /** The l on dark grounds, where track blue is too dim. */
+  trackLight: '#7DB2FF',
+  sun: '#FFD83D',
+  ink: '#1B2240',
+  paper: '#FFFFFF',
+  paper2: '#F3F5F9',
 } as const;
 
 export type LaneCount = 1 | 2 | 3 | 4;
@@ -489,7 +491,7 @@ export interface Construction {
 export interface LogoGeometry {
   variant: 'wordmark' | 'mark';
   lanes: LaneCount;
-  /** The l (track red). */
+  /** The l (track blue). */
   track: string;
   /** The letters "aree" (ink); empty for the mark. */
   letters: string;
@@ -669,7 +671,7 @@ export interface FaviconSpec {
 }
 
 /**
- * Upright, pixel-snapped two-lane L on an ink tile: every straight edge sits on a whole pixel, and the
+ * Upright, pixel-snapped two-lane L on a track blue tile: every straight edge sits on a whole pixel, and the
  * bend is tightened (inside radius 3, 2 and 1 px at 48, 32 and 16) so the L reads as a letter, not a hook.
  */
 export const FAVICONS: Readonly<Record<16 | 32 | 48, FaviconSpec>> = Object.freeze({

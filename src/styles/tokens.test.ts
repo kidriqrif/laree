@@ -204,7 +204,7 @@ describe('registers switch only semantic tokens', () => {
   }
 })
 
-describe('status colours never use brand red', () => {
+describe('status colours never use brand blue', () => {
   const brand = ['--palette-track', '--palette-track-ink', '--palette-oxblood'].map((k) => light[k]!.toLowerCase())
   it('no status token equals track, track-ink or oxblood, in either theme', () => {
     const keys = Object.keys(nth(1)).filter((k) => k.startsWith('--status-'))

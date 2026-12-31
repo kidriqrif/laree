@@ -59,7 +59,6 @@
 
   .item[data-selected] {
     font-weight: 700;
-    box-shadow: inset 3px 0 0 var(--color-action);
   }
 
   .item[data-disabled] {

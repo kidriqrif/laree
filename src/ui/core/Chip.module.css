@@ -32,8 +32,12 @@
     flex: none;
   }
 
-  .status {
-    border-color: currentcolor;
+  /* A status is an icon and a word, with no box. */
+  .status,
+  :global([data-register="coach"]) .status {
+    min-block-size: 0;
+    padding: 0;
+    border: 0;
   }
 
   .sOnPlan {

@@ -106,7 +106,7 @@ The r's arm overhangs the left edge of the first e (78.344 against 73.786), as a
 
 ## Lane cuts
 
-Every cut keeps the band at 11.4 units and the red at 9.6 units (four lanes of 2.4). The white of the three master lane lines (1.8 units) is shared between the lines that remain.
+Every cut keeps the band at 11.4 units and the blue at 9.6 units (four lanes of 2.4). The white of the three master lane lines (1.8 units) is shared between the lines that remain.
 
 | Cut | Lane | Line | Paint | White |
 | --- | --- | --- | --- | --- |
@@ -144,7 +144,7 @@ On the maskable icon, the farthest point of the mark is the outer corner of the 
 
 ## Favicons
 
-The favicons are separate drawings in whole pixels: an upright two-lane L on an ink tile. Every straight edge sits on a whole pixel, and only the start and finish cuts are diagonal. They keep the 70/30 split, and both lanes run the same distance.
+The favicons are separate drawings in whole pixels: an upright two-lane L on a track blue tile. Every straight edge sits on a whole pixel, and only the start and finish cuts are diagonal. They keep the 70/30 split, and both lanes run the same distance.
 
 | Size | Tile radius | Stem edge x | Baseline row | Tip | Finish x | Lane | Line | Inside radius | Lane length |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -158,7 +158,7 @@ All measurements are in pixels, in SVG space.
 
 The 1200 × 630 image uses the logo's own track function at pixel scale. The bend has four lanes of 20 px with 5 px lines (the master's 4:1 ratio) and an inside radius of 70 px. Its outer edge is 56 px from the right and bottom edges. It is mirrored, so the lanes come in along the bottom from a staggered start at x = 96 and leave off the top edge on a common line. With the top out of frame, all of the stagger goes to the visible end (split 0), and every lane still runs the same distance.
 
-The wordmark sits at 4.2 px per unit, with its top left at (96, 92). The tagline "Every lane counts." is set in Anybody at width 125, weight 800, italic, 64 px, with its baseline 116 px below the wordmark's baseline. It is converted to outlines.
+The wordmark sits at 4.2 px per unit, with its top left at (96, 92). The tagline "Every lane counts." is set in Archivo, weight 700, 64 px, with its baseline 116 px below the wordmark's baseline. It is converted to outlines.
 
 ## Path rules
 

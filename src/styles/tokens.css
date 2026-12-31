@@ -8,93 +8,102 @@
 @layer tokens {
   /* ---------- 1. Primitives (palette) ---------- */
   :root {
-    --palette-ink: #1a1714;
-    --palette-paper: #fbf6ee;
-    --palette-paper-2: #f3ebdd;
-    --palette-sand: #eadfc8;
-    --palette-track: #e4572e;
-    --palette-track-ink: #b5391a;
-    --palette-sun: #ffc83d;
-    --palette-amber: #eb9100;
-    --palette-oxblood: #8e2a17;
-    --palette-infield: #2f7d4f;
-    --palette-swim: #2b6cb0;
-    --palette-bike: #3a3632;
-    --palette-strength: #857a6c;
-    --palette-night: #14110e;
-    --palette-night-2: #1e1a16;
-    --palette-night-3: #29241f;
-    --palette-chalk: #f2eadc;
+    --palette-ink: #1b2240;
+    --palette-paper: #ffffff;
+    --palette-paper-2: #f3f5f9;
+    --palette-sand: #e8ecf3;
+    --palette-track: #0a5bc4;
+    --palette-track-ink: #084a9f;
+    --palette-track-light: #7db2ff;
+    --palette-sun: #ffd83d;
+    --palette-amber: #f08a24;
+    --palette-oxblood: #b3261e;
+    --palette-infield: #1a7044;
+    --palette-swim: #0a5bc4;
+    --palette-bike: #0b7a4b;
+    --palette-run: #cf2e1d;
+    --palette-strength: #4f576c;
+    --palette-night: #12151f;
+    --palette-night-2: #1c2130;
+    --palette-night-3: #272d40;
+    --palette-chalk: #eef1f8;
+    /* The sticky-note tabs on a coach's notebook, one an athlete, in roster order. Always under ink. */
+    --palette-tab-1: #ffd83d;
+    --palette-tab-2: #ffb3c4;
+    --palette-tab-3: #a9e39a;
+    --palette-tab-4: #a8d4ff;
+    --palette-tab-5: #ffc08a;
+    --palette-tab-6: #d3c1ff;
 
     /* Fixed across themes */
-    --font-ui: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, sans-serif;
-    --font-mono: "Atkinson Hyperlegible Mono Variable", "Atkinson Hyperlegible Mono", ui-monospace, monospace;
-    --font-display: "Anybody Variable", "Anybody", "Arial Narrow", system-ui, sans-serif;
+    /* Keys, codes and file names only. Numbers use the reading face with even-width figures. */
+    --font-mono: ui-monospace, "Cascadia Mono", Menlo, monospace;
+    --font-coach: "Karla Variable", "Karla", system-ui, sans-serif;
   }
 
   /* ---------- 2. Semantic, light (default) ---------- */
   :root {
     color-scheme: light;
 
-    --color-bg: #fbf6ee;
-    --color-surface: #f3ebdd;
-    --color-surface-sunken: #eadfc8;
-    --color-text: #1a1714;
-    --color-text-muted: #6b6157;
-    --color-link: #b5391a;
-    --color-action: #e4572e;
-    --color-action-hover: #ee6a40;
-    --color-on-action: #1a1714;
-    --color-accent: #ffc83d;
-    --color-on-accent: #1a1714;
-    --color-display-accent: #e4572e;
-    --color-rule: color-mix(in srgb, #1a1714 14%, transparent);
-    --color-rule-strong: color-mix(in srgb, #1a1714 32%, transparent);
-    --color-control-border: #7d746a;
-    --color-selection: #ffc83d;
-    --color-on-selection: #1a1714;
-    --color-focus: #1a1714;
-    --color-scrim: rgb(26 23 20 / 48%);
-    --color-danger: #8e2a17;
-    --color-on-danger: #fbf6ee;
+    --color-bg: #ffffff;
+    --color-surface: #f3f5f9;
+    --color-surface-sunken: #e8ecf3;
+    --color-text: #1b2240;
+    --color-text-muted: #59617a;
+    --color-link: #084a9f;
+    --color-action: #1b2240;
+    --color-action-hover: #333c66;
+    --color-on-action: #ffffff;
+    --color-accent: #ffd83d;
+    --color-on-accent: #1b2240;
+    --color-display-accent: #0a5bc4;
+    --color-rule: color-mix(in srgb, #1b2240 13%, transparent);
+    --color-rule-strong: color-mix(in srgb, #1b2240 28%, transparent);
+    --color-control-border: #737b95;
+    --color-selection: #ffd83d;
+    --color-on-selection: #1b2240;
+    --color-focus: #0a5bc4;
+    --color-scrim: rgb(18 21 31 / 45%);
+    --color-danger: #b3261e;
+    --color-on-danger: #ffffff;
 
     /* Sport */
-    --sport-swim: #2b6cb0;
-    --sport-bike: #3a3632;
-    --sport-run: #e4572e;
-    --sport-strength: #857a6c;
+    --sport-swim: #0a5bc4;
+    --sport-bike: #0b7a4b;
+    --sport-run: #cf2e1d;
+    --sport-strength: #4f576c;
 
     /* Zone ramp, easy to hard */
-    --zone-1: #eadfc8;
-    --zone-2: #ffc83d;
-    --zone-3: #eb9100;
-    --zone-4: #e4572e;
-    --zone-5: #8e2a17;
-    --zone-on-1: #1a1714;
-    --zone-on-2: #1a1714;
-    --zone-on-3: #1a1714;
-    --zone-on-4: #1a1714;
-    --zone-on-5: #fbf6ee;
+    --zone-1: #cfd8e6;
+    --zone-2: #7cc49b;
+    --zone-3: #ffd83d;
+    --zone-4: #d9651a;
+    --zone-5: #a51f16;
+    --zone-on-1: #1b2240;
+    --zone-on-2: #1b2240;
+    --zone-on-3: #1b2240;
+    --zone-on-4: #12151f;
+    --zone-on-5: #ffffff;
 
-    /* Status (fill/mark) and status text. Never brand red. */
-    --status-on-plan: #2f7d4f;
-    --status-partial: #ffc83d;
-    --status-partial-outline: #1a1714;
-    --status-over: #5b4b8a;
-    --status-missed: #5c534a;
-    --status-unplanned: #8a8278;
-    --status-on-plan-text: #2a7048;
-    --status-partial-text: #7a5000;
-    --status-over-text: #5b4b8a;
-    --status-missed-text: #5c534a;
-    --status-unplanned-text: #6b6157;
+    /* Status (fill/mark) and status text. Never brand blue. */
+    --status-on-plan: #1a7044;
+    --status-partial: #ffd83d;
+    --status-partial-outline: #1b2240;
+    --status-over: #6a4bb0;
+    --status-missed: #59617a;
+    --status-unplanned: #7f879e;
+    --status-on-plan-text: #1a7044;
+    --status-partial-text: #735200;
+    --status-over-text: #5f42a3;
+    --status-missed-text: #59617a;
+    --status-unplanned-text: #59617a;
 
     /* Chart series: fitness, fatigue, form */
-    --series-fitness: #1e6b73;
-    --series-fatigue: #b86200;
-    --series-form: #1a1714;
-    --chart-grid: color-mix(in srgb, #1a1714 10%, transparent);
-    --chart-axis: #6b6157;
+    --series-fitness: #0a5bc4;
+    --series-fatigue: #b85a00;
+    --series-form: #1b2240;
+    --chart-grid: color-mix(in srgb, #1b2240 10%, transparent);
+    --chart-axis: #59617a;
   }
 
   /* ---------- 3. Semantic, dark (follows the OS unless forced light) ---------- */
@@ -102,61 +111,61 @@
     :root:not([data-theme="light"]) {
       color-scheme: dark;
 
-      --color-bg: #14110e;
-      --color-surface: #1e1a16;
-      --color-surface-sunken: #0e0c0a;
-      --color-text: #f2eadc;
-      --color-text-muted: #a89d8e;
-      --color-link: #f26b45;
-      --color-action: #e4572e;
-      --color-action-hover: #f26b45;
-      --color-on-action: #1a1714;
-      --color-accent: #ffc83d;
-      --color-on-accent: #1a1714;
-      --color-display-accent: #f26b45;
-      --color-rule: color-mix(in srgb, #f2eadc 16%, transparent);
-      --color-rule-strong: color-mix(in srgb, #f2eadc 36%, transparent);
-      --color-control-border: #8a8174;
-      --color-selection: #ffc83d;
-      --color-on-selection: #1a1714;
-      --color-focus: #f2eadc;
+      --color-bg: #12151f;
+      --color-surface: #1c2130;
+      --color-surface-sunken: #0c0f17;
+      --color-text: #eef1f8;
+      --color-text-muted: #a5adc2;
+      --color-link: #7db2ff;
+      --color-action: #eef1f8;
+      --color-action-hover: #cfd6e6;
+      --color-on-action: #12151f;
+      --color-accent: #ffd83d;
+      --color-on-accent: #1b2240;
+      --color-display-accent: #7db2ff;
+      --color-rule: color-mix(in srgb, #eef1f8 15%, transparent);
+      --color-rule-strong: color-mix(in srgb, #eef1f8 32%, transparent);
+      --color-control-border: #7e879f;
+      --color-selection: #ffd83d;
+      --color-on-selection: #1b2240;
+      --color-focus: #7db2ff;
       --color-scrim: rgb(0 0 0 / 60%);
-      --color-danger: #ff8a6b;
-      --color-on-danger: #14110e;
+      --color-danger: #ff8f85;
+      --color-on-danger: #12151f;
 
-      --sport-swim: #6fa3dc;
-      --sport-bike: #d9d0c3;
-      --sport-run: #f26b45;
-      --sport-strength: #9a8f80;
+      --sport-swim: #6aa8ff;
+      --sport-bike: #4fc58d;
+      --sport-run: #ff7a66;
+      --sport-strength: #a0a8bd;
 
-      --zone-1: #4a4034;
-      --zone-2: #ffc83d;
-      --zone-3: #eb9100;
-      --zone-4: #e4572e;
-      --zone-5: #b83c24;
-      --zone-on-1: #f2eadc;
-      --zone-on-2: #1a1714;
-      --zone-on-3: #1a1714;
-      --zone-on-4: #1a1714;
-      --zone-on-5: #f2eadc;
+      --zone-1: #3a4259;
+      --zone-2: #4fa676;
+      --zone-3: #ffd83d;
+      --zone-4: #e87a30;
+      --zone-5: #c93a2e;
+      --zone-on-1: #eef1f8;
+      --zone-on-2: #12151f;
+      --zone-on-3: #1b2240;
+      --zone-on-4: #12151f;
+      --zone-on-5: #ffffff;
 
-      --status-on-plan: #5fbf86;
-      --status-partial: #ffc83d;
-      --status-partial-outline: #f2eadc;
-      --status-over: #a99bd6;
-      --status-missed: #c4baab;
-      --status-unplanned: #766d63;
-      --status-on-plan-text: #5fbf86;
-      --status-partial-text: #ffc83d;
-      --status-over-text: #a99bd6;
-      --status-missed-text: #c4baab;
-      --status-unplanned-text: #a89d8e;
+      --status-on-plan: #4fc58d;
+      --status-partial: #ffd83d;
+      --status-partial-outline: #eef1f8;
+      --status-over: #b39cf0;
+      --status-missed: #b9c0d2;
+      --status-unplanned: #7e879f;
+      --status-on-plan-text: #4fc58d;
+      --status-partial-text: #ffd83d;
+      --status-over-text: #b39cf0;
+      --status-missed-text: #b9c0d2;
+      --status-unplanned-text: #a5adc2;
 
-      --series-fitness: #5fc0c8;
-      --series-fatigue: #f59a23;
-      --series-form: #f2eadc;
-      --chart-grid: color-mix(in srgb, #f2eadc 12%, transparent);
-      --chart-axis: #a89d8e;
+      --series-fitness: #6aa8ff;
+      --series-fatigue: #f59a4a;
+      --series-form: #eef1f8;
+      --chart-grid: color-mix(in srgb, #eef1f8 12%, transparent);
+      --chart-axis: #a5adc2;
     }
   }
 
@@ -164,61 +173,61 @@
   :root[data-theme="dark"] {
     color-scheme: dark;
 
-    --color-bg: #14110e;
-    --color-surface: #1e1a16;
-    --color-surface-sunken: #0e0c0a;
-    --color-text: #f2eadc;
-    --color-text-muted: #a89d8e;
-    --color-link: #f26b45;
-    --color-action: #e4572e;
-    --color-action-hover: #f26b45;
-    --color-on-action: #1a1714;
-    --color-accent: #ffc83d;
-    --color-on-accent: #1a1714;
-    --color-display-accent: #f26b45;
-    --color-rule: color-mix(in srgb, #f2eadc 16%, transparent);
-    --color-rule-strong: color-mix(in srgb, #f2eadc 36%, transparent);
-    --color-control-border: #8a8174;
-    --color-selection: #ffc83d;
-    --color-on-selection: #1a1714;
-    --color-focus: #f2eadc;
+    --color-bg: #12151f;
+    --color-surface: #1c2130;
+    --color-surface-sunken: #0c0f17;
+    --color-text: #eef1f8;
+    --color-text-muted: #a5adc2;
+    --color-link: #7db2ff;
+    --color-action: #eef1f8;
+    --color-action-hover: #cfd6e6;
+    --color-on-action: #12151f;
+    --color-accent: #ffd83d;
+    --color-on-accent: #1b2240;
+    --color-display-accent: #7db2ff;
+    --color-rule: color-mix(in srgb, #eef1f8 15%, transparent);
+    --color-rule-strong: color-mix(in srgb, #eef1f8 32%, transparent);
+    --color-control-border: #7e879f;
+    --color-selection: #ffd83d;
+    --color-on-selection: #1b2240;
+    --color-focus: #7db2ff;
     --color-scrim: rgb(0 0 0 / 60%);
-    --color-danger: #ff8a6b;
-    --color-on-danger: #14110e;
+    --color-danger: #ff8f85;
+    --color-on-danger: #12151f;
 
-    --sport-swim: #6fa3dc;
-    --sport-bike: #d9d0c3;
-    --sport-run: #f26b45;
-    --sport-strength: #9a8f80;
+    --sport-swim: #6aa8ff;
+    --sport-bike: #4fc58d;
+    --sport-run: #ff7a66;
+    --sport-strength: #a0a8bd;
 
-    --zone-1: #4a4034;
-    --zone-2: #ffc83d;
-    --zone-3: #eb9100;
-    --zone-4: #e4572e;
-    --zone-5: #b83c24;
-    --zone-on-1: #f2eadc;
-    --zone-on-2: #1a1714;
-    --zone-on-3: #1a1714;
-    --zone-on-4: #1a1714;
-    --zone-on-5: #f2eadc;
+    --zone-1: #3a4259;
+    --zone-2: #4fa676;
+    --zone-3: #ffd83d;
+    --zone-4: #e87a30;
+    --zone-5: #c93a2e;
+    --zone-on-1: #eef1f8;
+    --zone-on-2: #12151f;
+    --zone-on-3: #1b2240;
+    --zone-on-4: #12151f;
+    --zone-on-5: #ffffff;
 
-    --status-on-plan: #5fbf86;
-    --status-partial: #ffc83d;
-    --status-partial-outline: #f2eadc;
-    --status-over: #a99bd6;
-    --status-missed: #c4baab;
-    --status-unplanned: #766d63;
-    --status-on-plan-text: #5fbf86;
-    --status-partial-text: #ffc83d;
-    --status-over-text: #a99bd6;
-    --status-missed-text: #c4baab;
-    --status-unplanned-text: #a89d8e;
+    --status-on-plan: #4fc58d;
+    --status-partial: #ffd83d;
+    --status-partial-outline: #eef1f8;
+    --status-over: #b39cf0;
+    --status-missed: #b9c0d2;
+    --status-unplanned: #7e879f;
+    --status-on-plan-text: #4fc58d;
+    --status-partial-text: #ffd83d;
+    --status-over-text: #b39cf0;
+    --status-missed-text: #b9c0d2;
+    --status-unplanned-text: #a5adc2;
 
-    --series-fitness: #5fc0c8;
-    --series-fatigue: #f59a23;
-    --series-form: #f2eadc;
-    --chart-grid: color-mix(in srgb, #f2eadc 12%, transparent);
-    --chart-axis: #a89d8e;
+    --series-fitness: #6aa8ff;
+    --series-fatigue: #f59a4a;
+    --series-form: #eef1f8;
+    --chart-grid: color-mix(in srgb, #eef1f8 12%, transparent);
+    --chart-axis: #a5adc2;
   }
 
   /* ---------- 5. Scales (theme independent) ---------- */
@@ -236,9 +245,9 @@
     --space-16: 64px;
 
     --radius-0: 0;
-    --radius-1: 2px;
+    --radius-1: 4px;
     --radius-2: 6px;
-    --radius-3: 14px;
+    --radius-3: 12px;
     --radius-pill: 999px;
 
     --hairline: 1px;
@@ -246,8 +255,8 @@
 
     /* Shadows are rare; hairline rules do the work. */
     --shadow-none: none;
-    --shadow-sheet: 0 -1px 0 var(--color-rule-strong), 0 -12px 24px -16px rgb(26 23 20 / 28%);
-    --shadow-toast: 0 1px 0 var(--color-rule-strong), 0 8px 16px -10px rgb(26 23 20 / 30%);
+    --shadow-sheet: 0 -1px 0 var(--color-rule-strong), 0 -12px 24px -16px rgb(18 21 31 / 28%);
+    --shadow-toast: 0 1px 0 var(--color-rule-strong), 0 8px 16px -10px rgb(18 21 31 / 30%);
 
     --z-base: 0;
     --z-sticky: 10;
@@ -285,12 +294,12 @@
   /* ---------- 6. Registers: about 15 tokens switch ---------- */
   :root,
   [data-register="athlete"] {
-    --font-display-wdth: 125;
-    --font-display-weight: 800;
-    --font-display-style: italic;
+    --font-ui: "Archivo Variable", "Archivo", system-ui, sans-serif;
+    --font-display: var(--font-ui);
+    --font-display-weight: 700;
     /* rem, so the browser's font size setting scales the app. 1.0625rem is 17 px at the default. */
     --text-base: 1.0625rem;
-    --type-ratio: 1.25;
+    --type-ratio: 1.2;
     --line-height-body: 1.5;
     --font-number: var(--font-ui);
     --density-pad-y: var(--space-3);
@@ -298,9 +307,9 @@
     --density-gap: var(--space-4);
     --row-h: 56px;
     --target-min: 44px;
-    --radius-card: 14px;
-    --radius-control: 10px;
-    --card-bg: var(--color-surface);
+    --radius-card: 0;
+    --radius-control: 8px;
+    --card-bg: transparent;
     --card-border: 0 solid transparent;
     --dur-fast: 120ms;
     --dur-base: 240ms;
@@ -309,21 +318,21 @@
   }
 
   [data-register="coach"] {
-    --font-display-wdth: 75;
-    --font-display-weight: 600;
-    --font-display-style: normal;
-    /* 0.875rem is 14 px at the default browser size. */
-    --text-base: 0.875rem;
-    --type-ratio: 1.125;
+    --font-ui: var(--font-coach);
+    --font-display: var(--font-coach);
+    --font-display-weight: 700;
+    /* 0.9375rem is 15 px at the default browser size. */
+    --text-base: 0.9375rem;
+    --type-ratio: 1.15;
     --line-height-body: 1.4;
-    --font-number: var(--font-mono);
+    --font-number: var(--font-ui);
     --density-pad-y: var(--space-1);
     --density-pad-x: var(--space-2);
     --density-gap: var(--space-2);
-    --row-h: 28px;
-    --target-min: 28px;
-    --radius-card: 2px;
-    --radius-control: 2px;
+    --row-h: 34px;
+    --target-min: 34px;
+    --radius-card: 8px;
+    --radius-control: 6px;
     --card-bg: transparent;
     --card-border: 1px solid var(--color-rule);
     --dur-fast: 60ms;
@@ -355,8 +364,8 @@
   }
 
   [data-register="coach"] {
-    /* 12.5 px at the default browser size. */
-    --text-data: 0.78125rem;
+    /* 14 px at the default browser size. */
+    --text-data: 0.875rem;
   }
 
   /* ---------- 7. Reduced motion zeroes every duration ---------- */

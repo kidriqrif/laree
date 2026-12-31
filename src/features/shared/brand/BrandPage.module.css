@@ -36,10 +36,7 @@
   .tagline {
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: "wdth" 125;
-    font-stretch: 125%;
     font-weight: 800;
-    font-style: italic;
     font-synthesis: none;
     /* Fluid, so the tagline stays on one line on a phone. Never below 21 px: large type only. */
     font-size: clamp(var(--text-lg), 6vw, var(--text-2xl));
@@ -112,7 +109,7 @@
     display: grid;
   }
 
-  /* Logo tiles: a ground that stays the same in both themes, then a race-bib caption. */
+  /* Logo tiles: a ground that stays the same in both themes, then a caption. */
   .tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
@@ -237,10 +234,7 @@
 
   .swatchName {
     font-family: var(--font-display);
-    font-variation-settings: "wdth" 125;
-    font-stretch: 125%;
     font-weight: 800;
-    font-style: italic;
     font-size: var(--text-lg);
   }
 
@@ -375,15 +369,10 @@
   }
 
   .athleteDisplay {
-    font-variation-settings: "wdth" 125;
-    font-stretch: 125%;
     font-weight: 800;
-    font-style: italic;
   }
 
   .coachDisplay {
-    font-variation-settings: "wdth" 75;
-    font-stretch: 75%;
     font-weight: 600;
     font-style: normal;
   }
@@ -398,7 +387,7 @@
   .mono {
     border-collapse: collapse;
     font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums slashed-zero;
+    font-variant-numeric: tabular-nums;
     font-size: var(--text-data);
     inline-size: 100%;
   }
@@ -491,10 +480,7 @@
   .taglineText {
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: "wdth" 125;
-    font-stretch: 125%;
     font-weight: 800;
-    font-style: italic;
     font-synthesis: none;
     font-size: clamp(var(--text-2xl), 7vw, var(--text-4xl));
     line-height: 1.05;
