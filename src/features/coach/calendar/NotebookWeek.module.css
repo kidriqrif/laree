@@ -103,6 +103,10 @@
     cursor: pointer;
   }
 
+  .session svg {
+    flex: none;
+  }
+
   .sessionText {
     display: grid;
     min-inline-size: 0;

@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { fmtDay, fmtDuration } from '../../../charts/index.ts'
+import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
+import { WEEKDAYS, weekOfDay, weekRange, weekdayIndex } from '../../../domain/time.ts'
+import type { PlanChange } from '../../../data/store.ts'
 import { Button } from '../../../ui/core/index.ts'
 import { DurationField, Select, Switch, TextField } from '../../../ui/form/index.ts'
 import { ConfirmDialog, Drawer, showUndoToast } from '../../../ui/overlay/index.ts'
 import type { Sport } from '../../../domain/types.ts'
 import { SPORT_OPTIONS } from '../../shared/activity/format.ts'
 import styles from './CalendarPage.module.css'
-import { buildPatch, canHide, halvesInOrder, isDirty, undoIfLatest, undoStepOf, valuesOf, validate } from './sessionModel.ts'
+import { buildPatch, canHide, halvesInOrder, isDirty, nextOrder, undoIfLatest, undoStepOf, valuesOf, validate } from './sessionModel.ts'
 import type { EditorValues } from './sessionModel.ts'
 
 export interface SessionEditorProps {
@@ -38,6 +41,10 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
   const errors = validate(values)
   const set = (patch: Partial<EditorValues>) => setChanged((c) => ({ ...c, ...patch }))
 
+  // The same days the week board takes: this week's, from today on.
+  const { firstDay } = weekRange(weekOfDay(workout.day))
+  const days = Array.from({ length: 7 }, (_, i) => firstDay + i).filter((d) => d >= currentDay() || d === workout.day)
+
   const requestClose = () => {
     if (dirty) setAsking(true)
     else onClose()
@@ -48,14 +55,15 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
     if (errors.title || errors.duration) return
     const title = values.title.trim()
     const patch = buildPatch(workout, values)
-    const sameDay = useLaree
-      .getState()
-      .data.planned.filter((p) => p.athleteId === workout.athleteId && p.day === workout.day)
-      .map((p) => (p.id === workout.id ? { ...p, ...patch } : p))
-    const order = values.half === original.half ? [] : halvesInOrder(sameDay)
-    const step = undoStepOf(() =>
-      useLaree.getState().applyPlanChanges([{ kind: 'update', id: workout.id, patch }, ...order], `Edited ${title}`),
-    )
+    const { planned } = useLaree.getState().data
+    const { day } = values
+    const moves = day !== workout.day
+    const order = moves ? nextOrder(planned, workout.athleteId, day) : workout.order
+    const others = planned.filter((p) => p.athleteId === workout.athleteId && p.day === day && p.id !== workout.id)
+    const changes: PlanChange[] = [{ kind: 'update', id: workout.id, patch }]
+    if (moves) changes.push({ kind: 'move', id: workout.id, day, order })
+    if (moves || values.half !== original.half) changes.push(...halvesInOrder([...others, { ...workout, ...patch, day, order }]))
+    const step = undoStepOf(() => useLaree.getState().applyPlanChanges(changes, `Edited ${title}`))
     if (step) showUndoToast(`Saved ${title}.`, () => undoIfLatest(step))
     onClose()
   }
@@ -103,6 +111,12 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
             onChange={(id) => set({ sport: id as Sport })}
           />
           <Select
+            label="Day"
+            options={days.map((d) => ({ id: String(d), label: `${WEEKDAYS[weekdayIndex(d)]} ${fmtDay(d)}` }))}
+            value={String(values.day)}
+            onChange={(id) => set({ day: Number(id) })}
+          />
+          <Select
             label="Time of day"
             options={HALVES}
             value={values.half}
@@ -110,7 +124,8 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
           />
           <DurationField
             label="Duration"
-            hint="For example 45:00 or 1:15:00"
+            hint="For example 45 for 45 min, or 1.30 for 1 h 30 min."
+            dotIsHours
             value={values.durationS}
             onChange={(seconds) => set({ durationS: seconds ?? 0 })}
             error={tried ? errors.duration : undefined}
@@ -132,7 +147,7 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
             <Switch label="Hidden from the athlete" isSelected={values.hidden} onChange={(hidden) => set({ hidden })} />
           ) : null}
           <p className={styles.formMeta}>
-            Load {Math.round(workout.plannedLoad)}, on {fmtDay(workout.day)}.
+            Load {Math.round(workout.plannedLoad)}.
           </p>
         </div>
         {activity ? (

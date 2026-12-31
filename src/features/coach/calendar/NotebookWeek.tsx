@@ -9,7 +9,7 @@ import { WEEKDAYS, weekdayIndex } from '../../../domain/time.ts'
 import type { AthleteId, DayOffset, PlannedWorkout } from '../../../domain/types.ts'
 import { Button, SportGlyph } from '../../../ui/core/index.ts'
 import { TextField } from '../../../ui/form/index.ts'
-import { showUndoToast } from '../../../ui/overlay/index.ts'
+import { showToast, showUndoToast } from '../../../ui/overlay/index.ts'
 import styles from './NotebookWeek.module.css'
 import { canHide, halfOfDay, halvesInOrder, sessionFromShorthand, undoIfLatest, undoStepOf } from './sessionModel.ts'
 import type { Half } from './sessionModel.ts'
@@ -19,6 +19,11 @@ const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
 
 /** Only the newest Undo works, and a stack of messages would cover the boxes: each one replaces the last. */
 let dismissAdded: () => void = () => {}
+
+/** Leave the box being written in, so it saves. An iPhone keeps the keyboard there when a link or button is tapped. */
+export const saveOpenBox = (): void => {
+  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+}
 
 /** One tab per athlete, like the sticky notes on a coach's notebook. */
 export function AthleteTabs({ value, search }: { value: AthleteId; search: string }) {
@@ -35,6 +40,7 @@ export function AthleteTabs({ value, search }: { value: AthleteId; search: strin
           to={{ pathname: `/coach/calendar/${a.id}`, search }}
           className={styles.tab}
           aria-current={a.id === value ? 'page' : undefined}
+          onClick={saveOpenBox}
         >
           {a.name}
         </Link>
@@ -72,6 +78,7 @@ function Session({ item, onOpen }: { item: PlannedItem; onOpen: (id: string) => 
             {hidden ? ', hidden' : ''}
             {activity ? ', done' : ''}
           </span>
+          {w.coachNote ? <span className={styles.meta}>{w.coachNote}</span> : null}
         </span>
       </AriaButton>
       {hidden ? (
@@ -87,6 +94,18 @@ function Session({ item, onOpen }: { item: PlannedItem; onOpen: (id: string) => 
 function WriteBox({ athleteId, day, half }: { athleteId: AthleteId; day: DayOffset; half: Half }) {
   const [text, setText] = useState('')
   const [error, setError] = useState<string>()
+  const unsaved = useRef('')
+  const change = (next: string) => {
+    unsaved.current = next
+    setText(next)
+  }
+  useEffect(
+    () => () => {
+      const left = unsaved.current.trim()
+      if (left !== '') showToast(`Not added: ${left}`)
+    },
+    [],
+  )
   const write = () => {
     if (text.trim() === '') {
       setError(undefined)
@@ -103,14 +122,14 @@ function WriteBox({ athleteId, day, half }: { athleteId: AthleteId; day: DayOffs
     const step = undoStepOf(() => applyPlanChanges([{ kind: 'add', workout: w }, ...halvesInOrder([...sameDay, w])], `Added ${w.title}`))
     dismissAdded()
     if (step) dismissAdded = showUndoToast(`Added ${w.title}, ${fmtDuration(w.plannedDurationS)}.`, () => undoIfLatest(step))
-    setText('')
+    change('')
     setError(undefined)
   }
   return (
     <TextField
       label={`Add to ${WEEKDAYS[weekdayIndex(day)]} ${half}`}
       value={text}
-      onChange={setText}
+      onChange={change}
       onBlur={write}
       onKeyDown={(e) => {
         // Enter also accepts a word an input method is still composing. Safari marks that one only with 229.
@@ -142,7 +161,7 @@ export function NotebookWeek({
         <strong>{fmtDuration(summary.plannedDurationS)}</strong> planned
         {summary.target ? `, target ${fmtDuration(summary.target.hoursTarget * 3600)}` : ''}
       </p>
-      <p className={styles.meta}>Write a session in a box, such as run 1.30 (1 h 30 min) or easy 6km. Tap a session to change it.</p>
+      <p className={styles.meta}>Write a session in a box, such as run 1.30 (1 h 30 min) or easy 6km. Put sets after a comma: run 1.10, 15 x 1min. Tap a session to change or move it.</p>
       <ol className={styles.days} aria-label="Sessions by day">
         {summary.days.map((d) => {
           const anyTime = d.planned.filter((p) => halfOfDay(p.workout) === null)

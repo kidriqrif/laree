@@ -46,6 +46,7 @@ export function halfOfDay(w: Pick<PlannedWorkout, 'startMinute'>): Half | null {
 }
 
 export interface EditorValues {
+  day: DayOffset
   title: string
   sport: Sport
   durationS: number
@@ -58,6 +59,7 @@ export interface EditorValues {
 
 export function valuesOf(w: PlannedWorkout): EditorValues {
   return {
+    day: w.day,
     title: w.title,
     sport: w.sport,
     durationS: w.plannedDurationS,
@@ -86,6 +88,7 @@ export function validate(v: EditorValues): EditorErrors {
 
 export function isDirty(a: EditorValues, b: EditorValues): boolean {
   return (
+    a.day !== b.day ||
     a.title !== b.title ||
     a.sport !== b.sport ||
     a.durationS !== b.durationS ||
@@ -138,7 +141,7 @@ export function buildPatch(w: PlannedWorkout, v: EditorValues): Partial<Omit<Pla
 }
 
 /** The place after an athlete's other sessions of the day. */
-const nextOrder = (planned: readonly PlannedWorkout[], athleteId: AthleteId, day: DayOffset): number =>
+export const nextOrder = (planned: readonly PlannedWorkout[], athleteId: AthleteId, day: DayOffset): number =>
   planned.filter((p) => p.athleteId === athleteId && p.day === day).reduce((m, p) => Math.max(m, p.order + 1), 0)
 
 /** A planned session built from a template, with an id no other session uses. */
@@ -196,7 +199,7 @@ export function sessionFromShorthand(
   day: DayOffset,
   half: Half,
 ): PlannedWorkout {
-  const { sport, title, distanceM } = typed
+  const { sport, title, distanceM, note } = typed
   const th = thresholdsOn(athleteId, day, thresholds)
   const knowsPace = sport === 'run' ? th.thresholdPaceSPerKm : sport === 'swim' ? th.cssSPer100m : undefined
   const guess = knowsPace ? workoutTotals([], sport, th, { plannedDistanceM: distanceM }).durationS : (distanceM ?? 0) * EASY_PACE[sport]
@@ -208,6 +211,7 @@ export function sessionFromShorthand(
     startMinute: START[half],
     plannedDurationS: durationS,
     ...(distanceM === undefined ? {} : { plannedDistanceM: distanceM }),
+    ...(note === undefined ? {} : { coachNote: note }),
     plannedLoad: workoutTotals([], sport, th, { plannedDurationS: durationS }).load,
   }
 }

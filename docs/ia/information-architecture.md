@@ -163,7 +163,7 @@ The rail is always visible on coach routes at 1024 px and wider. Its order is fi
 ### 4.4 Coach under 1024 px
 
 - The rail collapses into a top bar. It holds the Laree mark, the section name, the athlete picker where the screen has one, and a "Sections" button that opens the rail as a full-height menu.
-- Calendar becomes a notebook page: a tab per athlete, and a week of AM and PM boxes to write sessions in, such as `run 1.30` or `easy 6km`. A tap on a session opens the editor.
+- Calendar becomes a notebook page: a tab per athlete, and a week of AM and PM boxes to write sessions in, such as `run 1.30`, `easy 6km` or `run 1.10, 15 x 1min` (what follows the comma becomes the coach's note). A tap on a session opens the editor, which can also move it to another day of the week.
 - Every other coach screen becomes a read-only stack. It shows the same data in the same priority order, in one column. Tables turn into stacked rows and charts go full width.
 - Editing is off on those screens. There is no drag and drop, no builder editing, no phase slider and no form. A banner at the top of the content says: "On a small touch screen you can plan in Calendar. Edit everything else on a wider screen or with a mouse."
 - Links and detail pages keep working, so the coach can read a flag or an activity on a phone.

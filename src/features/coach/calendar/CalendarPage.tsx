@@ -31,7 +31,7 @@ import type { DragGridColumn, DragGridMove } from '../../../ui/data/index.ts'
 import { IconChevronLeft, IconChevronRight } from '../../../ui/icons/index.ts'
 import { Dialog, showToast, showUndoToast } from '../../../ui/overlay/index.ts'
 import { CalendarExport } from './CalendarExport.tsx'
-import { AthleteTabs, NotebookWeek } from './NotebookWeek.tsx'
+import { AthleteTabs, NotebookWeek, saveOpenBox } from './NotebookWeek.tsx'
 import { SuggestSlot } from './SuggestSlot.tsx'
 import styles from './CalendarPage.module.css'
 import { canHide, halfOfDay, newSession, undoIfLatest, undoStepOf } from './sessionModel.ts'
@@ -156,7 +156,8 @@ export default function CalendarPage() {
   const hideNew = useLaree((s) => s.data.settings['coach']?.hideNewSessions === true)
   const name = ATHLETES.find((a) => a.id === athleteId)?.name ?? athleteId
 
-  const setOffset = (next: number) =>
+  const setOffset = (next: number) => {
+    saveOpenBox()
     setSearch(
       (prev) => {
         const p = new URLSearchParams(prev)
@@ -167,6 +168,7 @@ export default function CalendarPage() {
       },
       { replace: true },
     )
+  }
   const goAthlete = (id: AthleteId) => void navigate({ pathname: `/coach/calendar/${id}`, search: search.toString() ? `?${search}` : '' })
   const stepAthlete = (by: 1 | -1) => {
     const ids = ATHLETES.map((a) => a.id)

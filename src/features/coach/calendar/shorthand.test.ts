@@ -19,6 +19,11 @@ describe('parseShorthand', () => {
     ['tempo 1.30', { sport: 'run', title: 'Tempo run', durationS: 5400 }],
     ['10km 1.30', { sport: 'run', title: 'Run', durationS: 5400, distanceM: 10000 }],
     ['1.30 / bricks', { sport: 'run', title: 'Bricks run', durationS: 5400 }],
+    ['run 1.10, 15 x 1min', { sport: 'run', title: 'Run', durationS: 4200, note: '15 x 1min' }],
+    ['easy 6km,5:00/km', { sport: 'run', title: 'Easy run', distanceM: 6000, note: '5:00/km' }],
+    ['swim 1, 10 x 100m swim @ CSS, 20s rest', { sport: 'swim', title: 'Swim', durationS: 3600, note: '10 x 100m swim @ CSS, 20s rest' }],
+    ['run 1.10, 400m 1.20', { sport: 'run', title: 'Run', durationS: 4200, note: '400m 1.20' }],
+    ['run 1, hill', { sport: 'run', title: 'Run hill', durationS: 3600 }],
     ['swim 1500m', { sport: 'swim', title: 'Swim', distanceM: 1500 }],
   ])('reads %s', (text, expected) => {
     expect(parseShorthand(text)).toEqual(expected)
@@ -52,6 +57,10 @@ describe('parseShorthand', () => {
     ['15 x 1min', /total time first/],
     ['warm up 15min (6min pace)', /Pace goes in/],
     ['run 1 swim 1', /one time/],
+    ['run 40min, swim 30min', /one time/],
+    ['run 40min, swim 10 x 100m', /One sport/],
+    ['run, 15 x 1min', /Add a time or distance/],
+    ['run 10km, 1h75', /cannot read/],
     ['bike run 2', /One sport/],
     ['run 30h', /does not fit/],
   ])('asks again about %s', (text, message) => {

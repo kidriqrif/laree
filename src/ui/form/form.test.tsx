@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatDuration, parseDuration, parsePace } from './clock.ts'
+import { formatDuration, parseDuration, parsePace, parseSessionLength } from './clock.ts'
 import { DurationField, NumberField, PaceField, PhaseSlider, Rating, SegmentedControl, Slider, Switch, TextField } from './index.ts'
 
 afterEach(cleanup)
@@ -16,6 +16,13 @@ describe('clock parsing', () => {
     expect(parseDuration('1:75')).toBeNull()
     expect(parseDuration('abc')).toBeNull()
     expect(parsePace('5:30')).toBe(330)
+    expect(parsePace('5.30')).toBe(330)
+    expect(parseDuration('1.15.00')).toBe(4500)
+    expect(parseSessionLength('1.30')).toBe(5400)
+    expect(parseSessionLength('45')).toBe(2700)
+    expect(parseSessionLength('45:00')).toBe(2700)
+    expect(parseSessionLength('45.00')).toBeNull()
+    expect(parseSessionLength('1.5')).toBeNull()
     expect(parsePace('1:02:03')).toBeNull()
     expect(formatDuration(3930)).toBe('1:05:30')
     expect(formatDuration(95)).toBe('1:35')

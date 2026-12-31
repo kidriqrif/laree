@@ -3,7 +3,7 @@ import { Group } from 'react-aria-components/Group'
 import { Input } from 'react-aria-components/Input'
 import { TextField as AriaTextField } from 'react-aria-components/TextField'
 import { VisuallyHidden } from 'react-aria-components/VisuallyHidden'
-import { formatDuration, formatPace, parseDuration, parsePace } from './clock.ts'
+import { formatDuration, formatPace, parseDuration, parsePace, parseSessionLength } from './clock.ts'
 import { controlClass, cx, FieldFooter, FieldLabel, fieldClass, inputClass, numericClass, unitClass } from './Field.tsx'
 import type { FieldProps } from './Field.tsx'
 
@@ -92,7 +92,7 @@ const ClockField = forwardRef<HTMLDivElement, ClockInternalProps>(function Clock
         {unitSpoken ? <VisuallyHidden> ({unitSpoken})</VisuallyHidden> : null}
       </FieldLabel>
       <Group className={controlClass} data-invalid={shown ? true : undefined}>
-        <Input className={cx(inputClass, numericClass)} inputMode="numeric" placeholder={placeholder} />
+        <Input className={cx(inputClass, numericClass)} inputMode="decimal" placeholder={placeholder} />
         {unit ? (
           <span className={unitClass} aria-hidden="true">
             {unit}
@@ -104,18 +104,21 @@ const ClockField = forwardRef<HTMLDivElement, ClockInternalProps>(function Clock
   )
 })
 
-export type DurationFieldProps = ClockFieldBase
+export interface DurationFieldProps extends ClockFieldBase {
+  /** For the length of a whole session: "1.30" is 1 h 30 min, not 1 min 30 s. */
+  dotIsHours?: boolean
+}
 
 /** Accepts h:mm:ss or m:ss (a bare number is minutes) and reports whole seconds. */
-export const DurationField = forwardRef<HTMLDivElement, DurationFieldProps>(function DurationField(props, ref) {
+export const DurationField = forwardRef<HTMLDivElement, DurationFieldProps>(function DurationField({ dotIsHours = false, ...props }, ref) {
   return (
     <ClockField
       placeholder="0:00"
       {...props}
       ref={ref}
-      parse={parseDuration}
+      parse={dotIsHours ? parseSessionLength : parseDuration}
       format={formatDuration}
-      invalidMessage="Enter a time like 45:00 or 1:05:30."
+      invalidMessage={dotIsHours ? 'Enter a time like 45 or 1.30.' : 'Enter a time like 45:00 or 1:05:30.'}
     />
   )
 })
