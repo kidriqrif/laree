@@ -10,8 +10,9 @@ import type { AthleteId, DayOffset, PlannedWorkout } from '../../../domain/types
 import { Button, SportGlyph } from '../../../ui/core/index.ts'
 import { TextField } from '../../../ui/form/index.ts'
 import { showToast, showUndoToast } from '../../../ui/overlay/index.ts'
+import { AlsoFor, namesOf } from './AlsoFor.tsx'
 import styles from './NotebookWeek.module.css'
-import { canHide, halfOfDay, halvesInOrder, sessionFromShorthand, undoIfLatest, undoStepOf } from './sessionModel.ts'
+import { addInOrder, canHide, halfOfDay, sessionFromShorthand, undoIfLatest, undoStepOf } from './sessionModel.ts'
 import type { Half } from './sessionModel.ts'
 import { parseShorthand } from './shorthand.ts'
 
@@ -94,7 +95,7 @@ function Session({ item, onOpen }: { item: PlannedItem; onOpen: (id: string) => 
 }
 
 /** Where the coach writes. It saves on Enter, or when they tap the next box. */
-function WriteBox({ athleteId, day, half }: { athleteId: AthleteId; day: DayOffset; half: Half }) {
+function WriteBox({ athleteId, also, day, half }: { athleteId: AthleteId; also: readonly AthleteId[]; day: DayOffset; half: Half }) {
   const [text, setText] = useState('')
   const [error, setError] = useState<string>()
   const unsaved = useRef('')
@@ -121,10 +122,11 @@ function WriteBox({ athleteId, day, half }: { athleteId: AthleteId; day: DayOffs
     }
     const { data, applyPlanChanges } = useLaree.getState()
     const w = sessionFromShorthand(typed, data.planned, data.thresholds, athleteId, day, half)
-    const sameDay = data.planned.filter((p) => p.athleteId === athleteId && p.day === day)
-    const step = undoStepOf(() => applyPlanChanges([{ kind: 'add', workout: w }, ...halvesInOrder([...sameDay, w])], `Added ${w.title}`))
+    // Each athlete's own pace sets the time for a distance.
+    const all = [w, ...also.map((id) => sessionFromShorthand(typed, data.planned, data.thresholds, id, day, half))]
+    const step = undoStepOf(() => applyPlanChanges(all.flatMap((x) => addInOrder(x, data.planned)), `Added ${w.title}`))
     dismissAdded()
-    if (step) dismissAdded = showUndoToast(`Added ${w.title}, ${fmtDuration(w.plannedDurationS)}.`, () => undoIfLatest(step))
+    if (step) dismissAdded = showUndoToast(`Added ${w.title}, ${fmtDuration(w.plannedDurationS)}${also.length > 0 ? `, for ${namesOf([athleteId, ...also])}` : ''}.`, () => undoIfLatest(step))
     change('')
     setError(undefined)
   }
@@ -152,8 +154,13 @@ export function NotebookWeek({
   summary,
   today,
   onOpen,
+  also,
+  onAlso,
 }: {
   athleteId: AthleteId
+  /** Who else gets what is written here. */
+  also: readonly AthleteId[]
+  onAlso: (ids: AthleteId[]) => void
   summary: ReturnType<typeof selectWeek>
   today: DayOffset
   onOpen: (id: string) => void
@@ -166,6 +173,7 @@ export function NotebookWeek({
         {summary.target ? `, target ${fmtDuration(summary.target.hoursTarget * 3600)}` : ''}
       </p>
       <p className={styles.meta}>Write a session in a box, such as run 1.30 (1 h 30 min) or easy 6km. Put sets after a comma: run 1.10, 15 x 1min. Tap a session to change or move it.</p>
+      <AlsoFor label="Also write for" athleteId={athleteId} value={also} onChange={onAlso} />
       <ol className={styles.days} aria-label="Sessions by day">
         {summary.days.map((d) => {
           const anyTime = d.planned.filter((p) => halfOfDay(p.workout) === null)
@@ -198,7 +206,7 @@ export function NotebookWeek({
                           <Session key={p.workout.id} item={p} onOpen={onOpen} />
                         ))}
                       </ul>
-                      {d.day < today ? null : <WriteBox athleteId={athleteId} day={d.day} half={half} />}
+                      {d.day < today ? null : <WriteBox athleteId={athleteId} also={also} day={d.day} half={half} />}
                     </div>
                   )
                 })}
