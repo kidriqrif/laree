@@ -110,3 +110,15 @@ it('links a logged activity to its hidden session without a score', () => {
   const [a] = useLaree.getState().data.activities
   expect([a?.matchedWorkoutId, a?.complianceBand]).toEqual(['later', undefined])
 })
+
+it('hides every athlete’s copy, and Show reveals only the one on the page', () => {
+  calendar()
+  fireEvent.click(screen.getByRole('switch', { name: 'Hide new sessions until I show them' }))
+  fireEvent.click(screen.getByText('Also write for: nobody else'))
+  fireEvent.click(screen.getByRole('switch', { name: 'Danial' }))
+  write('Add to Tuesday AM', 'swim 1.23')
+  const copies = () => useLaree.getState().data.planned.filter((p) => p.title === 'Swim').map((p) => [p.athleteId, p.hidden])
+  expect(copies()).toEqual([['amir', true], ['danial', true]])
+  fireEvent.click(screen.getByRole('button', { name: 'Show Swim to the athlete' }))
+  expect(copies()).toEqual([['amir', undefined], ['danial', true]])
+})

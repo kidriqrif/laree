@@ -8,10 +8,11 @@ import type { PlanChange } from '../../../data/store.ts'
 import { Button } from '../../../ui/core/index.ts'
 import { DurationField, Select, Switch, TextField } from '../../../ui/form/index.ts'
 import { ConfirmDialog, Drawer, showUndoToast } from '../../../ui/overlay/index.ts'
-import type { Sport } from '../../../domain/types.ts'
+import type { AthleteId, Sport } from '../../../domain/types.ts'
 import { SPORT_OPTIONS } from '../../shared/activity/format.ts'
+import { AlsoFor, namesOf } from './AlsoFor.tsx'
 import styles from './CalendarPage.module.css'
-import { buildPatch, canHide, halvesInOrder, isDirty, nextOrder, undoIfLatest, undoStepOf, valuesOf, validate } from './sessionModel.ts'
+import { buildPatch, canHide, copiesFor, halvesInOrder, isDirty, nextOrder, undoIfLatest, undoStepOf, valuesOf, validate } from './sessionModel.ts'
 import type { EditorValues } from './sessionModel.ts'
 
 export interface SessionEditorProps {
@@ -31,13 +32,14 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
   const activity = useLaree((s) => s.data.activities.find((a) => a.matchedWorkoutId === workoutId))
   // Only what the coach changed, so saving keeps an edit that arrives from another device meanwhile.
   const [changed, setChanged] = useState<Partial<EditorValues>>({})
+  const [also, setAlso] = useState<AthleteId[]>([])
   const [tried, setTried] = useState(false)
   const [asking, setAsking] = useState(false)
 
   if (!workout) return null
   const original = valuesOf(workout)
   const values = { ...original, ...changed }
-  const dirty = isDirty(original, values)
+  const dirty = isDirty(original, values) || also.length > 0
   const errors = validate(values)
   const set = (patch: Partial<EditorValues>) => setChanged((c) => ({ ...c, ...patch }))
 
@@ -60,11 +62,13 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
     const moves = day !== workout.day
     const order = moves ? nextOrder(planned, workout.athleteId, day) : workout.order
     const others = planned.filter((p) => p.athleteId === workout.athleteId && p.day === day && p.id !== workout.id)
+    const saved = { ...workout, ...patch, day, order }
     const changes: PlanChange[] = [{ kind: 'update', id: workout.id, patch }]
     if (moves) changes.push({ kind: 'move', id: workout.id, day, order })
-    if (moves || values.half !== original.half) changes.push(...halvesInOrder([...others, { ...workout, ...patch, day, order }]))
+    if (moves || values.half !== original.half) changes.push(...halvesInOrder([...others, saved]))
+    changes.push(...copiesFor(saved, also, planned))
     const step = undoStepOf(() => useLaree.getState().applyPlanChanges(changes, `Edited ${title}`))
-    if (step) showUndoToast(`Saved ${title}.`, () => undoIfLatest(step))
+    if (step) showUndoToast(also.length > 0 ? `Saved ${title}, with a copy for ${namesOf(also)}.` : `Saved ${title}.`, () => undoIfLatest(step))
     onClose()
   }
 
@@ -145,6 +149,9 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
           <Switch label="Key session" isSelected={values.keySession} onChange={(keySession) => set({ keySession })} />
           {canHide(workout.athleteId) ? (
             <Switch label="Hidden from the athlete" isSelected={values.hidden} onChange={(hidden) => set({ hidden })} />
+          ) : null}
+          {values.day >= currentDay() ? (
+            <AlsoFor label="Give a copy to" athleteId={workout.athleteId} value={also} onChange={setAlso} />
           ) : null}
           <p className={styles.formMeta}>
             Load {Math.round(workout.plannedLoad)}.

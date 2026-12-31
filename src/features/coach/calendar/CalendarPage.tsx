@@ -123,6 +123,9 @@ export default function CalendarPage() {
   const [focusDay, setFocusDay] = useState<DayOffset | null>(null)
 
   const athleteId: AthleteId = isAthleteId(params['athleteId']) ? params['athleteId'] : lastAthlete
+  // A choice made for one athlete's group must not follow the coach to the next athlete.
+  const [also, setAlso] = useState<{ of: AthleteId; ids: AthleteId[] }>({ of: athleteId, ids: [] })
+  if (also.of !== athleteId) setAlso({ of: athleteId, ids: [] })
   const rawOffset = parseWeekOffset(search.get('w'))
   const offset = clampWeekOffset(rawOffset ?? 0, MAX_AHEAD)
   const week = currentWeek() + offset
@@ -400,7 +403,7 @@ export default function CalendarPage() {
       ) : null}
 
       {readOnly ? (
-        <NotebookWeek key={`${athleteId}-${week}`} athleteId={athleteId} summary={summary} today={today} onOpen={setEditing} />
+        <NotebookWeek key={`${athleteId}-${week}`} athleteId={athleteId} summary={summary} today={today} onOpen={setEditing} also={also.ids} onAlso={(ids) => setAlso({ of: athleteId, ids })} />
       ) : (
         <div className={styles.board} onFocusCapture={() => setFocusDay(columnDayOfFocus())}>
           <DragGrid

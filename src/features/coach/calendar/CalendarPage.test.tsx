@@ -397,6 +397,43 @@ describe('Calendar page', () => {
       expect(nextWeek().days[4]?.planned.map((p) => p.workout.title)).toEqual(['Run'])
     })
 
+    it('writes one session for the ticked athletes, each with their own pace, and undoes it in one step', async () => {
+      const friday = (id: 'amir' | 'danial' | 'irfan') =>
+        selectWeek(useLaree.getState().data, id, NEXT, currentDay()).days[4]?.planned.map((p) => p.workout).filter((w) => w.title === 'Steady run') ?? []
+      const router = renderAt(week)
+      fireEvent.click(await screen.findByText('Also write for: nobody else'))
+      fireEvent.click(screen.getByRole('switch', { name: 'Danial' }))
+      write('Add to Friday AM', 'steady 12km, 5:00/km')
+      expect(toastQueue.visibleToasts[0]?.content.message).toMatch(/^Added Steady run, .* for Amir and Danial\.$/)
+      const [a, d] = [friday('amir')[0], friday('danial')[0]]
+      expect([a?.plannedDistanceM, d?.plannedDistanceM, d?.coachNote]).toEqual([12000, 12000, '5:00/km'])
+      expect(a?.id).not.toBe(d?.id)
+      expect(a?.plannedDurationS).not.toBe(d?.plannedDurationS)
+      expect(friday('irfan')).toEqual([])
+      act(() => useLaree.getState().undo())
+      expect([...friday('amir'), ...friday('danial')]).toEqual([])
+      // The next athlete starts with nobody ticked, and so does this one afterwards.
+      await act(() => router.navigate('/coach/calendar/danial?w=1'))
+      expect(await screen.findByText('Also write for: nobody else')).toBeTruthy()
+      await act(() => router.navigate(week))
+      expect(await screen.findByText('Also write for: nobody else')).toBeTruthy()
+    })
+
+    it('gives a copy of an edited session from the editor, which can then change on its own', async () => {
+      renderAt(week)
+      fireEvent.click(await screen.findByRole('button', { name: /Threshold run/ }))
+      await screen.findByRole('button', { name: 'Save session' })
+      fireEvent.change(screen.getByRole('textbox', { name: 'Title' }), { target: { value: 'Group run' } })
+      fireEvent.click(screen.getByText('Give a copy to: nobody else'))
+      fireEvent.click(within(screen.getByTestId('session-editor')).getByRole('switch', { name: 'Irfan' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Save session' }))
+      const copies = () => useLaree.getState().data.planned.filter((p) => p.title === 'Group run')
+      expect(copies().map((p) => [p.athleteId, p.day, p.plannedDurationS])).toEqual([['amir', FIRST, 3600], ['irfan', FIRST, 3600]])
+      const copy = copies()[1]!
+      act(() => void useLaree.getState().applyPlanChanges([{ kind: 'update', id: copy.id, patch: { title: 'Easier run' } }], 'x'))
+      expect(planned('t-mon')?.title).toBe('Group run')
+    })
+
     it('switches athlete with a tab and keeps the week', async () => {
       const router = renderAt(week)
       const tabs = await screen.findByRole('navigation', { name: 'Athletes' })

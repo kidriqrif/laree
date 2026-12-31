@@ -216,6 +216,25 @@ export function sessionFromShorthand(
   }
 }
 
+/**
+ * The changes that give other athletes their own copy of a session, after what they already have that day.
+ * shortcut: a copy keeps the time and load, which are off for steps set by distance; work them out again
+ * from each athlete's pace if coaches give those to mixed groups.
+ */
+export function copiesFor(w: PlannedWorkout, athleteIds: readonly AthleteId[], planned: readonly PlannedWorkout[]): PlanChange[] {
+  return athleteIds.flatMap((athleteId) => {
+    const hidden = w.hidden && canHide(athleteId) ? true : undefined
+    const copy = { ...structuredClone(w), id: newId(), athleteId, hidden, order: nextOrder(planned, athleteId, w.day) }
+    return addInOrder(copy, planned)
+  })
+}
+
+/** Adds a session and keeps that athlete's AM before PM. */
+export const addInOrder = (w: PlannedWorkout, planned: readonly PlannedWorkout[]): PlanChange[] => [
+  { kind: 'add', workout: w },
+  ...halvesInOrder([...planned.filter((p) => p.athleteId === w.athleteId && p.day === w.day), w]),
+]
+
 /** The moves that put a day's PM sessions after the rest. Every screen lists a day by `order`. */
 export function halvesInOrder(day: readonly PlannedWorkout[]): PlanChange[] {
   const sorted = day.toSorted((a, b) => Number(halfOfDay(a) === 'PM') - Number(halfOfDay(b) === 'PM') || a.order - b.order)
