@@ -51,6 +51,8 @@ describe('parseShorthand', () => {
     ['run block 2', /"block 2" is not clear/],
     ['run 5%', /"5 %" is not clear/],
     ['run 6,5km', /"6,5" is not clear/],
+    ['run 10,5km', /"10,5" is not clear/],
+    ['run 6,5km @ 5:00/km', /Pace goes in/],
     ['run 5-6km', /"5-6" is not clear/],
     ['run 6km @ 5:00/km', /Pace goes in/],
     ['run 6km 5min/km', /Pace goes in/],
