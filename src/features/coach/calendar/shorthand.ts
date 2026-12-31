@@ -22,16 +22,22 @@ export interface Shorthand {
 }
 
 const HELP = 'Add a time or distance, such as 1.30 for 1 h 30 min, 45min or 6km.'
-/** "1h30" and "1 h 30 min", rewritten as the coach's own "1.30". */
-const HOURS_AND_MINUTES = /(\d+)\s*h(?:rs?|ours?)?\s*(\d{1,2})(?:\s*m(?:in(?:ute)?s?)?)?\b(?!\s*k)/gi
-const AMOUNT = /(?<![\w.:])(\d+(?:[.:]\d+)?)\s*(kilometres|km|k|metres|m|hours|hour|hrs|hr|h|minutes|mins|min)?(?![\w.:])/gi
+/** "1h30" and "1 h 30 min", rewritten as minutes. */
+const HOURS_AND_MINUTES = /(?<![\w.:])(\d+)\s*h(?:rs?|ours?)?\s*(\d{1,2})(?:\s*m(?:in(?:ute)?s?)?)?\b(?!\s*k)/gi
+const AMOUNT = /(?<![\w.:])(\d+(?:[.:]\d+)?)\s*(kilomet(?:re|er)s?|kms?|k|met(?:re|er)s?|m|hours|hour|hrs|hr|h|minutes|mins|min)?(?![\w.:])/gi
+
+/** A pace, not a length: "5:00/km", "@ 5.30", "6min pace". */
+const PACE = /@|\bpace\b|(?:\/|\bper\b)\s*(?:\d|k(?:m|ilo)?|m(?:i|ile)?\b)/i
+/** Numbers that are not a time or a distance here, so none of them is read as hours: "5 miles", "6 am", "zone 2", "5-6km", "6,5km". */
+const NOT_AN_AMOUNT =
+  /[\d.:]+\s*(?:mi|miles?|yds?|yards?|s|secs?|seconds?|am|pm|laps?|sets?|reps?|rounds?|times|days?|weeks?|%)(?![\p{L}])|\b(?:zone|rpe|level|week|wk|day|set|rep|lap)\s*\d|\d+\s*[-\u2013+,&~]\s*\d+/iu
 
 /** One amount as seconds or metres, or null when it could mean two things. */
 function amount(num: string, unit: string): { s: number } | { m: number } | null {
   const [whole = '', part] = num.split(/[.:]/)
   const n = Number(num.replace(':', '.'))
   if (unit.startsWith('k')) return { m: Math.round(n * 1000) }
-  if (unit === 'm' || unit === 'metres') return n >= 100 ? { m: n } : null
+  if (unit === 'm' || unit.startsWith('met')) return n >= 100 ? { m: n } : null
   if (unit.startsWith('min')) return part === undefined ? { s: n * 60 } : null
   // A coach's "1.30" is 1 h 30 min, and so is "1:30". "1.5" could be 1 h 5 min or an hour and a half.
   if (part?.length === 2) return Number(part) < 60 ? { s: Number(whole) * 3600 + Number(part) * 60 } : null
@@ -44,14 +50,17 @@ export function parseShorthand(input: string): Shorthand | { error: string } {
   if (/\d\s*[x×]\s*\d/i.test(input)) {
     return { error: "Add the total time first, such as run 1.10. Then tap it and put the sets in Coach's note." }
   }
-  const text = input.replace(HOURS_AND_MINUTES, (_, h: string, m: string) => `${h}.${m.padStart(2, '0')}`)
+  if (PACE.test(input)) return { error: "Pace goes in Coach's note. Here, write only the time or distance." }
+  const unclear = NOT_AN_AMOUNT.exec(input)
+  if (unclear) return { error: `"${unclear[0].trim()}" is not clear. ${HELP}` }
+  const text = input.replace(HOURS_AND_MINUTES, (all, h: string, m: string) => (Number(m) < 60 ? `${Number(h) * 60 + Number(m)}min` : all))
   const out: Partial<Shorthand> = {}
   let bareTime = false
   for (const [whole, num = '', unit = ''] of text.matchAll(AMOUNT)) {
     const a = amount(num, unit.toLowerCase())
     if (!a) return { error: `"${whole.trim()}" is not clear. ${HELP}` }
     if ('s' in a ? out.durationS !== undefined : out.distanceM !== undefined) {
-      return { error: "Write one time and one distance. Pace goes in Coach's note." }
+      return { error: 'Write one time and one distance for each session.' }
     }
     if ('s' in a) {
       out.durationS = a.s

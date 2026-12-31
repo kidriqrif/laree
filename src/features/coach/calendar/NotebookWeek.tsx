@@ -97,7 +97,8 @@ function WriteBox({ athleteId, day, half }: { athleteId: AthleteId; day: DayOffs
       onChange={setText}
       onBlur={write}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') write()
+        // Enter also accepts a word an input method is still composing.
+        if (e.key === 'Enter' && !e.nativeEvent.isComposing) write()
       }}
       error={error}
       placeholder="Add"

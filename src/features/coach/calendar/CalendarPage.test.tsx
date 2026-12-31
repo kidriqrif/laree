@@ -308,6 +308,16 @@ describe('Calendar page', () => {
       expect(nextWeek().days[4]?.planned[0]?.workout).toMatchObject({ title: 'Easy run', plannedDistanceM: 6000, plannedDurationS: 2160 })
     })
 
+    it('saves on Enter, but not on the Enter that accepts a composed word', async () => {
+      renderAt(week)
+      const input = await screen.findByLabelText('Add to Friday AM')
+      fireEvent.change(input, { target: { value: 'run 1' } })
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+      expect(nextWeek().days[4]?.planned).toEqual([])
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(nextWeek().days[4]?.planned.map((p) => p.workout.title)).toEqual(['Run'])
+    })
+
     it('keeps the words and says what is missing when it cannot read them', async () => {
       renderAt(week)
       await screen.findByLabelText('Add to Friday AM')
