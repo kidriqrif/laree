@@ -1,5 +1,7 @@
 # Design Brief: Laree, phase 1 prototype
 
+> The colours, type and look described here were replaced in January 2027. [DESIGN.md](../../DESIGN.md) is current. The rest still holds.
+
 Status: draft for milestone M1 (framing docs). Last updated 8 November 2026.
 
 This brief follows the template of the design-brief skill. The interview step was skipped, because the product owner settled the decisions in four Q&A rounds. Those decisions are recorded in the phase 1 plan and are not reopened here. Where this brief decides something the plan does not settle, it says "(assumption)". The file lives in `docs/brief/` rather than the skill's default `.design/` folder, so later skills (information-architecture, brief-to-tasks and design-review) should read it from here.

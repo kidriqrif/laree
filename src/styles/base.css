@@ -99,10 +99,7 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    font-variation-settings: "wdth" var(--font-display-wdth, 125);
-    font-stretch: calc(var(--font-display-wdth, 125) * 1%);
     font-weight: var(--font-display-weight, 800);
-    font-style: var(--font-display-style, italic);
     line-height: 1.05;
     text-wrap: balance;
   }
@@ -154,9 +151,9 @@
   samp,
   pre,
   [data-mono] {
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-size: var(--text-data);
-    font-variant-numeric: tabular-nums slashed-zero;
+    font-variant-numeric: tabular-nums;
   }
 
   ::selection {

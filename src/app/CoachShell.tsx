@@ -202,9 +202,11 @@ function Shell() {
           </div>
         </nav>
         <div className={styles.content}>
-          <p className={styles.readOnly} role="note">
-            On a small touch screen you can plan in Calendar. Edit everything else on a wider screen or with a mouse.
-          </p>
+          {isOn('/coach/calendar') ? null : (
+            <p className={styles.readOnly} role="note">
+              On a small touch screen you can plan in Calendar. Edit everything else on a wider screen or with a mouse.
+            </p>
+          )}
           <main id="main" tabIndex={-1} className={styles.main}>
             {ATHLETES.length === 0 && NEEDS_ATHLETE.test(pathname) ? (
               <EmptyState

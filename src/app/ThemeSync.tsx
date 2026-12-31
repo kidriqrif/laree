@@ -8,7 +8,7 @@ import { useViewer, viewerChoice } from './viewer.ts'
  */
 export function ThemeSync() {
   const owner = useViewer(viewerChoice)
-  const theme = useLaree((s) => s.data.settings[owner]?.theme ?? 'system')
+  const theme = useLaree((s) => s.data.settings[owner]?.theme ?? 'light')
 
   useLayoutEffect(() => {
     const root = document.documentElement

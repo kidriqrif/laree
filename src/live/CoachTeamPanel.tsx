@@ -212,7 +212,7 @@ export default function CoachTeamPanel({ headingId = 'team-h' }: { headingId?: s
                         onChange={(e) => void setAi(a.id, e.target.checked)}
                       />
                       <span className={styles.small}>
-                        AI · {settings[a.id]?.aiConsent ? 'they have agreed' : 'they have not agreed yet'}
+                        AI, {settings[a.id]?.aiConsent ? 'they have agreed' : 'they have not agreed yet'}
                       </span>
                     </label>
                   ) : null}

@@ -123,11 +123,10 @@ describe('badges', () => {
     expect(badgeFits('check-in-7', [])).toBe(true)
   })
 
-  it('shows Amir new FTP face, the finish tape and no locked progress hints', () => {
+  it('shows Amir new FTP face and no locked progress hints', () => {
     show('amir')
     expect(screen.getAllByText('New threshold').length).toBeGreaterThan(0)
     expect(screen.getByText(/FTP up from 245 W to 255 W/)).toBeTruthy()
-    expect(document.querySelectorAll('[class*="tape"]').length).toBeGreaterThan(0)
     expect(document.body.textContent).not.toMatch(/to go|almost there/i)
   })
 

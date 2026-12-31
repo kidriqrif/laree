@@ -368,7 +368,7 @@ function cautionSentences(l: LapState): string[] {
 export function lapText(l: LapState): { short: string; full: string[] } {
   if (l.status === 'noPlan') return { short: 'No plan this week.', full: ['No plan this week.'] };
   const current = l.status === 'current';
-  const head = `This week's lap: ${displayPct(l.lapPct)}% of planned load done${
+  const head = `This week: ${displayPct(l.lapPct)}% of planned load done${
     current && l.expectedPct !== null ? `, plan by today ${displayPct(l.expectedPct)}%` : ''
   }.`;
   const lanes = l.lanes

@@ -3,36 +3,19 @@ import { Link } from 'react-router'
 import { fmtDistance, fmtNumber } from '../../../charts/index.ts'
 import type { PlannedItem } from '../../../data/selectors.ts'
 import type { LoadThresholds } from '../../../domain/metrics/load.ts'
-import type { Activity, DayOffset, Sport, WithheldSession } from '../../../domain/types.ts'
-import { BibCard, PlainButton, SportMark, StatusChip, buttonClass } from '../../../ui/core/index.ts'
+import type { Activity, WithheldSession } from '../../../domain/types.ts'
+import { PlainButton, SportMark, StatusChip, buttonClass } from '../../../ui/core/index.ts'
+import { SportGlyph } from '../../../ui/core/glyphs.tsx'
 import { IconChevronRight, IconSleep } from '../../../ui/icons/icons-core.tsx'
-import { BAND_LABELS, fmtClock, fmtWeekdayDate, statusOf } from '../../shared/activity/format.ts'
-import { durationFigure, mainSetLine, sessionName, sportKey, sportName } from './todayModel.ts'
+import { BAND_LABELS, fmtClock, statusOf } from '../../shared/activity/format.ts'
+import { durationWords, stepLines, sessionName, sportKey, sportName } from './todayModel.ts'
 import styles from './TodayPage.module.css'
-
-function Mark({ sport }: { sport: Sport }) {
-  const key = sportKey(sport)
-  return key ? <SportMark sport={key} showLabel size={24} /> : <span className={styles.otherMark}>Other</span>
-}
-
-function Figure({ seconds, kicker }: { seconds: number; kicker?: string }) {
-  const f = durationFigure(seconds)
-  return (
-    <span className={styles.figure}>
-      {kicker ? <span className={styles.kicker}>{kicker}</span> : null}
-      <span className={styles.figureLine}>
-        <span>{f.value}</span>
-        <span className={styles.unit}>{f.unit}</span>
-      </span>
-    </span>
-  )
-}
 
 function joinSentences(parts: ReadonlyArray<string | null | false | undefined>): string {
   return parts.filter((p): p is string => typeof p === 'string' && p !== '').map((p) => `${p}.`).join(' ')
 }
 
-export interface SessionBibProps {
+export interface TodaySessionProps {
   item: PlannedItem
   th: LoadThresholds
   /** The screen's one primary action: the first session still to log. */
@@ -41,10 +24,10 @@ export interface SessionBibProps {
 }
 
 /**
- * Today's session as a race bib. The bib is one link to the workout; "Log it" (or "See activity",
- * once done) sits under it, because a link cannot hold a button.
+ * Today's session: a block in the sport's colour that links to the workout, then the steps, the coach's
+ * note and "Log it" (or the result and "See activity", once done).
  */
-export function SessionBib({ item, th, primary, onLog }: SessionBibProps) {
+export function TodaySession({ item, th, primary, onLog }: TodaySessionProps) {
   const { workout: w, evaluation, activity } = item
   const done: Activity | undefined = evaluation?.status === 'matched' ? activity : undefined
   const band = done ? evaluation?.band : undefined
@@ -60,70 +43,65 @@ export function SessionBib({ item, th, primary, onLog }: SessionBibProps) {
     setStamp(isDone)
   }
 
-  const planned = durationFigure(w.plannedDurationS)
-  const actual = done ? durationFigure(done.summary.durationS) : null
-  const main = done ? null : mainSetLine(w.steps, th)
+  const planned = durationWords(w.plannedDurationS)
+  const actual = done ? durationWords(done.summary.durationS) : null
+  const steps = done ? [] : stepLines(w.steps, th)
   const name = joinSentences([
     sportName(w.sport),
     title,
-    actual ? `Done in ${actual.words}` : planned.words,
+    actual ? `Done in ${actual}` : planned,
     w.keySession && 'Key session',
     band && BAND_LABELS[band],
   ])
-  const when = w.startMinute === undefined ? fmtWeekdayDate(w.day) : `${fmtWeekdayDate(w.day)}, ${fmtClock(w.startMinute)}`
   const distanceM = done ? done.summary.distanceM : w.plannedDistanceM
-  const distance = distanceM === undefined ? null : fmtDistance(distanceM, w.sport)
-  const stubRight = done
-    ? [distance, `Planned ${planned.words}`]
-    : [distance, `Load ${fmtNumber(w.plannedLoad)}`]
+  const glyph = sportKey(w.sport)
 
   return (
     <div className={styles.session} data-state={done ? 'done' : 'open'}>
       <Link
         to={`/athlete/workout/${w.id}`}
-        className={styles.bibLink}
+        className={styles.block}
+        data-sport={w.sport}
         aria-label={name}
         aria-describedby={w.coachNote ? noteId : undefined}
-        data-testid="session-bib"
+        data-testid="today-session"
       >
-        <BibCard
-          as="div"
-          className={styles.bib}
-          mark={
-            <span className={styles.markRow}>
-              <Mark sport={w.sport} />
-              {w.keySession ? <span className={styles.key}>Key session</span> : null}
-            </span>
-          }
-          figure={<Figure seconds={done ? done.summary.durationS : w.plannedDurationS} kicker={done ? 'Done in' : undefined} />}
-          caption={
-            <span className={styles.caption}>
-              <span className={styles.sessionTitle}>{title}</span>
-              {done && band ? (
-                <span className={styles.result} data-stamp={stamp || undefined}>
-                  <StatusChip status={statusOf(band)} label={BAND_LABELS[band]} />
-                  <span className={styles.load}>
-                    Load <span data-numeric>{fmtNumber(done.load.load)}</span>
-                  </span>
-                </span>
-              ) : null}
-              {main ? <span className={styles.mainSet}>{main}</span> : null}
-              {w.coachNote ? (
-                <span className={styles.note} id={noteId}>
-                  <span className={styles.noteLabel}>Coach&rsquo;s note</span>
-                  <span className={styles.noteText}>{w.coachNote}</span>
-                </span>
-              ) : null}
-            </span>
-          }
-          stub={
-            <>
-              <span>{when}</span>
-              <span>{stubRight.filter((s): s is string => s !== null).join(' · ')}</span>
-            </>
-          }
-        />
+        <span className={styles.sport}>
+          {glyph ? <SportGlyph sport={glyph} size={28} /> : null}
+          {sportName(w.sport)}
+          {w.keySession ? <span className={styles.key}>Key session</span> : null}
+        </span>
+        <span className={styles.sessionTitle}>{title}</span>
+        <span className={styles.facts}>
+          <span>{(actual ?? planned)}</span>
+          {distanceM === undefined ? null : <span>{fmtDistance(distanceM, w.sport)}</span>}
+          {w.startMinute === undefined ? null : <span>{fmtClock(w.startMinute)}</span>}
+        </span>
       </Link>
+      {done && band ? (
+        <p className={styles.result} data-stamp={stamp || undefined}>
+          <StatusChip status={statusOf(band)} label={BAND_LABELS[band]} />
+          <span className={styles.rowMeta}>
+            Planned {planned}, load {fmtNumber(done.load.load)}
+          </span>
+        </p>
+      ) : null}
+      {steps.length > 0 ? (
+        <ol className={styles.steps} aria-label="Steps">
+          {steps.map((x) => (
+            <li key={x.id}>
+              <span>{x.what}</span>
+              {/* A number stays on the line with its unit. */}
+              <span>{x.amount.replace(/(\d) (?=[a-z/])/g, '$1\u00a0')}</span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {w.coachNote ? (
+        <p className={styles.note} id={noteId}>
+          <strong>Coach:</strong> {w.coachNote}
+        </p>
+      ) : null}
       <div className={styles.sessionActions}>
         {done ? (
           <Link
@@ -148,41 +126,30 @@ export function SessionBib({ item, th, primary, onLog }: SessionBibProps) {
   )
 }
 
-/** A planned rest day: still a bib, because rest is part of the plan. */
-export function RestBib({ day }: { day: DayOffset }) {
+/** A planned rest day: the same block without a sport, because rest is part of the plan. */
+export function RestDay() {
   return (
-    <BibCard
-      as="section"
-      aria-label="Rest day"
-      className={styles.bib}
-      data-testid="rest-bib"
-      mark={
-        <span className={styles.restMark}>
-          <IconSleep size={24} />
-        </span>
-      }
-      figure={<span className={styles.restFigure}>Rest day</span>}
-      caption={<span className={styles.restText}>Rest days count towards your streak.</span>}
-      stub={
-        <>
-          <span>{fmtWeekdayDate(day)}</span>
-          <span>No session</span>
-        </>
-      }
-    />
+    <section aria-label="Rest day" className={styles.block} data-sport="rest" data-testid="rest-day">
+      <span className={styles.sport}>
+        <IconSleep size={28} />
+        No session
+      </span>
+      <span className={styles.sessionTitle}>Rest day</span>
+      <span>Rest days count towards your streak.</span>
+    </section>
   )
 }
 
 /** Logged today and not matched to a plan. */
 export function UnplannedResult({ activity: a }: { activity: Activity }) {
-  const f = durationFigure(a.summary.durationS)
+  const f = durationWords(a.summary.durationS)
   return (
     <Link to={`/athlete/activity/${a.id}`} className={styles.row} data-testid="unplanned-result">
       <StatusChip status="unplanned" />
       <span className={styles.rowMain}>
         <span className={styles.rowTitle}>{sessionName(a.title, a.sport)}</span>
         <span className={styles.rowMeta}>
-          {sportName(a.sport)} · {f.words} · Load {fmtNumber(a.load.load)}
+          {sportName(a.sport)}, {f}, load {fmtNumber(a.load.load)}
         </span>
       </span>
       <IconChevronRight size={20} className={styles.chev} />
@@ -199,7 +166,7 @@ export function MissedRow({ item, onLog }: { item: PlannedItem; onLog: (workoutI
       <span className={styles.rowMain}>
         <span className={styles.rowTitle}>Yesterday: {sessionName(w.title, w.sport)}</span>
         <span className={styles.rowMeta}>
-          {sportName(w.sport)}, {durationFigure(w.plannedDurationS).words}. Did it after all? Log it and it counts.
+          {sportName(w.sport)}, {durationWords(w.plannedDurationS)}. Did it after all? Log it and it counts.
         </span>
       </span>
       <PlainButton variant="quiet" aria-label={`Log it: yesterday's ${sessionName(w.title, w.sport)}`} onPress={() => onLog(w.id)}>
@@ -225,7 +192,7 @@ export function TomorrowRows({ items, planned }: { items: readonly PlannedItem[]
     <>
       {items.map(({ workout: w }) => {
         const key = sportKey(w.sport)
-        const f = durationFigure(w.plannedDurationS)
+        const f = durationWords(w.plannedDurationS)
         return (
           <li key={w.id}>
             <Link to={`/athlete/workout/${w.id}`} className={styles.row}>
@@ -234,8 +201,8 @@ export function TomorrowRows({ items, planned }: { items: readonly PlannedItem[]
               <span className={styles.rowMain}>
                 <span className={styles.rowTitle}>{sessionName(w.title, w.sport)}</span>
                 <span className={styles.rowMeta}>
-                  {sportName(w.sport)} · {f.words}
-                  {w.keySession ? ' · Key session' : ''}
+                  {sportName(w.sport)}, {f}
+                  {w.keySession ? ', Key session' : ''}
                 </span>
               </span>
               <IconChevronRight size={20} className={styles.chev} />

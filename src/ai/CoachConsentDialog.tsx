@@ -76,7 +76,7 @@ export default function CoachConsentDialog({ athleteId, isOpen, onClose }: Coach
               <span>{a.name}</span>
               <span>
                 {settings[a.id]?.aiConsent ? 'Athlete has agreed' : 'Athlete has not agreed'}
-                {' · '}
+                {', '}
                 {coachRowLabel(state)}
               </span>
             </li>

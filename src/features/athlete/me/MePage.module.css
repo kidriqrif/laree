@@ -1,10 +1,9 @@
 @layer components {
-  .page { display: grid; gap: var(--space-5); padding-block: var(--space-4) var(--space-8); min-width: 0; }
+  .page { display: grid; gap: var(--space-5); padding-block-end: var(--space-8); min-width: 0; }
   .title { margin: 0; font-family: var(--font-display); font-size: var(--text-3xl); }
-  .index { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .index { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: 0; padding: 0; list-style: none; }
   .indexBtn {
-    min-height: var(--target-min); padding-inline: var(--space-3); border: var(--hairline) solid var(--color-control-border);
-    border-radius: var(--radius-pill); background: transparent; color: var(--color-text); font: inherit; font-size: var(--text-sm); cursor: pointer;
+    min-height: var(--target-min); padding: 0; border: 0; text-decoration: underline; text-underline-offset: 0.25em; background: transparent; color: var(--color-link); font: inherit; cursor: pointer;
   }
   .section { display: grid; gap: var(--space-3); scroll-margin-top: var(--space-16); min-width: 0; }
   .h { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); }

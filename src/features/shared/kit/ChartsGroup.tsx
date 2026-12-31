@@ -9,7 +9,7 @@ import {
   Heatmap,
   PMC,
   Sparkline,
-  TrackLap,
+  WeekBars,
   ZoneBar,
   fmtDay,
   fmtDistance,
@@ -187,12 +187,9 @@ export function ChartsGroup() {
         </State>
       </Specimen>
 
-      <Specimen name="TrackLap" covers={['TrackLap']} from={FROM} wide note="The athlete's week as a lap of the track: one lane per sport, the infield number is the share of the plan done.">
-        <State label="Full">
-          <TrackLap lap={lap} size="full" />
-        </State>
-        <State label="Compact">
-          <TrackLap lap={lap} size="compact" />
+      <Specimen name="WeekBars" covers={['WeekBars']} from={FROM} wide note="The athlete's week so far: one bar a sport, with a line where the plan expects the athlete today.">
+        <State label="Default" wide>
+          <WeekBars lap={lap} />
         </State>
       </Specimen>
 

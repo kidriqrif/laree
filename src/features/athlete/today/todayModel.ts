@@ -8,9 +8,9 @@ import type { LareeData } from '../../../data/store.ts'
 import type { LapState } from '../../../domain/gamification.ts'
 import type { LoadThresholds } from '../../../domain/metrics/load.ts'
 import { weekOfDay } from '../../../domain/time.ts'
-import type { AthleteId, DayOffset, PhaseKind, PlainStep, Race, RepeatStep, Sport, Step } from '../../../domain/types.ts'
+import type { AthleteId, DayOffset, PhaseKind, PlainStep, Race, Sport, Step } from '../../../domain/types.ts'
 import type { SportKey } from '../../../ui/core/index.ts'
-import { distanceLabel, durationLabel, targetText } from '../workout/targets.ts'
+import { distanceLabel, durationLabel, KIND_LABEL, targetText } from '../workout/targets.ts'
 
 /**
  * - `first-time`: nothing has ever been planned or logged for this athlete.
@@ -87,22 +87,9 @@ export function sportKey(sport: Sport): SportKey | null {
   return sport === 'other' ? null : sport
 }
 
-export interface DurationFigure {
-  /** "55" or "1:30". */
-  value: string
-  /** "min" or "h". */
-  unit: string
-  /** "55 min" or "1 h 30 min", for sentences and accessible names. */
-  words: string
-}
-
-/** A duration as the big number on the bib: minutes under an hour, h:mm from an hour. */
-export function durationFigure(seconds: number): DurationFigure {
-  const m = Math.max(0, Math.round(seconds / 60))
-  if (m < 60) return { value: String(m), unit: 'min', words: `${m} min` }
-  const h = Math.floor(m / 60)
-  const rest = m - h * 60
-  return { value: `${h}:${String(rest).padStart(2, '0')}`, unit: 'h', words: durationLabel(m * 60) }
+/** "55 min" or "1 h 30 min". */
+export function durationWords(seconds: number): string {
+  return durationLabel(Math.max(0, Math.round(seconds / 60)) * 60)
 }
 
 function sizeOf(step: PlainStep): string {
@@ -117,30 +104,19 @@ function targetOf(step: PlainStep, th: LoadThresholds): string | null {
   return t.absolute ?? t.basis
 }
 
-function line(size: string, target: string | null, prefix = ''): string | null {
-  const head = `${prefix}${size}`.trim()
-  if (!head) return null
-  return target ? `${head} at ${target}` : head
+/** "10 min at 4:25-4:39 /km", in the athlete's own numbers. */
+function amountOf(step: PlainStep, th: LoadThresholds): string {
+  const target = targetOf(step, th)
+  return [sizeOf(step), target].filter(Boolean).join(' at ')
 }
 
-/**
- * The main set in one line, in the athlete's own numbers: "3 × 10 min at 4:25-4:39 /km".
- * Repeats first, then a single interval, then the longest steady block with a target.
- * Null for a session without a set structure.
- */
-export function mainSetLine(steps: readonly Step[], th: LoadThresholds): string | null {
-  const repeat = steps.find((s): s is RepeatStep => s.kind === 'repeat')
-  if (repeat) {
-    const work = repeat.steps.find((s) => s.kind === 'interval') ?? repeat.steps.find((s) => s.kind === 'steady') ?? repeat.steps[0]
-    return work ? line(sizeOf(work), targetOf(work, th), `${repeat.repeat} × `) : null
-  }
-  const plain = steps.filter((s): s is PlainStep => s.kind !== 'repeat')
-  const interval = plain.find((s) => s.kind === 'interval')
-  if (interval) return line(sizeOf(interval), targetOf(interval, th))
-  const steady = plain
-    .filter((s) => s.kind === 'steady' && s.target !== undefined && s.target.kind !== 'rpe')
-    .toSorted((a, b) => (b.durationS ?? 0) - (a.durationS ?? 0))[0]
-  return steady ? line(sizeOf(steady), targetOf(steady, th)) : null
+/** The session at a glance, one line a step: "Warm-up, 10 min", "3 times, 10 min at 4:25-4:39 /km, 2 min". */
+export function stepLines(steps: readonly Step[], th: LoadThresholds): { id: string; what: string; amount: string }[] {
+  return steps.map((s) =>
+    s.kind === 'repeat'
+      ? { id: s.id, what: `${s.repeat} times`, amount: s.steps.map((c) => (c.kind === 'recovery' ? `${amountOf(c, th)} easy` : amountOf(c, th))).join(', ') }
+      : { id: s.id, what: KIND_LABEL[s.kind], amount: amountOf(s, th) },
+  )
 }
 
 /** "Tasik Olympic Tri. B race. In 4 weeks." */

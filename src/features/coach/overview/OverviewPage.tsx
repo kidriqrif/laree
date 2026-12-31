@@ -23,8 +23,9 @@
  *   long roster it would otherwise sit below the fold, out of sight on a phone.
  */
 import { useMemo, useRef, useSyncExternalStore } from 'react'
-import type { FocusEvent, ReactNode } from 'react'
+import type { CSSProperties, FocusEvent, ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { tabColour } from '../../../app/people.ts'
 import { Avatar } from '../../../app/Avatar.tsx'
 import { useHotkeys, useHotkeysContext } from '../../../app/keyboard/index.ts'
 import { useCoachReadOnly } from '../../../app/useCoachReadOnly.ts'
@@ -308,7 +309,7 @@ function Names({ entries }: { entries: RosterEntry[] }) {
     <ul className={styles.names} aria-label="Athletes">
       {entries.map((e) => (
         <li key={e.id}>
-          <Link to={`/coach/athlete/${e.id}`} className={styles.person} data-roster-row={e.id}>
+          <Link to={`/coach/athlete/${e.id}`} className={styles.person} style={{ '--tab': tabColour(e.id) } as CSSProperties} data-roster-row={e.id}>
             <Avatar id={e.id} name={e.name} size={40} />
             <span className={styles.personName}>{e.name}</span>
             {e.error ? <span className={styles.caution}>Data unreadable</span> : e.flags.length > 0 ? <FlagsCell e={e} /> : null}
@@ -581,7 +582,7 @@ export default function OverviewPage() {
                 <span className={styles.ruleCount}>
                   {SEVERITY_ORDER.map((s) => (severityCount(s) > 0 ? `${severityCount(s)} ${SEVERITY_LABEL[s]}` : null))
                     .filter(Boolean)
-                    .join(' · ')}
+                    .join(', ')}
                 </span>
               ) : null}
             </h2>
@@ -613,8 +614,7 @@ export default function OverviewPage() {
             )}
             {singleKeysEnabled && !readOnly ? (
               <p className={styles.hint}>
-                <kbd>j</kbd> <kbd>k</kbd> move <span aria-hidden="true">·</span> <kbd>Enter</kbd> opens{' '}
-                <span aria-hidden="true">·</span> <kbd>?</kbd> all keys
+                <kbd>j</kbd> <kbd>k</kbd> move, <kbd>Enter</kbd> opens, <kbd>?</kbd> all keys
               </p>
             ) : null}
           </section>
@@ -623,7 +623,7 @@ export default function OverviewPage() {
         <>
           <Names entries={entries} />
           {attention.length > 0 ? (
-            <details className={styles.section}>
+            <details open className={styles.section}>
               <summary className={styles.fold}>Needs attention ({attention.length})</summary>
               <Attention items={attention} />
             </details>

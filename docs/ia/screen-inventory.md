@@ -1,5 +1,7 @@
 # Screen inventory
 
+> The colours, type and look described here were replaced in January 2027. [DESIGN.md](../../DESIGN.md) is current. The rest still holds.
+
 This is the list of every screen in the Laree prototype: pages, sheets, drawers, dialogs and the few elements that stay on screen across pages. Each entry gives the screen's purpose, the main question it answers, the data it shows, its primary and secondary actions, its states, and notes on responsive layout and accessibility.
 
 Structure, routes, flows and naming live in `docs/ia/information-architecture.md`. Formulas and rules live in the `docs/spec/` files. Examples use the fictional seeded athletes Amir (70.3 triathlete), Danial (marathoner) and Irfan (gran-fondo cyclist).

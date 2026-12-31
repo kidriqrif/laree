@@ -26,7 +26,7 @@ Phase 1 delivers design docs, a brand kit and a clickable prototype on mock data
 
 ## Positioning
 
-Laree's claim is a combination that neighbouring products do not offer together. The athlete's "race day" view and the coach's "results sheet" view show the same numbers from one data model. Data arrives without Strava: through activity files, a quick manual log and device sync, with Strava used only for outbound sharing. The numbers are honest: every load value states its method and confidence, flags come from published rules, and AI is opt-in and never raises a flag. Rewards are earned: streaks count weeks, rest days count towards them, and nothing rewards training beyond the plan.
+Laree's claim is a combination that neighbouring products do not offer together. The athlete's view and the coach's notebook show the same numbers from one data model. Data arrives without Strava: through activity files, a quick manual log and device sync, with Strava used only for outbound sharing. The numbers are honest: every load value states its method and confidence, flags come from published rules, and AI is opt-in and never raises a flag. Rewards are earned: streaks count weeks, rest days count towards them, and nothing rewards training beyond the plan.
 
 ## Operating Context
 
@@ -72,7 +72,7 @@ Laree's claim is a combination that neighbouring products do not offer together.
 
 - **Name:** Laree, said la-REE, coined from the Malay "lari" (run). Never use "Lari lah" or "Jom lari" as taglines, because the apps "Lari La" and JomRun exist.
 - **Tagline:** "Every lane counts." Every athlete matters equally, just as every lane in the logo runs the same distance. The product owner chose it in November 2026.
-- **Logo and palette:** the L is drawn as a 400 m track corner with lane lines, followed by "aree", and the palette is called "hot track". Both are locked. `DESIGN.md` and `docs/brand/` hold the details.
+- **Logo and palette:** the L is drawn as a 400 m track corner with lane lines, followed by "aree", in blue and navy ink. The shape is locked. `DESIGN.md` and `docs/brand/` hold the details.
 - **Two registers, one token set:** the athlete side is very fun, dead easy to navigate and mobile-first. The coach side is a precision instrument for the desktop.
 - **Crafted, not generic:** the product owner rejects a "vibecoded" look.
 - **Voice:** plain English, short sentences, concrete numbers and British spelling. No hype words and no emoji.

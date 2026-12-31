@@ -51,7 +51,7 @@ export default function CheckInDetailDrawer({ athleteId, day, onClose }: CheckIn
                     <dt>{m.label}</dt>
                     <dd data-numeric>
                       {v === undefined ? 'Not recorded' : `${v.toFixed(m.decimals)}${m.unit ? ` ${m.unit}` : ''}`}
-                      {usual && v !== undefined ? <span className={styles.muted}> · {usual}</span> : null}
+                      {usual && v !== undefined ? <span className={styles.muted}>, {usual}</span> : null}
                     </dd>
                   </div>
                 )

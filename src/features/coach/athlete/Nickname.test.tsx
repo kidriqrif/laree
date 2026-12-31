@@ -28,7 +28,7 @@ it('gives an athlete a nickname on every coach screen, keeps the real name besid
   await nickname('Add nickname', '  Turbo ')
   expect(await screen.findByRole('heading', { level: 1, name: 'Turbo' })).toBeTruthy()
   expect(rail.getByRole('link', { name: /Turbo/ })).toBeTruthy()
-  expect(screen.getByText(/^Amir ·/)).toBeTruthy()
+  expect(screen.getByText(/^Amir,/)).toBeTruthy()
   // What the athlete sees, and files made for them, keep the real name.
   expect(personName('amir')).toBe('Amir')
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Change nickname' })))

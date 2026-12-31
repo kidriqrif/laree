@@ -64,7 +64,7 @@ export default function MePage() {
   const setPref = useLaree((s) => s.setPref)
   const athlete = ATHLETES.find((a) => a.id === athleteId)
   const info = ATHLETES.find((a) => a.id === athleteId)
-  const theme: ThemePreference = data.settings[athleteId]?.theme ?? 'system'
+  const theme: ThemePreference = data.settings[athleteId]?.theme ?? 'light'
   const today = currentDay()
   const [themeError, setThemeError] = useState('')
 

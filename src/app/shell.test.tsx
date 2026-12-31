@@ -67,14 +67,12 @@ describe('theme', () => {
     await screen.findByRole('navigation', { name: 'Athlete' })
     expect(theme()).toBe('dark')
 
-    // Danial keeps the system setting, so the attribute goes. The theme follows once the screen for
+    // Danial has chosen nothing, so it is light. The theme follows once the screen for
     // the new viewer has rendered, which can wait for a page's code to load: wait for it.
     act(() => viewAs('athlete', 'danial'))
-    await waitFor(() => expect(theme()).toBeNull())
-
-    act(() => viewAs('coach'))
     await waitFor(() => expect(theme()).toBe('light'))
 
+    act(() => viewAs('coach'))
     act(() => useLaree.getState().setSettings('coach', { theme: 'system' }))
     await waitFor(() => expect(theme()).toBeNull())
   })

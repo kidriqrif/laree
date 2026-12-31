@@ -5,7 +5,7 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-const THEME = '#FBF6EE'
+const THEME = '#FFFFFF'
 
 // Garmin's FIT licence forbids removing its notices, and the minifier drops the SDK's line comments.
 // So every built chunk that holds SDK code gets the notice back, after minifying.

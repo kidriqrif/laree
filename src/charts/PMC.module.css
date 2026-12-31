@@ -50,7 +50,7 @@
   /* Band names at the right edge of the Form panel, haloed so lines never hide them. */
   .bandLabel {
     fill: var(--chart-axis);
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-size: var(--text-xs);
     paint-order: stroke;
     stroke: var(--color-bg);
@@ -115,7 +115,7 @@
 
   .race text {
     fill: var(--color-surface);
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-size: var(--text-xs);
     font-weight: 700;
   }
@@ -156,7 +156,7 @@
   }
 
   .rv b {
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-variant-numeric: tabular-nums;
     font-weight: 600;
   }

@@ -52,7 +52,7 @@ export default function SuggestDrawer({ athleteId, onClose }: { athleteId: Athle
       <div className={styles.body} data-testid="suggest-drawer">
         <p className={styles.meta}>
           {isLive ? 'Rule-based suggestion' : output.label}
-          {isLive ? null : <> · <span className={styles.model}>{output.model}</span></>}
+          {isLive ? null : <>, <span className={styles.model}>{output.model}</span></>}
         </p>
         {output.status === 'declined' ? (
           <p>{output.message}</p>

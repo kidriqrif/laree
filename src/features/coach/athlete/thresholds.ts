@@ -50,7 +50,7 @@ export function thresholdsLine(data: LareeData, athleteId: AthleteId, day: DayOf
     if (v === undefined) continue
     parts.push(`${kind === 'thresholdPace' ? 'Threshold' : KIND_LABEL[kind]} ${formatThreshold(kind, v)}`)
   }
-  return parts.length > 0 ? parts.join(' · ') : 'No thresholds set'
+  return parts.length > 0 ? parts.join(', ') : 'No thresholds set'
 }
 
 /** Every editable threshold row for an athlete, newest first. */

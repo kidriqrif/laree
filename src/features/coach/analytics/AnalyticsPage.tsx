@@ -351,8 +351,8 @@ export default function AnalyticsPage() {
                 <>
                   <ZoneBar seconds={zones.seconds} title={`${name}: time in zones`} height={36} />
                   <p className={styles.line} data-numeric>
-                    Easy {zones.shares.easy}% · Middle {zones.shares.middle}% · Hard {zones.shares.hard}%
-                    {' · '}
+                    Easy {zones.shares.easy}%, Middle {zones.shares.middle}%, Hard {zones.shares.hard}%
+                    {', '}
                     {polarisationNote(zones.polarisation)}
                     {zones.polarisation.index === null ? '' : ` (${fmtNumber(zones.polarisation.index, 2)})`}
                   </p>

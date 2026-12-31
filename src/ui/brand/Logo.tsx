@@ -15,7 +15,7 @@ export interface LogoProps {
   /** The full "laree" (default), or the l on its own for tight spaces. */
   variant?: LogoVariant;
   /**
-   * primary: track red l, letters in the theme's text colour (ink on paper, chalk at night).
+   * primary: track blue l, letters in the theme's text colour (ink on paper, chalk at night).
    * reversed: paper letters for a fixed ink or photo background. mono: everything in currentColor.
    */
   tone?: LogoTone;
@@ -32,14 +32,13 @@ export interface LogoProps {
 
 // Tokens from src/styles, with the brand values as fallbacks. Primary letters follow --color-text,
 // so the same logo reads ink on paper and chalk on the night theme without a second variant.
-const TRACK = `var(--palette-track, ${PALETTE.track})`;
 const TEXT = `var(--color-text, var(--palette-ink, ${PALETTE.ink}))`;
 const PAPER = `var(--palette-paper, ${PALETTE.paper})`;
 
-/** [l, letters] fills per tone. The track red never changes between primary and reversed. */
+/** [l, letters] fills per tone. Track blue is too dim on a dark ground, so the l turns lighter there. */
 const FILLS: Record<LogoTone, readonly [string, string]> = {
-  primary: [TRACK, TEXT],
-  reversed: [TRACK, PAPER],
+  primary: [`var(--color-display-accent, ${PALETTE.track})`, TEXT],
+  reversed: [`var(--palette-track-light, ${PALETTE.trackLight})`, PAPER],
   mono: ['currentColor', 'currentColor'],
 };
 

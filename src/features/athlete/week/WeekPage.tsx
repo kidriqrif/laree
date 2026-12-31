@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { PointerEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useViewer } from '../../../app/viewer.ts'
-import { TrackLap, fmtDay, fmtMinutesWords } from '../../../charts/index.ts'
+import { WeekBars, fmtDay, fmtMinutesWords } from '../../../charts/index.ts'
 import { currentDay, selectRaces, selectWeek } from '../../../data/selectors.ts'
 import type { AthleteDay, PlannedItem } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
@@ -21,10 +21,10 @@ import {
 } from '../../../domain/time.ts'
 import type { Activity, Sport, WithheldSession } from '../../../domain/types.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
-import { Button, Chip, EmptyState, IconButton, SportChip, StatusChip } from '../../../ui/core/index.ts'
+import { Button, Chip, EmptyState, IconButton, SportMark, StatusChip } from '../../../ui/core/index.ts'
 import type { SportKey } from '../../../ui/core/index.ts'
 import { IconChevronLeft, IconChevronRight } from '../../../ui/icons/index.ts'
-import { sessionName, statusOf } from '../../shared/activity/format.ts'
+import { sessionName, sportName, statusOf } from '../../shared/activity/format.ts'
 import { WeeklyRecapPanel } from '../../shared/ai-panels/index.ts'
 import styles from './WeekPage.module.css'
 
@@ -32,7 +32,7 @@ const SWIPE_PX = 60
 
 function SportTag({ sport }: { sport: Sport }) {
   const key: SportKey | null = sport === 'other' ? null : sport
-  return key ? <SportChip sport={key} /> : <Chip>Other</Chip>
+  return key ? <SportMark sport={key} size={24} /> : <span>Other</span>
 }
 
 function PlannedRow({ item }: { item: PlannedItem }) {
@@ -50,7 +50,7 @@ function PlannedRow({ item }: { item: PlannedItem }) {
           {half}
           {fmtMinutesWords(workout.plannedDurationS / 60)}
         </span>
-        {band ? <StatusChip status={statusOf(band)} label={BAND_LABELS[band]} /> : <Chip>Upcoming</Chip>}
+        {band ? <StatusChip status={statusOf(band)} label={BAND_LABELS[band]} /> : null}
       </Link>
     </li>
   )
@@ -88,11 +88,11 @@ function DayRow({ day, today, raceNames, notPlanned }: { day: AthleteDay; today:
         <span>{WEEKDAYS[weekdayIndex(day.day)]}</span>
         <span className={styles.dayMeta}>{fmtDay(day.day)}</span>
         <span className={styles.marks}>
-          {day.day === today ? <Chip>Today</Chip> : null}
+          {day.day === today ? <strong className={styles.now}>Today</strong> : null}
           {raceNames.map((n) => (
             <Chip key={n}>Race day: {n}</Chip>
           ))}
-          {day.checkIn ? <Chip>Checked in</Chip> : null}
+          {day.checkIn ? <span className={styles.dayMeta}>Checked in</span> : null}
         </span>
       </h2>
       {empty ? (
@@ -240,9 +240,9 @@ export default function WeekPage() {
 
       <div className={styles.lap}>
         <ErrorBoundary
-          fallback={<div className={styles.tile}>The lap could not be drawn. The rest of the week is below.</div>}
+          fallback={<div className={styles.tile}>The week&rsquo;s bars could not be drawn. The rest of the week is below.</div>}
         >
-          <TrackLap lap={lapState} size="full" />
+          <WeekBars lap={lapState} />
         </ErrorBoundary>
       </div>
 
@@ -293,7 +293,7 @@ export default function WeekPage() {
           <ul className={styles.sports} aria-label="Time by sport, done against planned">
             {sportRows.map(([sport, r]) => (
               <li key={sport}>
-                <SportTag sport={sport} />
+                <span>{sportName(sport)}</span>
                 <span>
                   {fmtMinutesWords(r.done / 60)} of {fmtMinutesWords(r.planned / 60)}
                 </span>

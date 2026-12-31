@@ -16,9 +16,7 @@
 
   .label {
     font-family: var(--font-display);
-    font-variation-settings: "wdth" 100;
     font-weight: 700;
-    letter-spacing: 0.04em;
     white-space: nowrap;
   }
 

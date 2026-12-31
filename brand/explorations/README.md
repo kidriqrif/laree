@@ -1,5 +1,7 @@
 # Logo explorations
 
+> The colours, type and look described here were replaced in January 2027. [DESIGN.md](../../DESIGN.md) is current. The rest still holds.
+
 Three directions were built from the same brief: a lowercase "laree" whose l is a 400 m track bend, with lanes cut as gaps and a true stagger, so every lane runs the same distance. Three judges scored each direction independently, and the contact sheets below are what they judged. The final logo is in `brand/svg`, its rules are in the [brand guide](../../docs/brand/brand-guide.md), and its numbers are in [Logo construction](../../docs/brand/logo-construction.md).
 
 | Direction | Judge 1 | Judge 2 | Judge 3 | Total |

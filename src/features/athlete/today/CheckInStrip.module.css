@@ -5,13 +5,13 @@
     justify-content: space-between;
     gap: var(--space-3);
     flex-wrap: wrap;
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface);
-    border-radius: var(--radius-card);
+    padding-block: var(--space-2);
+    border-block: var(--hairline) solid var(--color-rule);
   }
 
   .text {
     display: flex;
+    flex: 1 1 10rem;
     flex-direction: column;
     gap: var(--space-1);
     min-width: 0;

@@ -1,0 +1,103 @@
+@layer components {
+  .figure {
+    display: grid;
+    gap: var(--space-2);
+    inline-size: 100%;
+    margin: 0;
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+    max-inline-size: none;
+    margin-block-end: var(--space-2);
+  }
+
+  .head strong {
+    font-size: var(--text-2xl);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .expected {
+    margin-inline-start: auto;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .rows {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .row {
+    --bar: var(--sport-strength);
+
+    display: grid;
+    grid-template-columns: auto 5em minmax(0, 1fr) 3.2em;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .row[data-sport="swim"] { --bar: var(--sport-swim); }
+  .row[data-sport="bike"] { --bar: var(--sport-bike); }
+  .row[data-sport="run"] { --bar: var(--sport-run); }
+
+  .row > svg {
+    color: var(--bar);
+  }
+
+  .track {
+    position: relative;
+    block-size: 12px;
+    background: var(--color-surface-sunken);
+  }
+
+  .fill {
+    display: block;
+    block-size: 100%;
+    background: var(--bar);
+    transition: inline-size var(--dur-fill) var(--ease-standard);
+  }
+
+  /* Where the plan expects the athlete today: a line that stands out of the bar, ringed so it reads on the fill. */
+  .due {
+    position: absolute;
+    inset-block: -4px;
+    inline-size: 2px;
+    margin-inline-start: -1px;
+    background: var(--color-text);
+    outline: 1px solid var(--color-bg);
+  }
+
+  .pct {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  .note {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .caution {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--status-over-text);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  @media (forced-colors: active) {
+    .track { border: 1px solid CanvasText; }
+    .fill, .due { forced-color-adjust: none; }
+  }
+}

@@ -31,7 +31,7 @@ export function AiTextPanel({ title, output: draft }: { title: string; output: A
           {output.label}
           {output.model ? (
             <>
-              {' · '}
+              {', '}
               <span className={styles.model}>{output.model}</span>
             </>
           ) : null}

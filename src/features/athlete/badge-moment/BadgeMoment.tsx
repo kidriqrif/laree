@@ -11,33 +11,16 @@ import styles from './BadgeMoment.module.css'
 const dateText = (day: number): string =>
   dayToDate(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 
-/** Two halves of tape that part. Without motion the tape is drawn already broken. */
-function FinishTape({ face }: { face: string }) {
-  return (
-    <svg className={styles.tape} viewBox="0 0 240 56" aria-hidden="true" data-testid="finish-tape">
-      <g className={styles.tapeLeft}>
-        <path d="M0 14h112l-6 14 6 14H0z" className={styles.strip} />
-        <path d="M0 28h108" className={styles.stripe} />
-      </g>
-      <g className={styles.tapeRight}>
-        <path d="M240 14H128l6 14-6 14h112z" className={styles.strip} />
-        <path d="M240 28H132" className={styles.stripe} />
-      </g>
-      <text x="120" y="35" textAnchor="middle" className={styles.face}>
-        {face}
-      </text>
-    </svg>
-  )
-}
-
 function Moment({ award, onDone, onSee }: { award: BadgeAward; onDone: () => void; onSee: () => void }) {
   const races = useLaree((s) => s.data.races)
   const info = BADGES[award.key]
   return (
     <section className={styles.moment} aria-label="New badge" data-testid="badge-moment" data-badge={award.key}>
-      <FinishTape face={badgeFace(award, races)} />
       <div className={styles.text}>
-        <p className={styles.kicker}>New badge</p>
+        <p>New badge</p>
+        <p className={styles.face} data-numeric>
+          {badgeFace(award, races)}
+        </p>
         <h2 className={styles.name}>{info.name}</h2>
         <p className={styles.line}>{badgeLine(award)}</p>
         <p className={styles.date}>{dateText(award.earnedDay)}</p>

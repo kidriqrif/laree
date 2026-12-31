@@ -176,9 +176,9 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
             )}
           </div>
           <p className={styles.sub}>
-            {person?.self || person?.name === ownName ? '' : `${ownName} · `}
+            {person?.self || person?.name === ownName ? '' : `${ownName}, `}
             {person?.focus}
-            {' · '}
+            {', '}
             {aRace ? (
               <>
                 {aRace.name}, {fmtDay(aRace.day)}, {weeksToGo === 0 ? 'this week' : weeksToGo === 1 ? 'next week' : `${weeksToGo} calendar weeks away`}
@@ -188,7 +188,7 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
                 No A race yet. <Link to={`/coach/season/${athleteId}`}>Open Season</Link>
               </>
             )}
-            {week.phase ? ` · ${PHASE_LABEL[week.phase.kind]} phase` : ''}
+            {week.phase ? `, ${PHASE_LABEL[week.phase.kind]} phase` : ''}
           </p>
           <p className={styles.sub} data-numeric>
             {thresholdsLine(data, athleteId, today)}
@@ -233,7 +233,7 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
                   <p className={styles.explain}>{f.explanation}</p>
                   <div className={styles.flagFoot}>
                     <span>
-                      Raised {fmtDay(f.openedDay)} · {f.status === 'open' ? 'Open' : 'Acknowledged'}
+                      Raised {fmtDay(f.openedDay)}, {f.status === 'open' ? 'Open' : 'Acknowledged'}
                     </span>
                     <button type="button" className={styles.link} onClick={() => openFlag(f.id)}>
                       Open flag<span className={styles.visuallyHidden}>: {RULES[f.ruleId].title}</span>
@@ -266,7 +266,7 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
             <h2 id="fit-h">Fitness</h2>
             {now ? (
               <p className={styles.figures} data-numeric data-testid="fitness-figures">
-                Fitness {fmtNumber(now.fitness)} · Fatigue {fmtNumber(now.fatigue)} · Form {fmtSigned(now.form)} ·
+                Fitness {fmtNumber(now.fitness)}, Fatigue {fmtNumber(now.fatigue)}, Form {fmtSigned(now.form)},
                 Ramp {fmtSigned(now.ramp, 1)}
               </p>
             ) : null}

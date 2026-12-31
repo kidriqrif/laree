@@ -39,7 +39,6 @@ describe('badge moment', () => {
     const second = screen.getByTestId('badge-moment').getAttribute('data-badge')
     expect(firstKey).not.toBeNull()
     expect(second).not.toBeNull()
-    expect(screen.getByTestId('finish-tape')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'See your badges' }))
     expect(screen.getByText('Progress')).toBeTruthy()
   })

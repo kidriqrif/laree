@@ -45,21 +45,6 @@
     container-type: inline-size;
   }
 
-  /* An athlete sheet that is narrow for its text size gets the condensed display face, the same as
-     the page column (AthleteShell.module.css). The sheet has no side padding of its own, so each
-     width is the column's plus the column's 32 px of padding. */
-  @container (max-width: calc(19rem + 32px)) {
-    .overlay[data-register="athlete"] .modal > * {
-      --font-display-wdth: 75;
-    }
-  }
-
-  @container (max-width: calc(12rem + 32px)) {
-    .overlay[data-register="athlete"] .modal > * {
-      --font-display-wdth: 60;
-    }
-  }
-
   .modal[data-kind="sheet"] {
     inline-size: 100%;
     max-inline-size: 640px;
@@ -143,9 +128,7 @@
   .title {
     margin: 0;
     font-family: var(--font-display);
-    font-stretch: calc(var(--font-display-wdth) * 1%);
     font-weight: var(--font-display-weight);
-    font-style: var(--font-display-style);
     font-size: 1.25em;
     line-height: 1.2;
   }

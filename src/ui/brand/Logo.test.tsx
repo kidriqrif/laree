@@ -45,9 +45,9 @@ describe('Logo', () => {
     expect(subpaths(svgOf(<Logo variant="mark" size={48} />))).toBe(3);
   });
 
-  it('colours by tone: track red stays, letters flip, mono follows the text colour', () => {
-    expect(fills('primary')).toEqual(['var(--palette-track, #E4572E)', 'var(--color-text, var(--palette-ink, #1A1714))']);
-    expect(fills('reversed')).toEqual(['var(--palette-track, #E4572E)', 'var(--palette-paper, #FBF6EE)']);
+  it('colours by tone: the l lightens on dark, letters flip, mono follows the text colour', () => {
+    expect(fills('primary')).toEqual(['var(--color-display-accent, #0A5BC4)', 'var(--color-text, var(--palette-ink, #1B2240))']);
+    expect(fills('reversed')).toEqual(['var(--palette-track-light, #7DB2FF)', 'var(--palette-paper, #FFFFFF)']);
     expect(fills('mono')).toEqual(['currentColor', 'currentColor']);
   });
 });

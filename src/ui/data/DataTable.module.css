@@ -30,9 +30,7 @@
     color: var(--color-text-muted);
     font-size: var(--text-xs);
     font-weight: 700;
-    letter-spacing: 0.04em;
     text-align: start;
-    text-transform: uppercase;
     white-space: nowrap;
     cursor: default;
     outline: none;
@@ -85,7 +83,6 @@
   .row[data-selected] {
     background: var(--color-selection);
     color: var(--color-on-selection);
-    box-shadow: inset 2px 0 0 var(--color-accent);
   }
 
   .row[data-disabled] {
@@ -103,7 +100,7 @@
   }
 
   .cell[data-numeric] {
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-feature-settings: "zero" 1;
     text-align: end;
     white-space: nowrap;
@@ -165,13 +162,9 @@
     font-size: var(--text-data);
   }
 
-  /* Results-sheet headers: uppercase labels in the display face at wdth 75 (DESIGN section 4). */
   :global([data-register="coach"]) .column {
     font-family: var(--font-display);
-    font-variation-settings: "wdth" var(--font-display-wdth);
-    font-stretch: calc(var(--font-display-wdth) * 1%);
     font-weight: var(--font-display-weight);
-    font-style: var(--font-display-style);
   }
 
   @media (prefers-reduced-motion: no-preference) {
