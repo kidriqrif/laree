@@ -417,7 +417,7 @@ const SEVERITY_ORDER: Severity[] = ['act', 'watch', 'info']
  *  on a narrow one it wraps, so nothing is lost. */
 function FlagValues({ line }: { line: string }) {
   return (
-    <span className={styles.attnData} title={line} data-mono>
+    <span className={styles.attnData} title={line} data-numeric>
       {line}
     </span>
   )
