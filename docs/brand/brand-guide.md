@@ -8,7 +8,7 @@ The logo is generated, not drawn by hand. Its shapes come from one file, `brand/
 
 Laree, said la-REE, is a coined spelling of the Malay word *lari*, which means "run". The spelling keeps the sound and gives the name a shape of its own.
 
-The "l" is one corner of a 400 m running track. Its stem is the straight, the bend sits on the baseline, and the foot runs along the baseline into the rest of the word. Four lanes run side by side. The lane lines between them are gaps in the red, never drawn lines.
+The "l" is one corner of a 400 m running track. Its stem is the straight, the bend sits on the baseline, and the foot runs along the baseline into the rest of the word. Four lanes run side by side. The lane lines between them are gaps in the blue, never drawn lines.
 
 The lanes carry the idea. On a real track the outer lanes start further ahead, because their bend is longer. In a one-lap race, lane 8 starts about 53 m ahead of lane 1, and every runner still covers exactly 400 m. The l does the same. Its start line across the top of the stem and its finish line at the end of the foot are cut at an angle, so each outer lane starts lower and finishes sooner. Measured along its centre line, every lane in the logo is 46.625 units long. No lane is shorter than another.
 
@@ -16,9 +16,9 @@ That is what Laree is for. One coach plans for several athletes, with different 
 
 ## The logo
 
-<img src="../../brand/svg/laree-wordmark.svg" alt="The Laree wordmark: a track-red l drawn as a four-lane running track bend, followed by 'aree' in ink" width="420">
+<img src="../../brand/svg/laree-wordmark.svg" alt="The Laree wordmark: a track-blue l drawn as a four-lane running track bend, followed by 'aree' in ink" width="420">
 
-The wordmark is the lowercase word "laree". The l is track red and the letters "aree" are ink. The letters are drawn on the same grid as the l: their stroke is exactly two lanes and the line between them, the r bends with the l's inside radius, and the crossbars of both e letters sit on the line through the centre of the l's bend.
+The wordmark is the lowercase word "laree". The l is track blue and the letters "aree" are ink. The letters are drawn on the same grid as the l: their stroke is exactly two lanes and the line between them, the r bends with the l's inside radius, and the crossbars of both e letters sit on the line through the centre of the l's bend.
 
 ### Variants
 
@@ -26,8 +26,8 @@ The wordmark is the lowercase word "laree". The l is track red and the letters "
 | --- | --- | --- |
 | Wordmark | `brand/svg/laree-wordmark.svg`, `brand/png/laree-wordmark@1x.png`, `@2x`, `@4x` | The default, on paper and other light surfaces. |
 | Wordmark on paper | `brand/svg/laree-wordmark-on-paper.svg` | When the background is unknown. The paper background includes the clear space. |
-| Wordmark, reversed | `brand/svg/laree-wordmark-reversed.svg` | On ink, on the night theme and on dark photographs. The l stays track red and the letters turn paper. |
-| Wordmark, one colour | `brand/svg/laree-wordmark-mono-ink.svg`, `brand/svg/laree-wordmark-mono-paper.svg` | One-colour print, foil, engraving, and anywhere red is not available. |
+| Wordmark, reversed | `brand/svg/laree-wordmark-reversed.svg` | On ink, on the night theme and on dark photographs. The l turns a lighter blue and the letters turn white. |
+| Wordmark, one colour | `brand/svg/laree-wordmark-mono-ink.svg`, `brand/svg/laree-wordmark-mono-paper.svg` | One-colour print, foil, engraving, and anywhere blue is not available. |
 | Wordmark, small | `brand/svg/laree-wordmark-small.svg` | Heights under 64 px. Two wider lanes instead of four. |
 | Wordmark, solid | `brand/svg/laree-wordmark-solid.svg` | Embroidery, debossing and rubber stamps, where narrow gaps fill in. |
 | Mark | `brand/svg/laree-mark.svg`, `brand/svg/laree-mark-mono.svg`, `brand/svg/laree-mark-solid.svg`, `brand/png/laree-mark-512.png`, `brand/png/laree-mark-1024.png` | The l on its own, when the name is already on screen or the space is square. |
@@ -36,15 +36,15 @@ The wordmark is the lowercase word "laree". The l is track red and the letters "
 | Social image | `brand/svg/og-image.svg`, `public/og.png` | Link previews. |
 
 <p>
-  <img src="../../brand/svg/laree-wordmark-reversed.svg" alt="The reversed wordmark: track-red l and paper letters on ink" width="300">
+  <img src="../../brand/svg/laree-wordmark-reversed.svg" alt="The reversed wordmark: light blue l and white letters on ink" width="300">
   <img src="../../brand/svg/laree-wordmark-small.svg" alt="The small wordmark, cut with two lanes" width="180">
   <img src="../../brand/svg/laree-wordmark-solid.svg" alt="The solid wordmark, cut with one lane" width="180">
 </p>
 
 <p>
   <img src="../../brand/svg/laree-mark.svg" alt="The mark: the l on its own, in four lanes" width="96">
-  <img src="../../brand/png/laree-app-icon-1024.png" alt="The app icon: the three-lane l in track red on an ink tile" width="96">
-  <img src="../../brand/svg/favicon-48.svg" alt="The 48 px favicon: an upright two-lane L on an ink tile" width="48">
+  <img src="../../brand/png/laree-app-icon-1024.png" alt="The app icon: the three-lane l in white on a track blue tile" width="96">
+  <img src="../../brand/svg/favicon-48.svg" alt="The 48 px favicon: an upright two-lane L on a track blue tile" width="48">
   <img src="../../brand/svg/favicon-32.svg" alt="The 32 px favicon" width="32">
   <img src="../../brand/svg/favicon-16.svg" alt="The 16 px favicon" width="16">
 </p>
@@ -53,7 +53,7 @@ The one-colour paper file is paper on a transparent background, so it disappears
 
 ### Lane cuts
 
-At full size the l has four lanes. As it gets smaller the lane lines become thinner than a pixel and blur, so the logo switches to a cut with fewer, wider lanes. Every cut keeps the band the same width (11.4 units) and keeps the same amount of red (9.6 units). The white of the three full-size lane lines (1.8 units in total) is shared between fewer, wider lines. In every cut, every lane is still 46.625 units long.
+At full size the l has four lanes. As it gets smaller the lane lines become thinner than a pixel and blur, so the logo switches to a cut with fewer, wider lanes. Every cut keeps the band the same width (11.4 units) and keeps the same amount of blue (9.6 units). The white of the three full-size lane lines (1.8 units in total) is shared between fewer, wider lines. In every cut, every lane is still 46.625 units long.
 
 | Cut | Lane | Lane line | Where it is used |
 | --- | --- | --- | --- |
@@ -94,35 +94,33 @@ Below those sizes, and for any process that cannot hold a fine gap, use the soli
 
 | Colour | Hex | Role |
 | --- | --- | --- |
-| Track | `#E4572E` | The l. Large type and graphics. Button fills, always with ink labels. |
-| Track ink | `#B5391A` | Red text and links on paper. |
-| Sun | `#FFC83D` | Highlights and celebrations, always paired with ink. |
-| Ink | `#1A1714` | Text, the letters of the wordmark, hairlines, and the app icon tile. |
-| Paper | `#FBF6EE` | The page. |
-| Paper 2 | `#F3EBDD` | Raised and sunken surfaces. |
+| Track | `#0A5BC4` | The l, the app icon tile, swimming and the focus ring. |
+| Track ink | `#084A9F` | Blue text and links on paper. |
+| Sun | `#FFD83D` | Highlights and celebrations, always paired with ink. |
+| Ink | `#1B2240` | Text, the letters of the wordmark, and hairlines. |
+| Paper | `#FFFFFF` | The page. |
+| Paper 2 | `#F3F5F9` | Raised and sunken surfaces. |
 
-The night theme uses `#14110E`, `#1E1A16` and `#29241F` for surfaces and chalk `#F2EADC` for text. On the night theme the wordmark's letters turn chalk and the l stays track red.
+The night theme uses `#12151F`, `#1C2130` and `#272D40` for surfaces and chalk `#EEF1F8` for text. On the night theme the wordmark's letters turn chalk and the l turns light blue, `#7DB2FF`.
 
 The rules:
 
-- **The l is always track red**, or the same single colour as the letters in one-colour work. It is never ink beside red letters, and it is never another colour.
-- **Red never signals status.** Track red is the brand, not an alarm. Missed sessions, sessions over plan and errors each have their own colour, a shape and a word, as set out in [DESIGN.md](../../DESIGN.md). Oxblood is reserved for destructive controls, and it always comes with a glyph and a word.
+- **The l is always track blue**, light blue `#7DB2FF` on a dark ground, white on the blue icon tile, or the same single colour as the letters in one-colour work. It is never ink beside blue letters.
+- **Blue never signals status.** Track blue is the brand, not an alarm. Missed sessions, sessions over plan and errors each have their own colour, a shape and a word, as set out in [DESIGN.md](../../DESIGN.md). Oxblood is reserved for destructive controls, and it always comes with a glyph and a word.
 - **Colour is never the only signal.** Anything that matters also has a word, a shape or a number.
-- **Mind the contrast.** Track on paper is 3.4:1. That is enough for the logo, display type and graphics, but not for body text, so red text uses track ink (5.5:1 on paper). Paper text on track is also 3.4:1, so buttons put ink labels on a track fill (4.9:1). Sun on paper is only 1.4:1, so sun is a fill with ink on it or beside it (11.5:1), never a text colour or a thin line.
+- **Mind the contrast.** Track on paper is 6.3:1, so it can carry text; links use track ink, at 8.4:1. White on track is also 6.3:1, but ink on track is only 2.4:1, so never put ink on blue. Buttons are ink with white labels (15.5:1). On ink, the l uses light blue (7.1:1), because track blue is too dim there. Sun is a fill with ink on it (11.2:1), never a text colour or a thin line.
 - **No effects.** The brand has no gradients, drop shadows, glows, bevels or 3D. It also has no purple: the single violet in the interface marks "Over" hatching and never appears in brand artwork.
 
 ## Typography
 
 **The logo is drawn, never typed.** No font contains these letters, and typing "laree" in a font, even the brand font, does not make the logo.
 
-**Display type is Anybody**, a variable font with a width axis from 50 to 150 and a weight axis from 100 to 900. The width axis switches between the two registers of the product:
+Each half of the product has one family, used for headings, text and numbers at weights 400 and 700.
 
-- **Athlete screens** ("race day") set Anybody wide, heavy and italic, at width 125 and weight 800, like the number on a race bib. The tagline on the social image uses this setting.
-- **Coach screens** ("results sheet") set it narrow and upright, at width 75 and weight 600, like the type on a results sheet pinned up after a meet.
+- **Athlete screens** use Archivo, a sturdy sans that holds up very large on a block of colour. The tagline on the social image uses it too.
+- **Coach screens** use Karla, which is rounder and closer to handwriting, for the notebook.
 
-One family runs both registers, so the two halves of the product look related while feeling different. Set the axes with `font-variation-settings` and `font-stretch`, and turn off `font-synthesis` so the browser never fakes a bold or an italic.
-
-**Text is Atkinson Hyperlegible Next**, designed so that similar letters and figures stay distinct, which matters when a number is read at a glance mid-session. **Numbers in tables, splits and times use Atkinson Hyperlegible Mono**, so columns line up. Athlete screens start from a 17 px base size and coach screens from 14 px. All three families are self-hosted from `@fontsource-variable`.
+Numbers use figures of even width so that columns line up. Neither family is set in italics or stretched. Both are self-hosted from `@fontsource-variable`.
 
 The product does not use Inter, Geist, Space Grotesk, DM Sans, Manrope, Poppins or Bricolage Grotesque. They are the default look of current software, and Laree should not look like a template.
 
@@ -172,7 +170,7 @@ This is the tagline, and it is also the idea behind the brand: every athlete mat
 
 - It sits under the wordmark on the social image, in store listings and on the sign-in screen. In the prototype it sits under the logo on the role picker.
 - Use it wherever the logo is explained, such as the about page, the coach's onboarding or a slide in a talk.
-- Write it in sentence case, with its full stop. In artwork it is set in Anybody at width 125, weight 800, italic.
+- Write it in sentence case, with its full stop. In artwork it is set in Archivo, weight 700.
 
 "Lap by lap." was the other candidate. It is not a tagline, so never set it under the wordmark.
 
@@ -180,28 +178,28 @@ Never use "Lari lah" or "Jom lari". Apps called "Lari La" and JomRun already exi
 
 ## Misuse
 
-<img src="../../brand/svg/misuse.svg" alt="Six ways not to use the logo: stretched, colours swapped, lanes drawn as outlines, slanted, set on track red, and the name retyped in a font" width="760">
+<img src="../../brand/svg/misuse.svg" alt="Six ways not to use the logo: stretched, colours swapped, lanes drawn as outlines, slanted, set on track blue, and the name retyped in a font" width="760">
 
 - Don't stretch, squash, slant or rotate the logo.
-- Don't swap the colours. The l is red, and the letters are ink, or paper on a dark background.
+- Don't swap the colours. The l is blue, and the letters are ink, or paper on a dark background.
 - Don't draw the lanes as outlines, or the lane lines as strokes. The lane lines are gaps.
-- Don't set the logo on track red, where the l disappears, or on a photograph or pattern that fights the lanes.
-- Don't retype "laree" in a font, even Anybody.
+- Don't set the logo on track blue, where the l disappears, or on a photograph or pattern that fights the lanes.
+- Don't retype "laree" in a font, even Archivo.
 - Don't change the lane count by hand, straighten the start and finish cuts, or redraw the bend. Use the generated cuts.
 - Don't add gradients, drop shadows, glows, bevels, 3D, motion lines or swooshes.
 - Don't put a running figure, a lightning bolt or a tick beside the logo. The l is the only symbol.
 - Don't let any artwork drift towards another sports brand. Avoid the look of Nike, Strava, Garmin, TrainingPeaks or Zwift.
-- Don't use the l or track red to mean "wrong", "late" or "missed".
+- Don't use the l or track blue to mean "wrong", "late" or "missed".
 
 ## App icon, favicon and social image
 
-**App icon.** The app icon is the three-lane mark in track red on an ink tile. Four lanes blur on a home screen, so the icon uses three. The mark fills 56% of the tile, and the tile's corner radius is 22.37% of its size. The mark sits 2.4 units up and to the right of centre, because the weight of the l sits low and to the left and a box-centred mark looks low. The tile is ink, not red, because red on ink keeps 4.9:1 contrast, while a paper l on a red tile would be the white-on-track pairing the system avoids.
+**App icon.** The app icon is the three-lane mark in white on a track blue tile. Four lanes blur on a home screen, so the icon uses three. The mark fills 56% of the tile, and the tile's corner radius is 22.37% of its size. The mark sits 2.4 units up and to the right of centre, because the weight of the l sits low and to the left and a box-centred mark looks low. White on the blue tile is 6.3:1, and blue on an ink tile would be only 2.4:1.
 
-**Maskable icon.** The maskable icon is full-bleed ink with the mark at 50%. Android crops it to a circle, a squircle or a rounded square. The whole mark stays inside the central safe circle: its farthest point is 321.5 px from the centre of the 1024 px icon, and the safe radius is 409.6 px.
+**Maskable icon.** The maskable icon is full-bleed track blue with a white mark at 50%. Android crops it to a circle, a squircle or a rounded square. The whole mark stays inside the central safe circle: its farthest point is 321.5 px from the centre of the 1024 px icon, and the safe radius is 409.6 px.
 
 **Monochrome icon.** The monochrome icon is the mark alone, for Android themed icons, where the system supplies the colour.
 
-**Favicons.** At 16, 32 and 48 px a four-lane bend cannot be drawn honestly, so the favicons are separate drawings in whole pixels. Each is an upright two-lane L on an ink tile, with lane widths chosen so that every straight edge lands on a pixel. The bend is tightened so the L reads as a letter rather than a hook. The stagger survives at this size: in each favicon, both lanes run the same distance. `public/favicon.ico` holds the 16, 32 and 48 px drawings, and `public/favicon.svg` is the 32 px drawing.
+**Favicons.** At 16, 32 and 48 px a four-lane bend cannot be drawn honestly, so the favicons are separate drawings in whole pixels. Each is an upright two-lane L on a track blue tile, with lane widths chosen so that every straight edge lands on a pixel. The bend is tightened so the L reads as a letter rather than a hook. The stagger survives at this size: in each favicon, both lanes run the same distance. `public/favicon.ico` holds the 16, 32 and 48 px drawings, and `public/favicon.svg` is the 32 px drawing.
 
 **Social image.** The social image (`public/og.png`, 1200 × 630) puts the wordmark and "Every lane counts." on paper, with a large four-lane bend wrapping the lower right corner.
 
@@ -212,8 +210,7 @@ Add these lines to the `<head>` of `index.html`. The build uses `base: './'`, so
 <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 <link rel="manifest" href="./manifest.webmanifest" />
-<meta name="theme-color" content="#FBF6EE" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#14110E" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#FFFFFF" />
 <meta property="og:image" content="https://DEPLOYED-ADDRESS/og.png" />
 <meta property="og:image:alt" content="The Laree wordmark and the tagline Every lane counts." />
 ```
@@ -229,7 +226,7 @@ The web app manifest lists the icons like this:
 ]
 ```
 
-`apple-touch-icon.png` (180 px) is the app icon on a solid ink square, because iOS applies its own mask and fills transparent corners with black.
+`apple-touch-icon.png` (180 px) is the app icon on a solid blue square, because iOS applies its own mask and fills transparent corners with black.
 
 ## The logo in the app
 

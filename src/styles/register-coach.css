@@ -1,8 +1,10 @@
-/* Coach register ("results sheet"): register-level defaults only. Components live elsewhere. */
+/* Coach register: register-level defaults only. Components live elsewhere. */
 @layer register {
   [data-register="coach"] {
+    font-family: var(--font-ui);
     font-size: var(--text-base);
     line-height: var(--line-height-body);
+    letter-spacing: -0.012em;
     background: var(--color-bg);
     color: var(--color-text);
     /* Hairlines at 14% ink (16% in dark, see --color-rule). */
@@ -11,11 +13,8 @@
 
   [data-register="coach"] :is(h1, h2, h3) {
     font-family: var(--font-display);
-    font-variation-settings: "wdth" var(--font-display-wdth);
-    font-stretch: calc(var(--font-display-wdth) * 1%);
     font-weight: var(--font-display-weight);
-    font-style: var(--font-display-style);
-    letter-spacing: 0.01em;
+    letter-spacing: -0.01em;
   }
 
   [data-register="coach"] h1 {
@@ -30,22 +29,18 @@
     font-size: var(--text-lg);
   }
 
-  /* Small-caps style section labels sit on a rule. */
+  /* Section labels. */
   [data-register="coach"] :is(h4, [data-label]) {
     font-family: var(--font-display);
-    font-variation-settings: "wdth" var(--font-display-wdth);
-    font-stretch: calc(var(--font-display-wdth) * 1%);
     font-weight: var(--font-display-weight);
     font-size: var(--text-sm);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
-  /* Numbers are monospace at 12.5 px and tabular. */
+  /* Numbers line up in columns. */
   [data-register="coach"] :is(table, [data-numeric], td, th[scope="row"]) {
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-size: var(--text-data);
-    font-variant-numeric: tabular-nums slashed-zero;
+    font-variant-numeric: tabular-nums;
   }
 
   [data-register="coach"] :is(button, [role="button"], [role="tab"], select, input:not([type="checkbox"], [type="radio"])) {

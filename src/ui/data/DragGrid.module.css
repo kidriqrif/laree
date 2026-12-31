@@ -2,15 +2,18 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-    gap: var(--space-3);
+    gap: 0;
   }
 
   /* Days are ruled sections, not boxes, so session cards never sit inside a card. */
   .column {
     min-inline-size: 0;
-    padding-block: var(--space-2);
-    border-block-start: var(--rule-weight) solid var(--color-rule-strong);
+    padding: var(--space-2);
     background: var(--color-bg);
+  }
+
+  .column + .column {
+    border-inline-start: var(--hairline) solid var(--color-rule-strong);
   }
 
   .column[data-move-target] {
@@ -19,8 +22,8 @@
   }
 
   .heading {
-    margin: 0 0 var(--space-2);
-    padding-block-end: var(--space-1);
+    margin: 0 calc(-1 * var(--space-2));
+    padding: 0 var(--space-2) var(--space-2);
     border-block-end: var(--rule-weight) solid var(--color-rule-strong);
     font-size: var(--text-sm);
     font-weight: 700;
@@ -29,7 +32,6 @@
   .list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
     min-block-size: var(--target-min);
     outline: none;
   }
@@ -50,17 +52,16 @@
     gap: var(--space-1) var(--space-2);
     box-sizing: border-box;
     min-block-size: var(--target-min);
-    padding: var(--space-2);
-    border: var(--hairline) solid var(--color-rule-strong);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
+    padding-block: var(--space-2);
+    border-block-end: var(--hairline) solid var(--color-rule);
+    background: var(--color-bg);
     color: var(--color-text);
     outline: none;
     cursor: grab;
   }
 
   .item[data-hovered] {
-    border-color: var(--color-text);
+    background: var(--color-surface);
   }
 
   .item[data-focus-visible] {
@@ -71,7 +72,7 @@
   .item[data-dragging],
   .item[data-moving] {
     opacity: 0.55;
-    border-style: dashed;
+    border-block-end-style: dashed;
   }
 
   .item[data-drop-target] {
@@ -97,15 +98,17 @@
     grid-column: 2;
     justify-self: end;
     box-sizing: border-box;
+    min-inline-size: var(--target-min);
+    text-align: end;
     min-block-size: var(--space-6);
-    padding-inline: var(--space-2);
-    border: var(--hairline) solid var(--color-control-border);
-    border-radius: var(--radius-control);
+    padding: 0;
+    border: 0;
     background: transparent;
-    color: var(--color-text);
+    color: var(--color-link);
     font: inherit;
     font-size: var(--text-xs);
-    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
     cursor: pointer;
   }
 

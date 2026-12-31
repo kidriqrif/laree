@@ -95,9 +95,9 @@ function ogImage(tagFont: Outliner): string {
   });
 }
 
-/** The athlete display setting from DESIGN.md: Anybody, width 125, weight 800, italic. */
+/** The athlete heading face from DESIGN.md: Archivo, weight 700. */
 function athleteDisplay(): Outliner {
-  return variableFont(join(FONTS, 'anybody/files/anybody-latin-standard-italic.woff2'), { wdth: 125, wght: 800 });
+  return variableFont(join(FONTS, 'archivo/files/archivo-latin-standard-normal.woff2'), { wdth: 100, wght: 700 });
 }
 
 // ---------------------------------------------------------------- misuse sheet (for the brand guide)
@@ -114,17 +114,17 @@ function misuseSheet(retype: Outliner, caption: Outliner): string {
   const placed = (cx: number, cy: number, extra: string, trackAttrs: string, letterFill: string): string =>
     `<g transform="translate(${cx} ${cy}) ${extra} scale(${s}) translate(${fmt(-g.width / 2)} ${fmt(-g.height / 2)})">` +
     `<path ${trackAttrs} d="${g.track}"/><path fill="${letterFill}" d="${g.letters}"/></g>`;
-  const red = `fill="${C.track}"`;
+  const blue = `fill="${C.track}"`;
   const tiles: { note: string; bg: string; art: (cx: number, cy: number) => string }[] = [
-    { note: 'Don’t stretch or squash it.', bg: C.paper2, art: (x, y) => placed(x, y, 'scale(1.25 0.7)', red, C.ink) },
+    { note: 'Don’t stretch or squash it.', bg: C.paper2, art: (x, y) => placed(x, y, 'scale(1.25 0.7)', blue, C.ink) },
     { note: 'Don’t swap the colours.', bg: C.paper2, art: (x, y) => placed(x, y, '', `fill="${C.ink}"`, C.track) },
     {
       note: 'Don’t draw the lanes as outlines.',
       bg: C.paper2,
       art: (x, y) => placed(x, y, '', `fill="none" stroke="${C.track}" stroke-width="0.5"`, C.ink),
     },
-    { note: 'Don’t slant or rotate it.', bg: C.paper2, art: (x, y) => placed(x, y, 'skewX(-14)', red, C.ink) },
-    { note: 'Don’t set it on track red.', bg: C.track, art: (x, y) => placed(x, y, '', red, C.ink) },
+    { note: 'Don’t slant or rotate it.', bg: C.paper2, art: (x, y) => placed(x, y, 'skewX(-14)', blue, C.ink) },
+    { note: 'Don’t set it on track blue.', bg: C.track, art: (x, y) => placed(x, y, '', blue, C.ink) },
     {
       note: 'Don’t retype the name in a font.',
       bg: C.paper2,
@@ -144,7 +144,7 @@ function misuseSheet(retype: Outliner, caption: Outliner): string {
     const y = gap + Math.floor(i / 3) * (th + gap);
     out.push(`<rect x="${x}" y="${y}" width="${tw}" height="${th}" rx="12" fill="${t.bg}"/>`, t.art(x + tw / 2, y + 96));
     const w = caption(t.note, 19, 0, 0).width;
-    out.push(path(C.ink, caption(t.note, 19, x + (tw - w) / 2, y + th - 28).d));
+    out.push(path(t.bg === C.track ? C.paper : C.ink, caption(t.note, 19, x + (tw - w) / 2, y + th - 28).d));
   });
   return doc({ w: W, h: H, viewBox: `0 0 ${W} ${H}`, title: 'Laree logo misuse', body: out.join('') });
 }
@@ -182,7 +182,7 @@ function constructionSvg(): string {
   const h = g.height + 2 * cs + 10;
   const pitch = c.pitch;
   // Labels are 2.6 units: about 10 px when a document shows the overlay at 880 px wide.
-  const font = `font-family="'Atkinson Hyperlegible Mono', ui-monospace, monospace" font-size="2.6" fill="${C.ink}"`;
+  const font = `font-family="ui-monospace, monospace" font-size="2.6" fill="${C.ink}"`;
 
   const out: string[] = [rect(x0, y0, w, h, C.paper)];
   // grid: 16 lane pitches tall
@@ -269,7 +269,7 @@ function main(): void {
 
   files['laree-wordmark.svg'] = wordmarkSvg(word, C.track, C.ink);
   files['laree-wordmark-on-paper.svg'] = wordmarkSvg(word, C.track, C.ink, C.paper);
-  files['laree-wordmark-reversed.svg'] = wordmarkSvg(word, C.track, C.paper, C.ink);
+  files['laree-wordmark-reversed.svg'] = wordmarkSvg(word, C.trackLight, C.paper, C.ink);
   files['laree-wordmark-mono-ink.svg'] = wordmarkSvg(word, C.ink, C.ink);
   files['laree-wordmark-mono-paper.svg'] = wordmarkSvg(word, C.paper, C.paper);
   files['laree-mark.svg'] = doc({ w: 192, h: 192, viewBox: mark.viewBox, title: 'Laree', body: path(C.track, mark.track) });
@@ -278,8 +278,8 @@ function main(): void {
   const app = iconGeometry('app');
   const mask = iconGeometry('maskable');
   const icon = (body: string): string => doc({ w: 1024, h: 1024, viewBox: '0 0 1024 1024', title: 'Laree', body });
-  files['laree-app-icon.svg'] = icon(path(C.ink, app.tile) + path(C.track, app.mark));
-  files['laree-app-icon-maskable.svg'] = icon(path(C.ink, mask.tile) + path(C.track, mask.mark));
+  files['laree-app-icon.svg'] = icon(path(C.track, app.tile) + path(C.paper, app.mark));
+  files['laree-app-icon-maskable.svg'] = icon(path(C.track, mask.tile) + path(C.paper, mask.mark));
   files['laree-icon-monochrome.svg'] = icon(path(C.ink, mask.mark));
 
   for (const size of [48, 32, 16] as const) {
@@ -289,7 +289,7 @@ function main(): void {
       h: size,
       viewBox: `0 0 ${size} ${size}`,
       title: 'Laree',
-      body: path(C.ink, f.tile) + path(C.track, f.track),
+      body: path(C.track, f.tile) + path(C.paper, f.track),
     });
   }
   files['laree-wordmark-small.svg'] = wordmarkSvg(wordmarkGeometry(2), C.track, C.ink);
@@ -300,7 +300,7 @@ function main(): void {
   const athlete = athleteDisplay();
   files['og-image.svg'] = ogImage(athlete);
   files['construction.svg'] = constructionSvg();
-  const body = variableFont(join(FONTS, 'atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2'), {
+  const body = variableFont(join(FONTS, 'archivo/files/archivo-latin-wght-normal.woff2'), {
     wght: 500,
   });
   files['misuse.svg'] = misuseSheet(athlete, body);

@@ -197,16 +197,16 @@ describe('registers switch only semantic tokens', () => {
   for (const reg of ['athlete', 'coach']) {
     it(`${reg} block has no raw colours and no palette or colour tokens`, () => {
       const bad = Object.entries(decls(block(`[data-register="${reg}"]`))).filter(
-        ([k, val]) => /#[0-9a-f]{3,8}b/i.test(val) || /^--(palette|color|sport|zone|status|series)-/.test(k),
+        ([k, val]) => /#[0-9a-f]{3,8}\b/i.test(val) || /^--(palette|color|sport|zone|status|series)-/.test(k),
       )
       expect(bad).toEqual([])
     })
   }
 })
 
-describe('status colours never use brand red', () => {
-  const brand = ['--palette-track', '--palette-track-ink', '--palette-oxblood'].map((k) => light[k]!.toLowerCase())
-  it('no status token equals track, track-ink or oxblood, in either theme', () => {
+describe('status colours never use brand blue', () => {
+  const brand = ['--palette-track', '--palette-track-ink', '--palette-track-light', '--palette-oxblood'].map((k) => light[k]!.toLowerCase())
+  it('no status token equals a brand blue or oxblood, in either theme', () => {
     const keys = Object.keys(nth(1)).filter((k) => k.startsWith('--status-'))
     const bad = [light, dark].flatMap((t) => keys.filter((k) => brand.includes(t[k]!.toLowerCase())))
     expect(bad).toEqual([])
@@ -215,9 +215,9 @@ describe('status colours never use brand red', () => {
 
 describe('DESIGN.md matches tokens.css', () => {
   const design = readFileSync(join(dir, '..', '..', 'DESIGN.md'), 'utf8').toLowerCase()
-  const known = new Set([...css.matchAll(/#[0-9a-f]{6}b/gi)].map((m) => m[0].toLowerCase()))
+  const known = new Set([...css.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))
   it('every hex quoted in DESIGN.md exists in tokens.css', () => {
-    const stale = [...design.matchAll(/#[0-9a-f]{6}b/g)].map((m) => m[0]).filter((h) => !known.has(h))
+    const stale = [...design.matchAll(/#[0-9a-f]{6}\b/g)].map((m) => m[0]).filter((h) => !known.has(h))
     expect(stale).toEqual([])
   })
   it('every palette primitive is documented', () => {

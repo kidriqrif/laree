@@ -10,7 +10,7 @@
     box-sizing: border-box;
     padding: 2px;
     border: var(--hairline) solid var(--color-control-border);
-    border-radius: calc(var(--target-min) / 2 + 2px);
+    border-radius: var(--radius-control);
     background: var(--color-surface-sunken);
   }
 
@@ -30,7 +30,7 @@
     /* Narrower side padding on narrow screens first, so three labels still fit one row at 360 px. */
     padding-inline: clamp(var(--space-2), 2.5vw, var(--space-4));
     border: 0;
-    border-radius: var(--radius-pill);
+    border-radius: calc(var(--radius-control) - 2px);
     background: transparent;
     color: var(--color-text);
     font: inherit;
@@ -197,6 +197,7 @@
   .switch[data-selected] .thumb {
     inset-inline-start: calc(100% - 2px);
     translate: -100% 0;
+    background: var(--color-on-action);
   }
 
   .switch[data-focus-visible] .track {

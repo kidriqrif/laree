@@ -1,5 +1,7 @@
 # Gamification
 
+> The colours, type and look described here were replaced in January 2027. [DESIGN.md](../../DESIGN.md) is current. The rest still holds.
+
 Build spec for `src/domain/gamification.ts`: the weekly streak, badges, the track lap and coach kudos. Compliance comes from [metrics](metrics.md) section 7 and is never recomputed here. The module is pure: the same stored items always give the same streak, badges and lap.
 
 Related: [metrics](metrics.md), [check-ins and flags](checkins-flags.md), [screen inventory](../ia/screen-inventory.md) (Today, Week, Progress, badge moment A10, kudos composer C16) and the [design brief](../brief/design-brief.md).

@@ -8,6 +8,11 @@
     color: var(--color-text);
   }
 
+  /* Athlete pages are one column: a card is a stretch of the page, with no box and no indent. */
+  :global([data-register="athlete"]) .card {
+    padding: 0;
+  }
+
   .flush {
     padding: 0;
   }
@@ -15,6 +20,10 @@
   @media (forced-colors: active) {
     .card {
       border: 1px solid CanvasText;
+    }
+
+    :global([data-register="athlete"]) .card:not(.flush) {
+      padding: var(--space-3);
     }
   }
 }

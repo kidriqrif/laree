@@ -33,7 +33,7 @@ const STATUS_CLASS: Record<StatusKey, string | undefined> = {
   unplanned: styles.sUnplanned,
 }
 
-/** Compliance chip: always a glyph plus a word, never brand red. */
+/** Compliance chip: always a glyph plus a word, never brand blue. */
 export const StatusChip = forwardRef<HTMLSpanElement, StatusChipProps>(function StatusChip(
   { status, label, className, ...rest },
   ref,

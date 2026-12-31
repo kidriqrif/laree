@@ -144,7 +144,7 @@ export default function BrandPage() {
         ))}
       </Section>
 
-      <Section id="colour" title="Colour" lede="Warm paper and ink, with track red doing the work. Every colour comes with its job.">
+      <Section id="colour" title="Colour" lede="White paper and navy ink. Each sport has its own colour, and so does each athlete&rsquo;s tab in the coach&rsquo;s notebook.">
         <div className={styles.palette}>
           {BRAND_COLOURS.map((c) => (
             <div key={c.name} className={styles.swatch}>
@@ -202,10 +202,10 @@ export default function BrandPage() {
         </ul>
 
         <h3>Intensity, easy to hard</h3>
-        <p className={styles.blurb}>Sand to oxblood. Zones are always labelled Z1 to Z5.</p>
+        <p className={styles.blurb}>Pale blue to deep red. Zones are always labelled Z1 to Z5.</p>
         <ol className={styles.zones} aria-label="Intensity zones">
           {ZONES.map((z) => (
-            <li key={z.zone} style={{ background: z.light }} className={`${styles.zone} ${z.zone === 'Z5' ? styles.onPaper : styles.onInk}`}>
+            <li key={z.zone} style={{ background: z.light }} className={`${styles.zone} ${z.zone === 'Z5' ? styles.onPaper : z.zone === 'Z4' ? styles.onNight : styles.onInk}`}>
               <span>{z.zone}</span>
               <span data-numeric>{z.light}</span>
             </li>
@@ -221,7 +221,7 @@ export default function BrandPage() {
         </ol>
 
         <h3>Status</h3>
-        <p className={styles.blurb}>Compliance only, never brand red. Each has its own shape and word.</p>
+        <p className={styles.blurb}>Compliance only, never brand blue. Each has its own shape and word.</p>
         <ul className={styles.rows}>
           {STATUSES.map((s) => (
             <li key={s.name} className={styles.row}>
@@ -240,32 +240,32 @@ export default function BrandPage() {
         </ul>
       </Section>
 
-      <Section id="type" title="Type" lede="One display family runs both halves of the product. Two more families do the reading and the numbers.">
+      <Section id="type" title="Type" lede="Athletes read Archivo and coaches read Karla. Numbers use the same face, with figures of even width.">
         <div className={styles.specimens}>
           <article className={styles.specimen}>
-            <p className={styles.specLabel}>Display, athlete. Anybody, expanded italic, 125 wide, 800.</p>
+            <p className={styles.specLabel}>Athlete headings. Archivo, 700.</p>
             <p className={styles.athleteDisplay}>45 min easy run</p>
             <p className={styles.athleteDisplay} data-numeric>
               0123456789
             </p>
           </article>
           <article className={styles.specimen}>
-            <p className={styles.specLabel}>Display, coach. Anybody, condensed, 75 wide, 600.</p>
+            <p className={styles.specLabel}>Coach headings. Karla, 700.</p>
             <p className={styles.coachDisplay}>Weekly load by athlete</p>
             <p className={styles.coachDisplay} data-numeric>
               0123456789
             </p>
           </article>
           <article className={styles.specimen}>
-            <p className={styles.specLabel}>Text. Atkinson Hyperlegible Next.</p>
+            <p className={styles.specLabel}>Reading text. Archivo, 400.</p>
             <p className={styles.text}>
               Keep it easy enough to talk the whole way. Il1 O0 rn m: similar letters stay distinct, so a number reads at
               a glance mid-session.
             </p>
           </article>
           <article className={styles.specimen}>
-            <p className={styles.specLabel}>Numbers. Atkinson Hyperlegible Mono, tabular figures.</p>
-            <table className={styles.mono}>
+            <p className={styles.specLabel}>Numbers, with figures of even width.</p>
+            <table className={styles.numbers}>
               <caption className={styles.srOnly}>Sample splits in tabular figures</caption>
               <tbody>
                 <tr>
@@ -304,7 +304,7 @@ export default function BrandPage() {
               <img
                 className={styles.misuseArt}
                 src={resolveHref(SVG_URLS['misuse.svg'])}
-                alt="Six ways not to use the logo: stretched, colours swapped, lanes drawn as outlines, slanted, set on track red, and the name retyped in a font"
+                alt="Six ways not to use the logo: stretched, colours swapped, lanes drawn as outlines, slanted, set on track blue, and the name retyped in a font"
               />
             ) : null}
           </div>
