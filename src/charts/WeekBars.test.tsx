@@ -99,4 +99,12 @@ describe('WeekBars', () => {
     expect(container.textContent).toContain('1:30');
     expect(parts(container, 'due')).toHaveLength(0);
   });
+
+  it('says in words when a past week was full or excused, and not before it is over', () => {
+    const { container, rerender } = render(<WeekBars lap={{ ...l7, status: 'past', fullLap: true, excused: true }} />);
+    expect(screen.getByText('Full week').closest('[aria-hidden]')).toBeNull();
+    expect(screen.getByText('Excused').closest('[aria-hidden]')).toBeNull();
+    rerender(<WeekBars lap={{ ...l7, fullLap: true, excused: true }} />);
+    expect(container.textContent).not.toContain('Full week');
+  });
 });

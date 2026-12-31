@@ -610,6 +610,12 @@ describe('explanations', () => {
     }
   });
 
+  it('keeps a missed session name whole when it holds a semicolon', () => {
+    const values = { missed: 'Intervals; hills', done: 1, planned: 3 };
+    const rec = { ruleId: 'key-missed', openedDay: 90, lastTrueDay: 90, valuesAtOpen: values, valuesLatest: values } as unknown as FlagRecord;
+    expect(flagValuesShort(rec, 96, label)).toBe('Missed: Intervals; hills');
+  });
+
   it('shows more decimals when rounding would hide the threshold', () => {
     expect(explainFlag('form-deep', 'Amir', { form: -30.04 })).toContain('−30.04');
     expect(explainFlag('ramp-high', 'Amir', { ramp: 8.004 })).toContain('8.004');

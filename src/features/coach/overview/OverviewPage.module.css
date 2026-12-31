@@ -158,7 +158,7 @@
   }
 
   /* Ink on every tab colour: the glyph's shape says how serious a flag is. */
-  .person :is(.flags, .caution) {
+  .person :is(.flags[data-severity], .caution) {
     color: inherit;
   }
 
