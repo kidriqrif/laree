@@ -77,6 +77,18 @@ describe('theme', () => {
     await waitFor(() => expect(theme()).toBeNull())
   })
 
+  it("gives the browser's bar the page's colour", async () => {
+    const meta = document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'theme-color', content: '#ffffff' }))
+    const css = document.head.appendChild(document.createElement('style'))
+    css.textContent = ':root{--color-bg:#ffffff} :root[data-theme="dark"]{--color-bg:#12151f}'
+    useLaree.getState().setSettings('amir', { theme: 'dark' })
+    viewAs('athlete', 'amir')
+    renderAt('/athlete/progress')
+    await waitFor(() => expect(meta.content).toBe('#12151f'))
+    meta.remove()
+    css.remove()
+  })
+
   it('applies the theme on the role picker too', async () => {
     useLaree.getState().setSettings('irfan', { theme: 'dark' })
     viewAs('athlete', 'irfan')

@@ -14,6 +14,9 @@ export function ThemeSync() {
     const root = document.documentElement
     if (theme === 'system') root.removeAttribute('data-theme')
     else root.setAttribute('data-theme', theme)
+    // The phone's browser bar takes the page's colour. On the device's own setting it catches up at the next load.
+    const page = getComputedStyle(root).getPropertyValue('--color-bg').trim()
+    if (page) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', page)
   }, [theme])
 
   return null
