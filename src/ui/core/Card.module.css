@@ -21,5 +21,9 @@
     .card {
       border: 1px solid CanvasText;
     }
+
+    :global([data-register="athlete"]) .card:not(.flush) {
+      padding: var(--space-3);
+    }
   }
 }

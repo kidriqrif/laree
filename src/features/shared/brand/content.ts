@@ -97,7 +97,7 @@ export const SEMANTIC: Swatch[] = [
   { name: 'Text', light: '#1B2240', dark: '#EEF1F8', role: 'Body text', pair: 'On page, surface and sunken' },
   { name: 'Muted text', light: '#59617A', dark: '#A5ADC2', role: 'Secondary text', pair: '4.5:1 on page, surface and sunken' },
   { name: 'Link', light: '#084A9F', dark: '#7DB2FF', role: 'Links', pair: '8.4:1 on the page' },
-  { name: 'Action', light: '#1B2240', dark: '#EEF1F8', role: 'Primary button fill', pair: 'White label, 15.5:1' },
+  { name: 'Action', light: '#1B2240', dark: '#EEF1F8', role: 'Primary button fill', pair: 'White label in light, near-black in dark, both over 15:1' },
   { name: 'Accent', light: '#FFD83D', dark: '#FFD83D', role: 'Highlights and chips', pair: 'Ink label, 11.2:1' },
   { name: 'Control edge', light: '#737B95', dark: '#7E879F', role: 'Input and checkbox edges', pair: '3:1 on page' },
   { name: 'Danger', light: '#B3261E', dark: '#FF8F85', role: 'Destructive text and fill' },

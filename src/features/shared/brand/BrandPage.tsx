@@ -202,10 +202,10 @@ export default function BrandPage() {
         </ul>
 
         <h3>Intensity, easy to hard</h3>
-        <p className={styles.blurb}>Sand to oxblood. Zones are always labelled Z1 to Z5.</p>
+        <p className={styles.blurb}>Pale blue to deep red. Zones are always labelled Z1 to Z5.</p>
         <ol className={styles.zones} aria-label="Intensity zones">
           {ZONES.map((z) => (
-            <li key={z.zone} style={{ background: z.light }} className={`${styles.zone} ${z.zone === 'Z5' ? styles.onPaper : styles.onInk}`}>
+            <li key={z.zone} style={{ background: z.light }} className={`${styles.zone} ${z.zone === 'Z5' ? styles.onPaper : z.zone === 'Z4' ? styles.onNight : styles.onInk}`}>
               <span>{z.zone}</span>
               <span data-numeric>{z.light}</span>
             </li>
@@ -265,7 +265,7 @@ export default function BrandPage() {
           </article>
           <article className={styles.specimen}>
             <p className={styles.specLabel}>Numbers, with figures of even width.</p>
-            <table className={styles.mono}>
+            <table className={styles.numbers}>
               <caption className={styles.srOnly}>Sample splits in tabular figures</caption>
               <tbody>
                 <tr>

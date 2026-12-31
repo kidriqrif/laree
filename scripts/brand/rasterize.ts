@@ -45,8 +45,8 @@ function main(): void {
   save(PUBLIC, 'pwa-512.png', render('laree-app-icon.svg', 512));
   save(PUBLIC, 'pwa-maskable-512.png', render('laree-app-icon-maskable.svg', 512));
   save(PUBLIC, 'pwa-monochrome-512.png', render('laree-icon-monochrome.svg', 512));
-  // iOS masks its own corners and shows black behind transparency, so the touch icon is a full ink square.
-  save(PUBLIC, 'apple-touch-icon.png', render('laree-app-icon.svg', 180, C.ink));
+  // iOS masks its own corners and shows black behind transparency, so the touch icon is a full blue square.
+  save(PUBLIC, 'apple-touch-icon.png', render('laree-app-icon.svg', 180, C.track));
   save(PUBLIC, 'og.png', render('og-image.svg', 1200));
 
   // Each favicon size is drawn on its own pixel grid, never scaled from another.
