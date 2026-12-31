@@ -5,7 +5,7 @@ import { HotkeyProvider } from '../../../app/keyboard/HotkeyProvider.tsx'
 import { useViewer } from '../../../app/viewer.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
-import { currentWeek, weekRange } from '../../../domain/time.ts'
+import { currentWeek, dayToDate, weekRange, weekdayIndex } from '../../../domain/time.ts'
 import TodayPage from '../../athlete/today/TodayPage.tsx'
 import WeekPage from '../../athlete/week/WeekPage.tsx'
 import CalendarPage from './CalendarPage.tsx'
@@ -25,6 +25,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 function calendar() {
@@ -74,4 +75,40 @@ it('tells the athlete a session is coming instead of calling it a rest day', () 
   cleanup()
   render(<MemoryRouter><WeekPage /></MemoryRouter>)
   expect(screen.getAllByText('Coach will show you this session').length).toBeGreaterThan(0)
+})
+
+it('keeps a hidden session out of the flags, which the athlete can read', () => {
+  // A Friday: the rule looks at the current week only.
+  vi.useFakeTimers({ toFake: ['Date'], now: dayToDate(FIRST + 4).getTime() + 6 * 3_600_000 })
+  const today = currentDay()
+  expect(weekdayIndex(today)).toBe(4)
+  const flagsWith = (hidden: boolean) => {
+    const missed = [1, 2].map((back) => ({
+      id: `m${back}`, athleteId: 'amir', day: today - back, order: 0, sport: 'run' as const, title: 'Secret hills', steps: [],
+      plannedDurationS: 3600, plannedLoad: 60, keySession: true, ...(hidden ? { hidden } : {}),
+    }))
+    useLaree.setState((s) => ({ data: { ...s.data, planned: missed, activities: [], flagsState: {} } }))
+    useLaree.getState().resettle(['amir'])
+    return JSON.stringify(useLaree.getState().data.flagsState)
+  }
+  expect(flagsWith(false)).toContain('Secret hills')
+  expect(flagsWith(true)).not.toContain('Secret hills')
+})
+
+it('links a logged activity to its hidden session without a score', () => {
+  const today = currentDay()
+  useLaree.setState((s) => {
+    const run = s.data.activities.find((a) => a.athleteId === 'amir' && a.sport === 'run')!
+    const { matchedWorkoutId: _m, complianceBand: _c, ...plain } = run
+    return {
+      data: {
+        ...s.data,
+        activities: [{ ...plain, day: today }],
+        withheld: [{ id: 'later', athleteId: 'amir', day: today, order: 0, sport: 'run' }],
+      },
+    }
+  })
+  useLaree.getState().resettle(['amir'])
+  const [a] = useLaree.getState().data.activities
+  expect([a?.matchedWorkoutId, a?.complianceBand]).toEqual(['later', undefined])
 })

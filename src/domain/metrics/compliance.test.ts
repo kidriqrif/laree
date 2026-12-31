@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { weekRange } from '../time.ts';
 import type { Activity, LoadMethod, PlannedWorkout, Sport, Step } from '../types.ts';
 import {
   BAND_LABELS,
@@ -246,5 +247,29 @@ describe('weekly compliance', () => {
     const ev = evaluateCompliance(p, a, 100);
     const wc = weeklyCompliance({ week: 1, planned: p, evaluations: ev.planned.slice(0, 1), activities: a, todayDay: 100 });
     expect(wc).toBeCloseTo(100 * (1 / 7 + 5 / 7), 6);
+  });
+});
+
+describe('sessions the coach has not shown yet', () => {
+  const withheld = [{ id: 'hidden', athleteId: 'amir', day: 1, order: 0, sport: 'bike' as const, startMinute: 360 }];
+
+  it('take their own activity, so a session on show is not credited with it', () => {
+    const shown = pw('shown', 1, { startMinute: 1020 });
+    const morning = act('morning', 1, { startMinute: 365 });
+    const ev = evaluateCompliance([shown], [morning], 1, withheld);
+    expect(ev.planned).toEqual([{ plannedId: 'shown', day: 1, status: 'open' }]);
+    expect(ev.withheldMatches).toEqual([['morning', 'hidden']]);
+    expect(ev.unplannedActivityIds).toEqual([]);
+  });
+
+  it('do not make their day a rest day in the weekly score', () => {
+    const monday = weekRange(1).firstDay;
+    const planned = [pw('shown', monday)];
+    const activities = [act('a', monday), act('b', monday + 1, { load: 90 })];
+    const tuesday = withheld.map((w) => ({ ...w, day: monday + 1 }));
+    const { planned: evaluations } = evaluateCompliance(planned, activities, monday + 2, tuesday);
+    const week = { week: 1, planned, activities, evaluations, todayDay: monday + 2 };
+    expect(weeklyCompliance(week)).toBeLessThan(100);
+    expect(weeklyCompliance({ ...week, withheld: tuesday })).toBe(100);
   });
 });

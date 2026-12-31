@@ -64,6 +64,7 @@ export const selectEvaluation = memoize(
       mine(data.planned, athleteId),
       mine(data.activities, athleteId).filter((a) => a.day <= today),
       today,
+      mine(data.withheld ?? [], athleteId),
     ),
   (_d, id, today) => `eval:${id}:${today}`,
 )
@@ -97,6 +98,7 @@ function gamificationInput(data: LareeData, athleteId: AthleteId, today: DayOffs
     athleteId,
     today,
     planned: mine(data.planned, athleteId),
+    withheld: mine(data.withheld ?? [], athleteId),
     activities: mine(data.activities, athleteId),
     checkIns: mine(data.checkIns, athleteId),
     kudos: mine(data.kudos, athleteId),
@@ -198,6 +200,7 @@ export const selectWeek = memoize(
       evaluations: ev.planned,
       activities: acts,
       todayDay: today,
+      withheld: days.flatMap((d) => d.withheld),
     })
     const phase = mine(data.phases, athleteId).find((p) => week >= p.firstWeek && week <= p.lastWeek)
     return {

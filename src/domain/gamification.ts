@@ -16,6 +16,7 @@ import type {
   Race,
   Sport,
   Threshold,
+  WithheldSession,
 } from './types.ts';
 import { formatPace } from './steps.ts';
 import { weekOfDay, weekRange } from './time.ts';
@@ -47,6 +48,8 @@ export interface GamificationInput {
   athleteId: AthleteId;
   today: DayOffset;
   planned: readonly PlannedWorkout[];
+  /** Sessions the coach has not shown yet: their days are not rest days. */
+  withheld?: readonly WithheldSession[];
   activities: readonly Activity[];
   checkIns: readonly CheckIn[];
   kudos: readonly Kudos[];
@@ -74,7 +77,7 @@ function mine<T extends { athleteId: string }>(items: readonly T[], id: string):
 function makeCtx(input: GamificationInput): Ctx {
   const planned = mine(input.planned, input.athleteId);
   const activities = mine(input.activities, input.athleteId).filter((a) => a.day <= input.today);
-  const evaluation = evaluateCompliance(planned, activities, input.today);
+  const evaluation = evaluateCompliance(planned, activities, input.today, mine(input.withheld ?? [], input.athleteId));
   const evalByPlanned = new Map(evaluation.planned.map((e) => [e.plannedId, e]));
   const evalByActivity = new Map<string, PlannedEvaluation>();
   for (const e of evaluation.planned) if (e.activityId !== undefined) evalByActivity.set(e.activityId, e);
@@ -88,6 +91,7 @@ function weekWc(ctx: Ctx, week: number): number | null {
     evaluations: ctx.evaluation.planned,
     activities: ctx.activities,
     todayDay: ctx.input.today,
+    withheld: ctx.input.withheld,
   });
 }
 
@@ -233,7 +237,7 @@ function sumBy<T>(items: readonly T[], f: (t: T) => number): number {
 
 function restDays(ctx: Ctx, week: number): { kept: number; ended: number } {
   const { firstDay, lastDay } = weekRange(week);
-  const trainDays = new Set(weekPlanned(ctx, week).map((w) => w.day));
+  const trainDays = new Set([...weekPlanned(ctx, week), ...(ctx.input.withheld ?? [])].map((w) => w.day));
   let kept = 0;
   let ended = 0;
   for (let d = firstDay; d <= lastDay; d++) {

@@ -240,12 +240,13 @@ function runFlags(data: LareeData, athleteId: AthleteId, day: DayOffset): Pick<L
   const weekPlan = planned.filter((w) => w.day >= firstDay && w.day <= lastDay)
   const acts = data.activities.filter((a) => a.athleteId === athleteId)
   const weekActs = acts.filter((a) => a.day >= firstDay && a.day <= lastDay && a.day <= day)
-  const ev = evaluateCompliance(weekPlan, weekActs, day)
+  const ev = evaluateCompliance(weekPlan, weekActs, day, data.withheld?.filter((w) => w.athleteId === athleteId))
   const input: AthleteData = {
     name: personName(athleteId),
     checkIns: data.checkIns.filter((c) => c.athleteId === athleteId && c.day <= day),
     fitness: selectFitnessSeries(data, athleteId, day).filter((p) => p.day <= day),
-    planned: planned.map((w) => ({
+    // The athlete can read a flag, and a flag names the sessions it is about.
+    planned: planned.filter((w) => !w.hidden).map((w) => ({
       id: w.id,
       athleteId: w.athleteId,
       day: w.day,
@@ -262,7 +263,8 @@ function runFlags(data: LareeData, athleteId: AthleteId, day: DayOffset): Pick<L
 function rematch(data: LareeData, athleteId: AthleteId, today: DayOffset): Activity[] {
   const planned = data.planned.filter((w) => w.athleteId === athleteId)
   const mine = data.activities.filter((a) => a.athleteId === athleteId)
-  const ev = evaluateCompliance(planned, mine, today)
+  const ev = evaluateCompliance(planned, mine, today, data.withheld?.filter((w) => w.athleteId === athleteId))
+  const withheld = new Map(ev.withheldMatches)
   const link = new Map(ev.planned.filter((e) => e.status === 'matched').map((e) => [e.activityId, e]))
   const unplanned = new Set(ev.unplannedActivityIds)
   return data.activities.map((a) => {
@@ -270,9 +272,10 @@ function rematch(data: LareeData, athleteId: AthleteId, today: DayOffset): Activ
     const l = link.get(a.id)
     const band = l ? l.band : unplanned.has(a.id) ? ('unplanned' as const) : undefined
     // The same object when nothing changed, so the sync and the screens can skip it.
-    if (a.matchedWorkoutId === l?.plannedId && a.complianceBand === band) return a
+    const matchedId = l?.plannedId ?? withheld.get(a.id)
+    if (a.matchedWorkoutId === matchedId && a.complianceBand === band) return a
     const { matchedWorkoutId: _m, complianceBand: _c, ...base } = a
-    return { ...base, ...(l ? { matchedWorkoutId: l.plannedId } : {}), ...(band ? { complianceBand: band } : {}) }
+    return { ...base, ...(matchedId ? { matchedWorkoutId: matchedId } : {}), ...(band ? { complianceBand: band } : {}) }
   })
 }
 
