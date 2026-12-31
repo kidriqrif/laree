@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { HotkeyProvider } from '../../../app/keyboard/HotkeyProvider.tsx'
@@ -9,6 +9,7 @@ import { currentWeek, dayToDate, weekRange, weekdayIndex } from '../../../domain
 import TodayPage from '../../athlete/today/TodayPage.tsx'
 import WeekPage from '../../athlete/week/WeekPage.tsx'
 import CalendarPage from './CalendarPage.tsx'
+import { newSession } from './sessionModel.ts'
 
 vi.mock('../../../app/mode.ts', () => ({ isLive: true }))
 
@@ -28,11 +29,11 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function calendar() {
+function calendar(path = '/coach/calendar/amir?w=1') {
   render(
     <RouterProvider
       router={createMemoryRouter([{ path: '/coach/calendar/:athleteId', element: <HotkeyProvider><CalendarPage /></HotkeyProvider> }], {
-        initialEntries: ['/coach/calendar/amir?w=1'],
+        initialEntries: [path],
       })}
     />,
   )
@@ -121,4 +122,32 @@ it('hides every athlete’s copy, and Show reveals only the one on the page', ()
   expect(copies()).toEqual([['amir', true], ['danial', true]])
   fireEvent.click(screen.getByRole('button', { name: 'Show Swim to the athlete' }))
   expect(copies()).toEqual([['amir', undefined], ['danial', true]])
+})
+
+it('gives no copy on a past day, even to someone ticked while another day was chosen', async () => {
+  // A Friday, so the week has past days to go back to.
+  vi.useFakeTimers({ toFake: ['Date'], now: dayToDate(FIRST + 4).getTime() + 6 * 3_600_000 })
+  const monday = currentDay() - 4
+  const past = { ...newSession([], 'amir', monday), title: 'Past run' }
+  useLaree.setState((s) => ({ data: { ...s.data, planned: [past] } }))
+  calendar('/coach/calendar/amir')
+  const giveTo = async (last: RegExp) => {
+    fireEvent.click(screen.getByRole('button', { name: /Past run/ }))
+    const editor = within(await screen.findByTestId('session-editor'))
+    const choose = async (name: RegExp) => {
+      fireEvent.click(editor.getByRole('button', { name: /Day$|^Day/ }))
+      fireEvent.click(await screen.findByRole('option', { name }))
+    }
+    await choose(/Friday/)
+    fireEvent.click(editor.getByText('Give a copy to: nobody else'))
+    fireEvent.click(editor.getByRole('switch', { name: 'Danial' }))
+    if (last.source !== 'Friday') await choose(last)
+    fireEvent.click(editor.getByRole('button', { name: 'Save session' }))
+    return useLaree.getState().data.planned.map((p) => [p.athleteId, p.day - monday])
+  }
+  expect(await giveTo(/Monday/)).toEqual([['amir', 0]])
+  // The same steps on a day still to come do give one.
+  cleanup()
+  calendar('/coach/calendar/amir')
+  expect(await giveTo(/Friday/)).toEqual([['amir', 4], ['danial', 4]])
 })

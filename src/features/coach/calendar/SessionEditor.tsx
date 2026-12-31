@@ -39,7 +39,10 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
   if (!workout) return null
   const original = valuesOf(workout)
   const values = { ...original, ...changed }
-  const dirty = isDirty(original, values) || also.length > 0
+  // Past days take no new sessions, even for someone ticked while another day was chosen.
+  const takesCopies = values.day >= currentDay()
+  const recipients = takesCopies ? also : []
+  const dirty = isDirty(original, values) || recipients.length > 0
   const errors = validate(values)
   const set = (patch: Partial<EditorValues>) => setChanged((c) => ({ ...c, ...patch }))
 
@@ -66,9 +69,9 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
     const changes: PlanChange[] = [{ kind: 'update', id: workout.id, patch }]
     if (moves) changes.push({ kind: 'move', id: workout.id, day, order })
     if (moves || values.half !== original.half) changes.push(...halvesInOrder([...others, saved]))
-    changes.push(...copiesFor(saved, also, planned))
+    changes.push(...copiesFor(saved, recipients, planned))
     const step = undoStepOf(() => useLaree.getState().applyPlanChanges(changes, `Edited ${title}`))
-    if (step) showUndoToast(also.length > 0 ? `Saved ${title}, with a copy for ${namesOf(also)}.` : `Saved ${title}.`, () => undoIfLatest(step))
+    if (step) showUndoToast(recipients.length > 0 ? `Saved ${title}, with a copy for ${namesOf(recipients)}.` : `Saved ${title}.`, () => undoIfLatest(step))
     onClose()
   }
 
@@ -150,7 +153,7 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
           {canHide(workout.athleteId) ? (
             <Switch label="Hidden from the athlete" isSelected={values.hidden} onChange={(hidden) => set({ hidden })} />
           ) : null}
-          {values.day >= currentDay() ? (
+          {takesCopies ? (
             <AlsoFor label="Give a copy to" athleteId={workout.athleteId} value={also} onChange={setAlso} />
           ) : null}
           <p className={styles.formMeta}>
