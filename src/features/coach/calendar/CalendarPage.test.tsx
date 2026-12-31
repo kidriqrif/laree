@@ -313,6 +313,7 @@ describe('Calendar page', () => {
       const input = await screen.findByLabelText('Add to Friday AM')
       fireEvent.change(input, { target: { value: 'run 1' } })
       fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 })
       expect(nextWeek().days[4]?.planned).toEqual([])
       fireEvent.keyDown(input, { key: 'Enter' })
       expect(nextWeek().days[4]?.planned.map((p) => p.workout.title)).toEqual(['Run'])

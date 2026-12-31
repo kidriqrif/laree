@@ -30,7 +30,7 @@ const AMOUNT = /(?<![\w.:])(\d+(?:[.:]\d+)?)\s*(kilomet(?:re|er)s?|kms?|k|met(?:
 const PACE = /@|\bpace\b|(?:\/|\bper\b)\s*(?:\d|k(?:m|ilo)?|m(?:i|ile)?\b)/i
 /** Numbers that are not a time or a distance here, so none of them is read as hours: "5 miles", "6 am", "zone 2", "5-6km", "6,5km". */
 const NOT_AN_AMOUNT =
-  /[\d.:]+\s*(?:mi|miles?|yds?|yards?|s|secs?|seconds?|am|pm|laps?|sets?|reps?|rounds?|times|days?|weeks?|%)(?![\p{L}])|\b(?:zone|rpe|level|week|wk|day|set|rep|lap)\s*\d|\d+\s*[-\u2013+,&~]\s*\d+/iu
+  /[\d.:]+\s*(?:mi|miles?|yds?|yards?|s|secs?|seconds?|am|pm|laps?|sets?|reps?|rounds?|times|days?|weeks?|hills?|strides?|sprints?|intervals?|efforts?|repeats?|ft|feet|kgs?|w|watts?|bpm|%)(?![\p{L}])|\b(?:zone|rpe|level|week|wk|day|set|rep|lap)\s*\d|\d+\s*[-\u2013+,&~]\s*\d+/iu
 
 /** One amount as seconds or metres, or null when it could mean two things. */
 function amount(num: string, unit: string): { s: number } | { m: number } | null {

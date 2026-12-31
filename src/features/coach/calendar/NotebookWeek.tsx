@@ -97,8 +97,8 @@ function WriteBox({ athleteId, day, half }: { athleteId: AthleteId; day: DayOffs
       onChange={setText}
       onBlur={write}
       onKeyDown={(e) => {
-        // Enter also accepts a word an input method is still composing.
-        if (e.key === 'Enter' && !e.nativeEvent.isComposing) write()
+        // Enter also accepts a word an input method is still composing. Safari marks that one only with 229.
+        if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) write()
       }}
       error={error}
       placeholder="Add"

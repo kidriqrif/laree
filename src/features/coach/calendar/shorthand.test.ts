@@ -33,6 +33,8 @@ describe('parseShorthand', () => {
     ['run 5 miles', /"5 miles" is not clear/],
     ['run 5 km 6 am', /"6 am" is not clear/],
     ['run zone 2', /"zone 2" is not clear/],
+    ['run 8 strides', /"8 strides" is not clear/],
+    ['gym 5 kg', /"5 kg" is not clear/],
     ['run 5%', /"5%" is not clear/],
     ['run 6,5km', /"6,5" is not clear/],
     ['run 5-6km', /"5-6" is not clear/],
