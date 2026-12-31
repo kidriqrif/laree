@@ -514,7 +514,7 @@ An inline card at the top of Today · Appears after a log or a kudos earns a bad
   - Empty: with no sessions in range, "No sessions in these weeks. Drag workouts in from the library." with a button that opens the panel.
   - Partial data: past sessions without an activity show the Missed glyph. Activities without a plan show as Unplanned chips. Days without a check-in show a hollow mark.
   - Error: past days refuse new sessions, with a message: "Past days can't take new sessions." If a change cannot be saved, it is undone and a message says why.
-- **Responsive.** From 1280 px the library panel docks on the right. From 1024 to 1279 px it opens as an overlay. Under 1024 px the calendar becomes a read-only list of one week at a time, with no drag.
+- **Responsive.** From 1280 px the library panel docks on the right. From 1024 to 1279 px it opens as an overlay. On a touch screen under 1024 px it becomes a notebook page: a tab per athlete, and one week of AM and PM boxes to write sessions in, with no drag.
 - **Accessibility.** Days form a grid with arrow-key movement. Each chip is focusable. Every drag has the `m` keyboard path. Pick-up, each target day and the drop are announced, for example "Threshold run moved to Saturday 15 November." Totals cells are tied to their row and column headers.
 
 ### C4. Session editor

@@ -39,12 +39,17 @@ function PlannedRow({ item }: { item: PlannedItem }) {
   const { workout, evaluation, activity } = item
   const to = activity && evaluation?.status === 'matched' ? `/athlete/activity/${activity.id}` : `/athlete/workout/${workout.id}`
   const band = evaluation?.band
+  // Written out: a helper shared with the coach's calendar would add a file to what Today loads.
+  const half = workout.startMinute === undefined ? '' : workout.startMinute < 720 ? 'AM, ' : 'PM, '
   return (
     <li>
       <Link to={to} className={styles.item}>
         <SportTag sport={workout.sport} />
         <span className={styles.itemTitle}>{sessionName(workout.title, workout.sport)}</span>
-        <span className={styles.itemMeta}>{fmtMinutesWords(workout.plannedDurationS / 60)}</span>
+        <span className={styles.itemMeta}>
+          {half}
+          {fmtMinutesWords(workout.plannedDurationS / 60)}
+        </span>
         {band ? <StatusChip status={statusOf(band)} label={BAND_LABELS[band]} /> : <Chip>Upcoming</Chip>}
       </Link>
     </li>

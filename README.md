@@ -52,7 +52,7 @@ The seed holds 16 weeks of history and 12 weeks of plan for three fictional athl
 
 ### Coach, on a wide window (IA 7.3, 7.4, 7.5)
 
-Widen the window to at least 1024 px. Narrower, the rail becomes a top bar with a "Sections" button, and on a narrow touch screen every coach screen is read-only. Press `/` for "Jump to" and `?` for the keyboard list. Settings can turn single-key shortcuts off; Ctrl shortcuts always work.
+Widen the window to at least 1024 px. Narrower, the rail becomes a top bar with a "Sections" button, and on a narrow touch screen Calendar becomes a notebook page (a tab per athlete, with AM and PM boxes to write `run 1.30` or `easy 6km` in) and every other coach screen is read-only. Press `/` for "Jump to" and `?` for the keyboard list. Settings can turn single-key shortcuts off; Ctrl shortcuts always work.
 
 9. Choose Coach in the switcher. `#/coach/overview` opens. The status line counts open flags, missing check-ins and sessions today. "Team today" sorts by flags, so Irfan, with the most open flags (three on most days, two at the weekend), is first. "Needs attention" lists each flag.
 10. Press `j` twice to reach Danial's row in "Team today" (the first press focuses Irfan), then Enter, or click the row. `#/coach/athlete/danial` opens. Under "Flags" is his soreness flag.

@@ -203,7 +203,7 @@ function Shell() {
         </nav>
         <div className={styles.content}>
           <p className={styles.readOnly} role="note">
-            Everything here is read-only on a small touch screen. Plan and edit on a wider screen or with a mouse.
+            On a small touch screen you can plan in Calendar. Edit everything else on a wider screen or with a mouse.
           </p>
           <main id="main" tabIndex={-1} className={styles.main}>
             {ATHLETES.length === 0 && NEEDS_ATHLETE.test(pathname) ? (

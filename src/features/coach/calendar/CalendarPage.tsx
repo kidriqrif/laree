@@ -30,9 +30,10 @@ import type { DragGridColumn, DragGridMove } from '../../../ui/data/index.ts'
 import { IconChevronLeft, IconChevronRight } from '../../../ui/icons/index.ts'
 import { Dialog, showToast, showUndoToast } from '../../../ui/overlay/index.ts'
 import { CalendarExport } from './CalendarExport.tsx'
+import { AthleteTabs, NotebookWeek } from './NotebookWeek.tsx'
 import { SuggestSlot } from './SuggestSlot.tsx'
 import styles from './CalendarPage.module.css'
-import { newSession, undoIfLatest, undoStepOf } from './sessionModel.ts'
+import { halfOfDay, newSession, undoIfLatest, undoStepOf } from './sessionModel.ts'
 
 const SessionEditor = lazy(() => import('./SessionEditor.tsx'))
 
@@ -73,9 +74,10 @@ function SessionMarks({ item }: { item: PlannedItem }) {
 
 const hasMarks = (item: PlannedItem): boolean => Boolean(item.workout.keySession || item.evaluation?.band)
 
-function SessionChip({ item, onOpen, marks = true }: { item: PlannedItem; onOpen: (id: string) => void; marks?: boolean }) {
+function SessionChip({ item, onOpen }: { item: PlannedItem; onOpen: (id: string) => void }) {
   const { workout, activity } = item
   const sport: SportKey | null = workout.sport === 'other' ? null : (workout.sport as SportKey)
+  const half = halfOfDay(workout)
   return (
     <span className={styles.chip}>
       <span className={styles.chipHead}>
@@ -83,9 +85,9 @@ function SessionChip({ item, onOpen, marks = true }: { item: PlannedItem; onOpen
         <AriaButton className={styles.titleButton} onPress={() => onOpen(workout.id)}>
           {workout.title}
         </AriaButton>
-        {marks ? <SessionMarks item={item} /> : null}
       </span>
       <span className={styles.chipMeta} data-numeric>
+        {half ? `${half}, ` : ''}
         {fmtDuration(workout.plannedDurationS)} planned, load {Math.round(workout.plannedLoad)}
         {activity ? `, done ${fmtDuration(activity.summary.durationS)}` : ''}
       </span>
@@ -178,7 +180,7 @@ export default function CalendarPage() {
         items: d.planned.map((p) => ({
           id: p.workout.id,
           label: p.workout.title,
-          content: <SessionChip item={p} onOpen={setEditing} marks={false} />,
+          content: <SessionChip item={p} onOpen={setEditing} />,
           foot: hasMarks(p) ? <SessionMarks item={p} /> : undefined,
         })),
       })),
@@ -349,7 +351,7 @@ export default function CalendarPage() {
           </p>
         </div>
         <div className={styles.toolbar}>
-          <AthleteSwitcher value={athleteId} onChange={goAthlete} />
+          {readOnly ? <AthleteTabs value={athleteId} search={search.toString()} /> : <AthleteSwitcher value={athleteId} onChange={goAthlete} />}
           <div className={styles.weekNav}>
             <IconButton aria-label="Previous week" onPress={() => setOffset(offset - 1)}>
               <IconChevronLeft aria-hidden="true" />
@@ -371,42 +373,23 @@ export default function CalendarPage() {
         </div>
       </header>
 
-      {isEmpty ? (
+      {isEmpty && !readOnly ? (
         <EmptyState
           illustration={false}
           title="No sessions this week"
-          description={readOnly ? 'Nothing is planned or done in this week.' : 'Add a session, or build workouts in the Library.'}
+          description="Add a session, or build workouts in the Library."
           action={
-            readOnly ? undefined : (
-              <Button variant="secondary" onPress={() => addSession(Math.max(today, firstDay))}>
-                Add a session
-              </Button>
-            )
+            <Button variant="secondary" onPress={() => addSession(Math.max(today, firstDay))}>
+              Add a session
+            </Button>
           }
-          hint={readOnly ? undefined : 'Press N'}
+          hint="Press N"
           headingLevel={2}
         />
       ) : null}
 
       {readOnly ? (
-        <ol className={styles.stack} aria-label="Sessions by day">
-          {summary.days.map((d, i) => (
-            <li key={d.day} className={styles.stackDay}>
-              <h2 className={styles.stackHeading}>{dayLabel(d.day)}</h2>
-              {d.planned.length === 0 ? <p className={styles.muted}>Nothing planned</p> : null}
-              <ul className={styles.stackList}>
-                {d.planned.map((p) => (
-                  <li key={p.workout.id}>
-                    <SessionChip item={p} onOpen={setEditing} />
-                  </li>
-                ))}
-              </ul>
-              <p className={styles.muted} data-numeric>
-                Planned {fmtDuration(totals[i]?.plannedS ?? 0)}, done {fmtDuration(totals[i]?.doneS ?? 0)}
-              </p>
-            </li>
-          ))}
-        </ol>
+        <NotebookWeek key={`${athleteId}-${week}`} athleteId={athleteId} summary={summary} today={today} onOpen={setEditing} />
       ) : (
         <div className={styles.board} onFocusCapture={() => setFocusDay(columnDayOfFocus())}>
           <DragGrid
@@ -515,7 +498,7 @@ export default function CalendarPage() {
 
       {editing ? (
         <Suspense fallback={null}>
-          <SessionEditor key={editing} workoutId={editing} readOnly={readOnly} onClose={() => setEditing(null)} />
+          <SessionEditor key={editing} workoutId={editing} onClose={() => setEditing(null)} />
         </Suspense>
       ) : null}
 
