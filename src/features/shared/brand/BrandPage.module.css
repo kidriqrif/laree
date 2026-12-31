@@ -326,6 +326,9 @@
   .onInk {
     color: var(--palette-ink);
   }
+  .onNight {
+    color: var(--palette-night);
+  }
   .onPaper {
     color: var(--palette-paper);
   }
@@ -363,18 +366,14 @@
     line-height: 1.05;
     font-family: var(--font-display);
     font-synthesis: none;
-    /* Ten expanded digits are one unbreakable word: scale them so a phone never scrolls sideways. */
+    font-weight: 700;
+    /* Ten large digits are one unbreakable word: scale them so a phone never scrolls sideways. */
     font-size: clamp(var(--text-lg), 8vw, var(--text-3xl));
     overflow-wrap: anywhere;
   }
 
-  .athleteDisplay {
-    font-weight: 800;
-  }
-
   .coachDisplay {
-    font-weight: 600;
-    font-style: normal;
+    font-family: var(--font-coach);
   }
 
   .text {
@@ -384,23 +383,23 @@
     max-inline-size: 34em;
   }
 
-  .mono {
+  .numbers {
     border-collapse: collapse;
-    font-family: var(--font-mono);
+    font-family: var(--font-number);
     font-variant-numeric: tabular-nums;
     font-size: var(--text-data);
     inline-size: 100%;
   }
 
-  .mono th,
-  .mono td {
+  .numbers th,
+  .numbers td {
     padding: var(--space-1) var(--space-3);
     border-block-end: var(--hairline) solid var(--color-rule);
     text-align: start;
     font-weight: 400;
   }
 
-  .mono td {
+  .numbers td {
     text-align: end;
   }
 

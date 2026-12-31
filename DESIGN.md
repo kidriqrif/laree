@@ -71,7 +71,7 @@ Everything else stays plain, so those two moves are what people remember.
 | `--sport-run` | `#cf2e1d` | `#ff7a66` | Run |
 | `--sport-strength` | `#4f576c` | `#a0a8bd` | Strength |
 
-The blocks on Today use the palette colours, which are the same in both themes and carry white text. A sport also always has its glyph and its name.
+Those tokens are for glyphs and bars, and they lighten in the dark theme. The blocks on Today use `--palette-swim`, `--palette-bike`, `--palette-run` and `--palette-strength` instead, which are the same in both themes and carry white text. A sport also always has its glyph and its name.
 
 ### Zones, easy to hard
 

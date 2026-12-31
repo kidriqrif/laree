@@ -144,7 +144,7 @@ function misuseSheet(retype: Outliner, caption: Outliner): string {
     const y = gap + Math.floor(i / 3) * (th + gap);
     out.push(`<rect x="${x}" y="${y}" width="${tw}" height="${th}" rx="12" fill="${t.bg}"/>`, t.art(x + tw / 2, y + 96));
     const w = caption(t.note, 19, 0, 0).width;
-    out.push(path(C.ink, caption(t.note, 19, x + (tw - w) / 2, y + th - 28).d));
+    out.push(path(t.bg === C.track ? C.paper : C.ink, caption(t.note, 19, x + (tw - w) / 2, y + th - 28).d));
   });
   return doc({ w: W, h: H, viewBox: `0 0 ${W} ${H}`, title: 'Laree logo misuse', body: out.join('') });
 }

@@ -151,7 +151,7 @@
   samp,
   pre,
   [data-mono] {
-    font-family: var(--font-number);
+    font-family: var(--font-mono);
     font-size: var(--text-data);
     font-variant-numeric: tabular-nums;
   }

@@ -94,21 +94,21 @@ Below those sizes, and for any process that cannot hold a fine gap, use the soli
 
 | Colour | Hex | Role |
 | --- | --- | --- |
-| Track | `#0A5BC4` | The l. Large type and graphics. Button fills, always with ink labels. |
+| Track | `#0A5BC4` | The l, the app icon tile, swimming and the focus ring. |
 | Track ink | `#084A9F` | Blue text and links on paper. |
 | Sun | `#FFD83D` | Highlights and celebrations, always paired with ink. |
 | Ink | `#1B2240` | Text, the letters of the wordmark, and hairlines. |
 | Paper | `#FFFFFF` | The page. |
 | Paper 2 | `#F3F5F9` | Raised and sunken surfaces. |
 
-The night theme uses `#12151F`, `#1C2130` and `#272D40` for surfaces and chalk `#EEF1F8` for text. On the night theme the wordmark's letters turn chalk and the l stays track blue.
+The night theme uses `#12151F`, `#1C2130` and `#272D40` for surfaces and chalk `#EEF1F8` for text. On the night theme the wordmark's letters turn chalk and the l turns light blue, `#7DB2FF`.
 
 The rules:
 
-- **The l is always track blue**, or the same single colour as the letters in one-colour work. It is never ink beside blue letters, and it is never another colour.
+- **The l is always track blue**, light blue `#7DB2FF` on a dark ground, white on the blue icon tile, or the same single colour as the letters in one-colour work. It is never ink beside blue letters.
 - **Blue never signals status.** Track blue is the brand, not an alarm. Missed sessions, sessions over plan and errors each have their own colour, a shape and a word, as set out in [DESIGN.md](../../DESIGN.md). Oxblood is reserved for destructive controls, and it always comes with a glyph and a word.
 - **Colour is never the only signal.** Anything that matters also has a word, a shape or a number.
-- **Mind the contrast.** Track on paper is 3.4:1. That is enough for the logo, display type and graphics, but not for body text, so blue text uses track ink (5.5:1 on paper). Paper text on track is also 3.4:1, so buttons put ink labels on a track fill (4.9:1). Sun on paper is only 1.4:1, so sun is a fill with ink on it or beside it (11.5:1), never a text colour or a thin line.
+- **Mind the contrast.** Track on paper is 6.3:1, so it can carry text; links use track ink, at 8.4:1. White on track is also 6.3:1, but ink on track is only 2.4:1, so never put ink on blue. Buttons are ink with white labels (15.5:1). On ink, the l uses light blue (7.1:1), because track blue is too dim there. Sun is a fill with ink on it (11.2:1), never a text colour or a thin line.
 - **No effects.** The brand has no gradients, drop shadows, glows, bevels or 3D. It also has no purple: the single violet in the interface marks "Over" hatching and never appears in brand artwork.
 
 ## Typography
@@ -193,9 +193,9 @@ Never use "Lari lah" or "Jom lari". Apps called "Lari La" and JomRun already exi
 
 ## App icon, favicon and social image
 
-**App icon.** The app icon is the three-lane mark in white on a track blue tile. Four lanes blur on a home screen, so the icon uses three. The mark fills 56% of the tile, and the tile's corner radius is 22.37% of its size. The mark sits 2.4 units up and to the right of centre, because the weight of the l sits low and to the left and a box-centred mark looks low. The tile is ink, not blue, because blue on ink keeps 4.9:1 contrast, while a paper l on a blue tile would be the white-on-track pairing the system avoids.
+**App icon.** The app icon is the three-lane mark in white on a track blue tile. Four lanes blur on a home screen, so the icon uses three. The mark fills 56% of the tile, and the tile's corner radius is 22.37% of its size. The mark sits 2.4 units up and to the right of centre, because the weight of the l sits low and to the left and a box-centred mark looks low. White on the blue tile is 6.3:1, and blue on an ink tile would be only 2.4:1.
 
-**Maskable icon.** The maskable icon is full-bleed ink with the mark at 50%. Android crops it to a circle, a squircle or a rounded square. The whole mark stays inside the central safe circle: its farthest point is 321.5 px from the centre of the 1024 px icon, and the safe radius is 409.6 px.
+**Maskable icon.** The maskable icon is full-bleed track blue with a white mark at 50%. Android crops it to a circle, a squircle or a rounded square. The whole mark stays inside the central safe circle: its farthest point is 321.5 px from the centre of the 1024 px icon, and the safe radius is 409.6 px.
 
 **Monochrome icon.** The monochrome icon is the mark alone, for Android themed icons, where the system supplies the colour.
 
@@ -210,8 +210,7 @@ Add these lines to the `<head>` of `index.html`. The build uses `base: './'`, so
 <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 <link rel="manifest" href="./manifest.webmanifest" />
-<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#12151F" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#FFFFFF" />
 <meta property="og:image" content="https://DEPLOYED-ADDRESS/og.png" />
 <meta property="og:image:alt" content="The Laree wordmark and the tagline Every lane counts." />
 ```
