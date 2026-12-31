@@ -14,9 +14,15 @@ export function ThemeSync() {
     const root = document.documentElement
     if (theme === 'system') root.removeAttribute('data-theme')
     else root.setAttribute('data-theme', theme)
-    // The phone's browser bar takes the page's colour. On the device's own setting it catches up at the next load.
-    const page = getComputedStyle(root).getPropertyValue('--color-bg').trim()
-    if (page) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', page)
+    // The phone's browser bar takes the page's colour, also when the device changes theme with Laree open.
+    const paintBar = () => {
+      const page = getComputedStyle(root).getPropertyValue('--color-bg').trim()
+      if (page) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', page)
+    }
+    paintBar()
+    const device = window.matchMedia?.('(prefers-color-scheme: dark)')
+    device?.addEventListener('change', paintBar)
+    return () => device?.removeEventListener('change', paintBar)
   }, [theme])
 
   return null

@@ -531,7 +531,10 @@ export function flagValuesLine(
  * Every dated line keeps its date in this part, so a short row never passes old values off as new.
  */
 export function flagValuesShort(f: FlagRecord, today: number, dayLabel: (day: number) => string): string {
-  return flagValuesLine(f, 'latest', today, dayLabel).split('; ')[0] ?? '';
+  const line = flagValuesLine(f, 'latest', today, dayLabel);
+  // A missed session's own name can hold a semicolon, so that line is cut at its last one.
+  const end = f.ruleId === 'key-missed' ? line.lastIndexOf('; ') : line.indexOf('; ');
+  return end === -1 ? line : line.slice(0, end);
 }
 
 

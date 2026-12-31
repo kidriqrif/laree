@@ -71,11 +71,13 @@ export function WeekBars({ lap: l, className, ...rest }: WeekBarsProps) {
           {l.unlaned.map((u) => SPORT_NAMES[u.sport]).join(', ')}: not in this week&rsquo;s plan
         </p>
       ) : null}
-      {l.excused ? (
-        <p className={styles.note} aria-hidden="true">
-          Excused
+      {l.status === 'past' && l.fullLap ? (
+        <p className={styles.full}>
+          <StatusGlyph status="on-plan" size={16} />
+          Full week
         </p>
       ) : null}
+      {l.status === 'past' && l.excused ? <p className={styles.note}>Excused</p> : null}
       {l.caution ? (
         <p className={styles.caution} aria-hidden="true">
           <StatusGlyph status="over" size={16} />

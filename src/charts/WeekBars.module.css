@@ -87,6 +87,7 @@
     font-size: var(--text-sm);
   }
 
+  .full,
   .caution {
     display: flex;
     align-items: center;
@@ -94,6 +95,10 @@
     color: var(--status-over-text);
     font-size: var(--text-sm);
     font-weight: 700;
+  }
+
+  .full {
+    color: var(--status-on-plan-text);
   }
 
   @media (forced-colors: active) {
