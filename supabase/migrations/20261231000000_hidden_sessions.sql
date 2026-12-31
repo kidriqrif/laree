@@ -1,0 +1,103 @@
+-- A coach can keep a session hidden (body.hidden) until they show it, after the warm-up for example.
+-- The athlete then gets its sport and time of day, and nothing else, from every place that reads it.
+
+create function private.is_coached(person uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.coach_athletes l where l.athlete_id = person and l.status = 'active')
+$$;
+revoke execute on function private.is_coached(uuid) from public, anon, authenticated;
+
+-- The table itself gives an athlete none of a hidden session. Whoever plans still reads all of it.
+drop policy docs_read on public.planned_workouts;
+create policy docs_read on public.planned_workouts for select to authenticated using (
+  public.can_plan_for(athlete_id)
+  or (body ->> 'hidden' is distinct from 'true' and public.can_read_athlete(athlete_id))
+);
+
+-- What the app reads. It runs with its owner's rights, because it must see a hidden row to say that one
+-- exists, so it repeats the access rule itself.
+create view public.planned_workouts_seen with (security_barrier = true) as
+select w.athlete_id, w.id, w.day,
+  case when w.body ->> 'hidden' is distinct from 'true' or public.can_plan_for(w.athlete_id) then w.body
+  else jsonb_strip_nulls(jsonb_build_object(
+    'withheld', true, 'id', w.id, 'day', w.body -> 'day', 'order', w.body -> 'order',
+    'sport', left(w.body ->> 'sport', 20),
+    'startMinute', case when jsonb_typeof(w.body -> 'startMinute') = 'number' then w.body -> 'startMinute' end))
+  end as body,
+  w.updated_at, w.deleted_at
+from public.planned_workouts w
+where public.can_read_athlete(w.athlete_id);
+-- Supabase grants everything on a new view, and a write through this one would skip the access rules.
+revoke all on public.planned_workouts_seen from public, anon, authenticated;
+grant select on public.planned_workouts_seen to authenticated;
+
+-- A reminder names the day's sports and times, so it leaves hidden sessions out. Otherwise as in
+-- 20261229100000_hold_the_line.sql.
+create or replace function public.claim_reminders(p_key uuid, p_email boolean, p_now timestamptz default now())
+returns table (user_id uuid, push boolean, email text, stop_key uuid, sessions jsonb, check_in boolean)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  emails_left integer := 0;
+begin
+  if not exists (select 1 from private.push_keys k where k.job_key = p_key) then
+    raise exception 'Not allowed' using errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('laree.reminders', 0));
+  delete from private.reminder_emails e where e.at <= p_now - interval '24 hours';
+  if p_email then
+    select greatest(0, 300 - count(*)) into emails_left from private.reminder_emails;
+  end if;
+  return query
+  with here as (
+    -- A zone name the database does not know must not stop everyone's reminders.
+    select r.*, p_now at time zone coalesce(z.name, 'Asia/Kuala_Lumpur') as at_home
+    from public.reminders r left join pg_catalog.pg_timezone_names z on z.name = r.time_zone
+    where (r.push or r.email) and not private.health_withdrawn(r.user_id)
+  ), due as (
+    select h.user_id, h.sent_on, h.at_home::date as today, plan.sessions,
+      h.push and exists (select 1 from public.push_subscriptions s where s.user_id = h.user_id) as can_push,
+      h.email as wants_email,
+      not exists (select 1 from public.check_ins c
+        where c.athlete_id = h.user_id and c.day = h.at_home::date and c.deleted_at is null) as check_in
+    from here h cross join lateral (
+      -- The body is the app's own record, written by the person: take little of it and trust none of
+      -- it, or one oversized day would stop everyone's reminders.
+      select jsonb_agg(jsonb_build_object('sport', p.sport, 'seconds', p.seconds) order by p.n) as sessions
+      from (
+        select left(w.body ->> 'sport', 20) as sport, row_number() over (order by w.body -> 'order', w.id) as n,
+          case when jsonb_typeof(w.body -> 'plannedDurationS') = 'number' then w.body -> 'plannedDurationS' end as seconds
+        from (
+          select x.id, x.body from public.planned_workouts x
+          where x.athlete_id = h.user_id and x.day = h.at_home::date and x.deleted_at is null
+            and (x.body ->> 'hidden' is distinct from 'true' or not private.is_coached(x.athlete_id))
+            -- Not `not exists`: that may be planned as a join, which reads every activity's body.
+            and (select a.id from public.activities a where a.athlete_id = x.athlete_id and a.deleted_at is null
+              and a.body ->> 'matchedWorkoutId' is not null and left(a.body ->> 'matchedWorkoutId', 120) = x.id limit 1) is null
+          order by x.id limit 20
+        ) w
+        order by n limit 5
+      ) p
+    ) plan
+    where h.at_home::time >= h.send_at and h.at_home::time < h.send_at + interval '2 hours'
+      and (h.sent_on is null or h.sent_on < h.at_home::date)
+      and plan.sessions is not null
+      -- Nobody is nudged to train on a day they are ill or injured.
+      and not exists (select 1 from public.check_ins c
+        where c.athlete_id = h.user_id and c.day = h.at_home::date and c.deleted_at is null and c.body ? 'unwell')
+  ), ranked as (
+    select d.*, d.wants_email
+      and count(*) filter (where d.wants_email) over (order by d.sent_on nulls first, d.user_id) <= emails_left as can_email
+    from due d
+  ), chosen as (
+    select * from ranked k where k.can_push or k.can_email order by k.sent_on nulls first, k.user_id limit 50
+  ), sent as (
+    update public.reminders r set sent_on = c.today
+    from chosen c, auth.users u
+    where r.user_id = c.user_id and u.id = c.user_id
+    returning r.user_id, c.can_push, case when c.can_email then u.email::text end as address, r.stop_key, c.sessions, c.check_in
+  ), counted as (
+    insert into private.reminder_emails select p_now from sent s where s.address is not null
+  )
+  select * from sent;
+end $$;

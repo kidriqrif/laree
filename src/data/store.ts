@@ -33,6 +33,7 @@ import type {
   ThresholdKind,
   ThresholdSource,
   WorkoutTemplate,
+  WithheldSession,
 } from '../domain/types.ts'
 import { createDeviceStorage, deviceCopySaved } from './deviceCopy.ts'
 import { migrate, STORE_VERSION } from './migrations.ts'
@@ -61,6 +62,8 @@ export interface LareeData {
   phases: Phase[]
   templates: WorkoutTemplate[]
   planned: PlannedWorkout[]
+  /** Sessions the coach has not shown this athlete yet. Missing in the demo and in older copies. */
+  withheld?: WithheldSession[]
   activities: Activity[]
   checkIns: CheckIn[]
   /** Flag lifecycle records per athlete: severity, status, notes, quiet rules. */
@@ -360,7 +363,11 @@ export const useLaree = create<LareeState>()(
       }
       const patch = (step: Step) => update([step])
       const applyBatch = (changes: readonly PlanChange[], label: string): string[] => {
-        const r = applyChanges(get().data.planned, changes)
+        const hide = isLive && get().data.settings['coach']?.hideNewSessions
+        const r = applyChanges(
+          get().data.planned,
+          hide ? changes.map((c) => (c.kind === 'add' ? { ...c, workout: { ...c.workout, hidden: true } } : c)) : changes,
+        )
         if (r.before.length === 0 && r.added.length === 0) return []
         update([() => ({ planned: r.list }), ...r.athleteIds.flatMap((id) => settle(id))], {
           undoStack: [...get().undoStack, { label, before: r.before, added: r.added, athleteIds: r.athleteIds }],

@@ -19,7 +19,7 @@ import {
   weekRange,
   weekdayIndex,
 } from '../../../domain/time.ts'
-import type { Activity, Sport } from '../../../domain/types.ts'
+import type { Activity, Sport, WithheldSession } from '../../../domain/types.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { Button, Chip, EmptyState, IconButton, SportChip, StatusChip } from '../../../ui/core/index.ts'
 import type { SportKey } from '../../../ui/core/index.ts'
@@ -56,6 +56,17 @@ function PlannedRow({ item }: { item: PlannedItem }) {
   )
 }
 
+/** A session the coach has not shown yet. There is nothing to open. */
+function WithheldRow({ session: w }: { session: WithheldSession }) {
+  return (
+    <li className={styles.item}>
+      <SportTag sport={w.sport} />
+      <span className={styles.itemTitle}>Coach will show you this session</span>
+      {w.startMinute === undefined ? null : <span className={styles.itemMeta}>{w.startMinute < 720 ? 'AM' : 'PM'}</span>}
+    </li>
+  )
+}
+
 function UnplannedRow({ activity }: { activity: Activity }) {
   return (
     <li>
@@ -70,7 +81,7 @@ function UnplannedRow({ activity }: { activity: Activity }) {
 }
 
 function DayRow({ day, today, raceNames, notPlanned }: { day: AthleteDay; today: number; raceNames: string[]; notPlanned: boolean }) {
-  const empty = day.planned.length === 0 && day.unplanned.length === 0
+  const empty = day.planned.length === 0 && day.withheld.length === 0 && day.unplanned.length === 0
   return (
     <li className={styles.day} data-today={day.day === today}>
       <h2 className={styles.dayHead}>
@@ -91,6 +102,9 @@ function DayRow({ day, today, raceNames, notPlanned }: { day: AthleteDay; today:
         <ul className={styles.items}>
           {day.planned.map((p) => (
             <PlannedRow key={p.workout.id} item={p} />
+          ))}
+          {day.withheld.map((w) => (
+            <WithheldRow key={w.id} session={w} />
           ))}
           {day.unplanned.map((a) => (
             <UnplannedRow key={a.id} activity={a} />

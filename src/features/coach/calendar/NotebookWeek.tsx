@@ -6,12 +6,12 @@ import { fmtDay, fmtDuration } from '../../../charts/index.ts'
 import type { PlannedItem, selectWeek } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { WEEKDAYS, weekdayIndex } from '../../../domain/time.ts'
-import type { AthleteId, DayOffset } from '../../../domain/types.ts'
-import { SportGlyph } from '../../../ui/core/index.ts'
+import type { AthleteId, DayOffset, PlannedWorkout } from '../../../domain/types.ts'
+import { Button, SportGlyph } from '../../../ui/core/index.ts'
 import { TextField } from '../../../ui/form/index.ts'
 import { showUndoToast } from '../../../ui/overlay/index.ts'
 import styles from './NotebookWeek.module.css'
-import { halfOfDay, halvesInOrder, sessionFromShorthand, undoIfLatest, undoStepOf } from './sessionModel.ts'
+import { canHide, halfOfDay, halvesInOrder, sessionFromShorthand, undoIfLatest, undoStepOf } from './sessionModel.ts'
 import type { Half } from './sessionModel.ts'
 import { parseShorthand } from './shorthand.ts'
 
@@ -43,8 +43,18 @@ export function AthleteTabs({ value, search }: { value: AthleteId; search: strin
   )
 }
 
+function show(w: PlannedWorkout) {
+  const step = undoStepOf(() =>
+    useLaree.getState().applyPlanChanges([{ kind: 'update', id: w.id, patch: { hidden: undefined } }], `Showed ${w.title}`),
+  )
+  const name = ATHLETES.find((a) => a.id === w.athleteId)?.name ?? 'the athlete'
+  dismissAdded()
+  if (step) dismissAdded = showUndoToast(`${name} can now see ${w.title}.`, () => undoIfLatest(step))
+}
+
 function Session({ item, onOpen }: { item: PlannedItem; onOpen: (id: string) => void }) {
   const { workout: w, activity } = item
+  const hidden = w.hidden === true && canHide(w.athleteId)
   return (
     <li>
       <AriaButton className={styles.session} onPress={() => {
@@ -59,10 +69,16 @@ function Session({ item, onOpen }: { item: PlannedItem; onOpen: (id: string) => 
             {w.plannedDistanceM ? `${Math.round(w.plannedDistanceM / 10) / 100} km, ` : ''}
             {fmtDuration(w.plannedDurationS)}
             {w.keySession ? ', key' : ''}
+            {hidden ? ', hidden' : ''}
             {activity ? ', done' : ''}
           </span>
         </span>
       </AriaButton>
+      {hidden ? (
+        <Button variant="secondary" aria-label={`Show ${w.title} to the athlete`} onPress={() => show(w)}>
+          Show
+        </Button>
+      ) : null}
     </li>
   )
 }

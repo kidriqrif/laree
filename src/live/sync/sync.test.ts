@@ -88,9 +88,16 @@ function fakeServer() {
       if (down) throw new TypeError('Failed to fetch')
       hooks.beforePull?.(table)
       const readable = (key: string) => key === ctx.uid || ctx.athleteIds.includes(key)
-      return [...(tables.get(table)?.values() ?? [])]
+      const seen = table === 'planned_workouts_seen'
+      return [...(tables.get(seen ? 'planned_workouts' : table)?.values() ?? [])]
         .filter((r) => readable(r.key) && (since === null || r.updatedAt > overlapStart(since)))
         .map((r) => structuredClone(r))
+        .map((r) =>
+          // As the view: whoever cannot plan gets a hidden session without its contents.
+          seen && r.body['hidden'] === true && !canWrite('planner', r.key, ctx)
+            ? { ...r, body: { withheld: true, id: r.id, day: r.body['day'], order: r.body['order'], sport: r.body['sport'] } }
+            : r,
+        )
     },
   })
   return {
@@ -228,6 +235,34 @@ describe('sync', () => {
     }
     expect(server.writes).toHaveLength(2)
     expect(server.tables.get('check_ins')?.size).toBe(1)
+  })
+
+  it('gives the athlete a hidden session without its contents, and all of it once shown', async () => {
+    const server = fakeServer()
+    const w = { ...workout(today() + 1), hidden: true }
+    const coach = async (change: () => void) => {
+      const c = signIn(server, coachCtx)
+      await c.handle.syncNow()
+      change()
+      await c.handle.syncNow()
+      signOut()
+    }
+    const athleteSees = async () => {
+      const a = signIn(server, athleteCtx)
+      await a.handle.syncNow()
+      const { planned, withheld } = useLaree.getState().data
+      signOut()
+      return { planned: planned.map((p) => p.id), withheld: withheld?.map((p) => p.id), text: JSON.stringify(withheld) }
+    }
+    await coach(() => useLaree.getState().applyPlanChanges([{ kind: 'add', workout: w }], 'Add'))
+    const before = await athleteSees()
+    expect(before).toMatchObject({ planned: [], withheld: [w.id] })
+    expect(before.text).not.toContain(w.title)
+    await coach(() => {
+      expect(useLaree.getState().data.planned.map((p) => p.title)).toEqual([w.title])
+      useLaree.getState().applyPlanChanges([{ kind: 'update', id: w.id, patch: { hidden: undefined } }], 'Show')
+    })
+    expect(await athleteSees()).toMatchObject({ planned: [w.id], withheld: [] })
   })
 
   it('carries a coach plan edit and a deletion to the athlete', async () => {

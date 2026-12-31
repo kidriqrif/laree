@@ -10,7 +10,7 @@ import type { LareeData } from '../../data/store.ts'
 import { TEMPLATES } from '../../data/seed/templates.ts'
 import type { FlagsState } from '../../domain/flags.ts'
 import { dayToIso, weekRange } from '../../domain/time.ts'
-import type { Settings, WorkoutTemplate } from '../../domain/types.ts'
+import type { PlannedWorkout, Settings, WorkoutTemplate } from '../../domain/types.ts'
 
 export type Writer = 'athlete' | 'planner' | 'owner'
 export type Scope = 'athlete' | 'owner'
@@ -44,6 +44,8 @@ export interface SyncContext {
 export interface SliceSpec {
   slice: keyof LareeData
   table: string
+  /** The view to read instead of the table, where the two differ. */
+  readFrom?: string
   scope: Scope
   writer: Writer
   docs(data: LareeData, ctx: SyncContext): Doc[]
@@ -84,7 +86,15 @@ const byId = (x: WithId): string => x.id
 
 export const SPECS: readonly SliceSpec[] = [
   // The plan side: the active coach writes, or a self-coached athlete.
-  list<WithId & { day: number }>('planned', 'planned_workouts', 'planner', byId, (x) => iso(x.day)),
+  {
+    ...list<WithId & { day: number }>('planned', 'planned_workouts', 'planner', byId, (x) => iso(x.day)),
+    readFrom: 'planned_workouts_seen',
+    // A session the coach has not shown yet arrives without its contents, and is kept apart from the plan.
+    build: (rows) => {
+      const all = live(rows).map((r) => ({ ...r.body, athleteId: r.key }) as unknown as PlannedWorkout & { withheld?: true })
+      return { planned: all.filter((w) => !w.withheld), withheld: all.filter((w) => w.withheld) }
+    },
+  },
   list<WithId & { day: number }>('races', 'races', 'planner', byId, (x) => iso(x.day)),
   list<WithId & { firstWeek: number }>('phases', 'phases', 'planner', byId, (x) => weekIso(x.firstWeek)),
   list<{ athleteId: string; kind: string; effectiveFromDay: number }>(

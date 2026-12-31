@@ -174,7 +174,7 @@ export function startSync(opts: SyncOptions): SyncHandle {
     // failed read leaves nothing half-applied and the next try reads the same rows again.
     const read: [string, PulledRow[]][] = []
     for (const spec of SPECS) {
-      read.push([spec.table, await backend.pull(spec.table, spec.scope, full ? null : cursor, isStopped)])
+      read.push([spec.table, await backend.pull(spec.readFrom ?? spec.table, spec.scope, full ? null : cursor, isStopped)])
       if (stopped) return new Set()
     }
     cursor = startedAt

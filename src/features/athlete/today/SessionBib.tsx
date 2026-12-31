@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { fmtDistance, fmtNumber } from '../../../charts/index.ts'
 import type { PlannedItem } from '../../../data/selectors.ts'
 import type { LoadThresholds } from '../../../domain/metrics/load.ts'
-import type { Activity, DayOffset, Sport } from '../../../domain/types.ts'
+import type { Activity, DayOffset, Sport, WithheldSession } from '../../../domain/types.ts'
 import { BibCard, PlainButton, SportMark, StatusChip, buttonClass } from '../../../ui/core/index.ts'
 import { IconChevronRight, IconSleep } from '../../../ui/icons/icons-core.tsx'
 import { BAND_LABELS, fmtClock, fmtWeekdayDate, statusOf } from '../../shared/activity/format.ts'
@@ -245,4 +245,24 @@ export function TomorrowRows({ items, planned }: { items: readonly PlannedItem[]
       })}
     </>
   )
+}
+
+/** Sessions the coach has not shown yet: enough to bring the right kit, and nothing about the workout. */
+export function WithheldRows({ items, label }: { items: readonly WithheldSession[]; label: string }) {
+  return items.map((w) => {
+    const key = sportKey(w.sport)
+    return (
+      <li key={w.id} className={styles.row}>
+        <span className={styles.rowLabel}>{label}</span>
+        {key ? <SportMark sport={key} /> : null}
+        <span className={styles.rowMain}>
+          <span className={styles.rowTitle}>
+            {sportName(w.sport)}
+            {w.startMinute === undefined ? '' : w.startMinute < 720 ? ', AM' : ', PM'}
+          </span>
+          <span className={styles.rowMeta}>Coach will show you this session.</span>
+        </span>
+      </li>
+    )
+  })
 }

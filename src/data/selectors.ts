@@ -24,6 +24,7 @@ import type {
   Race,
   Settings,
   WeeklyTarget,
+  WithheldSession,
 } from '../domain/types.ts'
 import type { Severity } from '../domain/flags.ts'
 import type { LareeData } from './store.ts'
@@ -127,6 +128,8 @@ export interface AthleteDay {
   athleteId: AthleteId
   day: DayOffset
   planned: PlannedItem[]
+  /** Sessions the coach has not shown yet. */
+  withheld: WithheldSession[]
   /** Everything logged that day, planned or not. */
   activities: Activity[]
   /** Logged that day and not matched to a plan. */
@@ -154,7 +157,10 @@ export const selectAthleteDay = memoize(
     const matchedIds = new Set(planned.flatMap((p) => (p.activity ? [p.activity.id] : [])))
     const unplanned = activities.filter((a) => !matchedIds.has(a.id))
     const checkIn = data.checkIns.find((c) => c.athleteId === athleteId && c.day === day) ?? null
-    return { athleteId, day, planned, activities, unplanned, checkIn, isEmpty: planned.length === 0 && activities.length === 0 }
+    const withheld = mine(data.withheld ?? [], athleteId)
+      .filter((w) => w.day === day)
+      .toSorted((a, b) => a.order - b.order)
+    return { athleteId, day, planned, withheld, activities, unplanned, checkIn, isEmpty: planned.length === 0 && withheld.length === 0 && activities.length === 0 }
   },
   (_d, id, day, today) => `day:${id}:${day}:${today}`,
 )
@@ -206,7 +212,7 @@ export const selectWeek = memoize(
       compliance,
       phase,
       target: phase?.weeklyTargets.find((t) => t.week === week),
-      unplanned: plan.length === 0,
+      unplanned: plan.length === 0 && days.every((d) => d.withheld.length === 0),
     }
   },
   (_d, id, week, today) => `week:${id}:${week}:${today}`,

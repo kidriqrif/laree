@@ -127,7 +127,12 @@ export interface PlannedWorkout {
   keySession: boolean;
   coachNote?: string;
   sourceTemplateId?: string;
+  /** The coach has not shown it to the athlete yet. The server then sends the athlete a `WithheldSession`. */
+  hidden?: boolean;
 }
+
+/** All an athlete knows of a session their coach has not shown them yet. */
+export type WithheldSession = Pick<PlannedWorkout, 'id' | 'athleteId' | 'day' | 'order' | 'sport' | 'startMinute'>;
 
 export interface WorkoutTemplate {
   id: string;
@@ -260,6 +265,8 @@ export interface Settings {
   aiConsent: boolean;
   /** Coach only. */
   singleKeyShortcuts?: boolean;
+  /** Coach only: a new session stays hidden from its athlete until the coach shows it. */
+  hideNewSessions?: boolean;
   /** Coach only: their own names for their athletes, by athlete. Nobody they coach can read them. */
   nicknames?: Record<string, string>;
   /** Coach only: their own pictures of their athletes, shown to them in place of the athlete's. As `photo`. */

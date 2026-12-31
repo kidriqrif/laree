@@ -1,5 +1,7 @@
 /** Pure helpers for the calendar: step summaries, edit patches and new sessions. */
 import { fmtMinutesWords } from '../../../charts/index.ts'
+import { ATHLETES } from '../../../app/people.ts'
+import { isLive } from '../../../app/mode.ts'
 import { useLaree } from '../../../data/store.ts'
 import type { PlanChange, UndoEntry } from '../../../data/store.ts'
 import { thresholdsOn } from '../../../data/seed/people.ts'
@@ -51,6 +53,7 @@ export interface EditorValues {
   note: string
   keySession: boolean
   half: Half | 'any'
+  hidden: boolean
 }
 
 export function valuesOf(w: PlannedWorkout): EditorValues {
@@ -62,8 +65,12 @@ export function valuesOf(w: PlannedWorkout): EditorValues {
     note: w.coachNote ?? '',
     keySession: w.keySession,
     half: halfOfDay(w) ?? 'any',
+    hidden: w.hidden === true,
   }
 }
+
+/** Hiding needs the server, and there is nobody to hide a person's own training from. */
+export const canHide = (athleteId: AthleteId): boolean => isLive && ATHLETES.some((a) => a.id === athleteId && !a.self)
 
 export interface EditorErrors {
   title?: string
@@ -85,7 +92,8 @@ export function isDirty(a: EditorValues, b: EditorValues): boolean {
     a.stepsSummary !== b.stepsSummary ||
     a.note !== b.note ||
     a.keySession !== b.keySession ||
-    a.half !== b.half
+    a.half !== b.half ||
+    a.hidden !== b.hidden
   )
 }
 
@@ -102,6 +110,7 @@ export function buildPatch(w: PlannedWorkout, v: EditorValues): Partial<Omit<Pla
     plannedDurationS: v.durationS,
     keySession: v.keySession,
   }
+  if (v.hidden !== original.hidden) patch.hidden = v.hidden || undefined
   const note = v.note.trim()
   patch.coachNote = note === '' ? undefined : note
   // Only a changed half replaces the start, so a session set for 07:30 keeps its time.
