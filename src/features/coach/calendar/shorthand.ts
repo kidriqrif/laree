@@ -28,9 +28,27 @@ const AMOUNT = /(?<![\w.:])(\d+(?:[.:]\d+)?)\s*(kilomet(?:re|er)s?|kms?|k|met(?:
 
 /** A pace, not a length: "5:00/km", "@ 5.30", "6min pace". */
 const PACE = /@|\bpace\b|(?:\/|\bper\b)\s*(?:\d|k(?:m|ilo)?|m(?:i|ile)?\b)/i
-/** Numbers that are not a time or a distance here, so none of them is read as hours: "5 miles", "6 am", "zone 2", "5-6km", "6,5km". */
-const NOT_AN_AMOUNT =
-  /[\d.:]+\s*(?:mi|miles?|yds?|yards?|s|secs?|seconds?|am|pm|laps?|sets?|reps?|rounds?|times|days?|weeks?|hills?|strides?|sprints?|intervals?|efforts?|repeats?|ft|feet|kgs?|w|watts?|bpm|%)(?![\p{L}])|\b(?:zone|rpe|level|week|wk|day|set|rep|lap)\s*\d|\d+\s*[-\u2013+,&~]\s*\d+/iu
+/** "5-6km" and "6,5km" are one quantity, not two. */
+const RANGE = /\d+\s*[-\u2013+,&~]\s*\d+/
+
+/** Words a session is described with. Beside one of these, or a sport, a number alone is hours. */
+const SESSION_WORDS = new Set(
+  'easy steady long hard slow fast tempo threshold speed hill hills interval intervals fartlek track trail recovery race brick'.split(' '),
+)
+const plain = (word: string | undefined): boolean =>
+  word === undefined || /^\d/.test(word) || SESSION_WORDS.has(word.toLowerCase()) || Object.hasOwn(SPORT_WORDS, word.toLowerCase())
+
+/**
+ * The words around a number with no unit, when one of them says it may not be hours: "5 mph",
+ * "8 strides", "zone 2". Any word not known here counts, so a new unit is asked about, never saved.
+ */
+function doubtful(text: string, start: number, end: number): string | null {
+  const before = /([\p{L}\d.:]+)\s*$/u.exec(text.slice(0, start))?.[1]
+  const after = /^\s*([\p{L}\d.:]+|%)/u.exec(text.slice(end))?.[1]
+  const num = text.slice(start, end).trim()
+  if (!plain(after)) return `${num} ${after}`
+  return plain(before) ? null : `${before} ${num}`
+}
 
 /** One amount as seconds or metres, or null when it could mean two things. */
 function amount(num: string, unit: string): { s: number } | { m: number } | null {
@@ -51,12 +69,15 @@ export function parseShorthand(input: string): Shorthand | { error: string } {
     return { error: "Add the total time first, such as run 1.10. Then tap it and put the sets in Coach's note." }
   }
   if (PACE.test(input)) return { error: "Pace goes in Coach's note. Here, write only the time or distance." }
-  const unclear = NOT_AN_AMOUNT.exec(input)
-  if (unclear) return { error: `"${unclear[0].trim()}" is not clear. ${HELP}` }
+  const range = RANGE.exec(input)
+  if (range) return { error: `"${range[0]}" is not clear. ${HELP}` }
   const text = input.replace(HOURS_AND_MINUTES, (all, h: string, m: string) => (Number(m) < 60 ? `${Number(h) * 60 + Number(m)}min` : all))
   const out: Partial<Shorthand> = {}
   let bareTime = false
-  for (const [whole, num = '', unit = ''] of text.matchAll(AMOUNT)) {
+  for (const match of text.matchAll(AMOUNT)) {
+    const [whole, num = '', unit = ''] = match
+    const doubt = unit === '' ? doubtful(text, match.index, match.index + whole.length) : null
+    if (doubt !== null) return { error: `"${doubt}" is not clear. ${HELP}` }
     const a = amount(num, unit.toLowerCase())
     if (!a) return { error: `"${whole.trim()}" is not clear. ${HELP}` }
     if ('s' in a ? out.durationS !== undefined : out.distanceM !== undefined) {
