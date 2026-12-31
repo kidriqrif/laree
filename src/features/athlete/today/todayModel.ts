@@ -33,6 +33,8 @@ export interface TodayModel {
   weekWithheld: boolean
   lap: LapState
   race: Race | undefined
+  /** Days to that race in its last week, 0 on the day itself; null when it is further off. */
+  raceDays: number | null
   /** The training phase this week sits in, if the plan has one. */
   phase: PhaseKind | undefined
 }
@@ -47,6 +49,8 @@ export function todayModel(data: LareeData, athleteId: AthleteId, day: DayOffset
   const fresh =
     !data.withheld?.some((w) => w.athleteId === athleteId) &&
     !data.planned.some((w) => w.athleteId === athleteId) && !data.activities.some((a) => a.athleteId === athleteId)
+
+  const daysToRace = progress.nextRace ? progress.nextRace.day - day : -1
 
   let kind: TodayKind
   if (fresh) kind = 'first-time'
@@ -65,6 +69,7 @@ export function todayModel(data: LareeData, athleteId: AthleteId, day: DayOffset
     weekWithheld: !week.unplanned && week.days.every((d) => d.planned.length === 0),
     lap: progress.lap,
     race: progress.nextRace,
+    raceDays: daysToRace >= 0 && daysToRace <= 7 ? daysToRace : null,
     phase: week.phase?.kind,
   }
 }

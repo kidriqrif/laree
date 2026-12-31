@@ -1,0 +1,83 @@
+/* Shown only where motion is allowed: useFinish checks before it starts. */
+@layer components {
+  .finish {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-toast) + 1);
+    display: grid;
+    align-content: center;
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-4);
+    background: var(--palette-strength);
+    color: #fff;
+    animation: fill 2100ms linear both;
+  }
+
+  .finish[data-sport="swim"] { background: var(--palette-swim); }
+  .finish[data-sport="bike"] { background: var(--palette-bike); }
+  .finish[data-sport="run"] { background: var(--palette-run); }
+
+  .word {
+    font-size: min(36vw, 14rem);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+  }
+
+  .time {
+    font-size: var(--text-3xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .finish > * {
+    animation: land 420ms cubic-bezier(0.2, 0.9, 0.2, 1) 240ms both;
+  }
+
+  .finish > .time {
+    animation-delay: 380ms;
+  }
+
+  .week {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-6);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .finish > .week {
+    animation-delay: 460ms;
+  }
+
+  .track {
+    block-size: 20px;
+    background: rgb(255 255 255 / 0.25);
+  }
+
+  .grow {
+    display: block;
+    block-size: 100%;
+    background: #fff;
+    transform: scaleX(var(--to));
+    transform-origin: left;
+    animation: grow 700ms cubic-bezier(0.3, 0, 0.1, 1) 800ms both;
+  }
+
+  @keyframes grow {
+    from { transform: scaleX(var(--from)); }
+  }
+
+  /* Up from the button that was pressed, hold, then off the top to show the week. */
+  @keyframes fill {
+    from { clip-path: inset(100% 0 0); animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+    18% { clip-path: inset(0); }
+    82% { clip-path: inset(0); animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1); }
+    to { clip-path: inset(0 0 100%); }
+  }
+
+  @keyframes land {
+    from { opacity: 0; transform: translateY(0.35em); }
+  }
+}

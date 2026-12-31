@@ -17,7 +17,8 @@ import { fmtWeekdayDate } from '../../shared/activity/format.ts'
 import { CheckInStrip } from './CheckInStrip.tsx'
 import { KudosSlot } from './KudosSlot.tsx'
 import { useOpenLog } from './logMatch.ts'
-import { MissedRow, RestDay, TodaySession, TomorrowRows, UnplannedResult, WithheldRows } from './TodaySession.tsx'
+import { Finish, useFinish } from './Finish.tsx'
+import { MissedRow, RaceBlock, RestDay, TodaySession, TomorrowRows, UnplannedResult, WithheldRows } from './TodaySession.tsx'
 import { TodaySkeleton } from './TodaySkeleton.tsx'
 import { PHASE_LABEL, raceLine, todayModel } from './todayModel.ts'
 import type { TodayModel } from './todayModel.ts'
@@ -43,7 +44,7 @@ export default function TodayPage() {
   const ready = readiness === 'ready'
 
   // The date sits in the same block of colour as the day's first session.
-  const hero = !ready ? undefined : model.kind === 'rest' ? 'rest' : model.kind === 'sessions' ? model.today.planned[0]?.workout.sport : undefined
+  const hero = !ready ? undefined : model.raceDays !== null ? 'race' : model.kind === 'rest' ? 'rest' : model.kind === 'sessions' ? model.today.planned[0]?.workout.sport : undefined
 
   return (
     <div className={styles.page} data-sport={hero}>
@@ -54,7 +55,7 @@ export default function TodayPage() {
           {ready && model.phase ? <span className={styles.phase}>{PHASE_LABEL[model.phase]}</span> : null}
         </p>
       </header>
-      {ready ? <TodayBody model={model} th={th} athleteId={athleteId} /> : null}
+      {ready ? <TodayBody key={athleteId} model={model} th={th} athleteId={athleteId} /> : null}
       {readiness === 'slow' ? <TodaySkeleton /> : null}
       <SheetHost />
     </div>
@@ -70,12 +71,17 @@ function TodayBody({ model, th, athleteId }: { model: TodayModel; th: LoadThresh
   const sessions = model.kind === 'sessions' ? model.today.planned : []
   const [lead, ...later] = sessions
   const primaryId = sessions.find((p) => p.evaluation?.status !== 'matched')?.workout.id
+  const activities = useLaree((s) => s.data.activities)
+  const mine = useMemo(() => activities.filter((a) => a.athleteId === athleteId), [activities, athleteId])
+  const { finished, end } = useFinish(mine, model.lap)
   const unplanned = model.kind === 'sessions' ? model.today.unplanned : []
   const withheld = model.kind === 'sessions' ? model.today.withheld : []
 
   return (
     <div className={styles.body} data-today={model.kind}>
+      {finished ? <Finish finished={finished} onEnd={end} /> : null}
       <section aria-label={sessions.length > 1 ? 'First session today' : "Today's session"} className={styles.hero}>
+        {model.race && model.raceDays !== null ? <RaceBlock race={model.race} days={model.raceDays} /> : null}
         {lead ? (
           <TodaySession item={lead} th={th} primary={lead.workout.id === primaryId} onLog={openLog} />
         ) : (
@@ -244,7 +250,7 @@ function NextUp({ model }: { model: TodayModel }) {
           <TomorrowRows items={model.tomorrow.planned} planned={model.tomorrowPlanned} />
         ) : null}
         <WithheldRows items={model.tomorrow.withheld} label="Tomorrow" />
-        {model.race ? (
+        {model.race && model.raceDays === null ? (
           <li className={styles.race} data-testid="race-countdown">
             <IconRace size={24} />
             <span>{raceLine(model.race, model.day)}</span>
