@@ -1,0 +1,114 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { HotkeyProvider } from '../../../app/keyboard/HotkeyProvider.tsx'
+import { useViewer } from '../../../app/viewer.ts'
+import { currentDay } from '../../../data/selectors.ts'
+import { useLaree } from '../../../data/store.ts'
+import { currentWeek, dayToDate, weekRange, weekdayIndex } from '../../../domain/time.ts'
+import TodayPage from '../../athlete/today/TodayPage.tsx'
+import WeekPage from '../../athlete/week/WeekPage.tsx'
+import CalendarPage from './CalendarPage.tsx'
+
+vi.mock('../../../app/mode.ts', () => ({ isLive: true }))
+
+const FIRST = weekRange(currentWeek() + 1).firstDay
+const nextWeek = () => useLaree.getState().data.planned.filter((p) => p.athleteId === 'amir' && p.day >= FIRST && p.day < FIRST + 7)
+
+beforeEach(() => {
+  localStorage.clear()
+  useLaree.getState().reset()
+  useViewer.setState({ role: 'coach', athleteId: 'amir', coachAthleteId: 'amir', chosen: true })
+  useLaree.setState((s) => ({ data: { ...s.data, planned: s.data.planned.filter((p) => p.athleteId !== 'amir') } }))
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+function calendar() {
+  render(
+    <MemoryRouter initialEntries={['/coach/calendar/amir?w=1']}>
+      <HotkeyProvider>
+        <Routes>
+          <Route path="/coach/calendar/:athleteId" element={<CalendarPage />} />
+        </Routes>
+      </HotkeyProvider>
+    </MemoryRouter>,
+  )
+}
+
+function write(box: string, text: string) {
+  const input = screen.getByLabelText(box)
+  fireEvent.change(input, { target: { value: text } })
+  fireEvent.blur(input)
+}
+
+it('hides new sessions once the coach asks, and Show reveals one', () => {
+  calendar()
+  write('Add to Monday AM', 'run 1')
+  expect(nextWeek().map((w) => w.hidden)).toEqual([undefined])
+  fireEvent.click(screen.getByRole('switch', { name: 'Hide new sessions until I show them' }))
+  write('Add to Tuesday AM', 'swim 1.30')
+  expect(nextWeek().map((w) => [w.title, w.hidden])).toEqual([['Run', undefined], ['Swim', true]])
+  fireEvent.click(screen.getByRole('button', { name: 'Show Swim to the athlete' }))
+  expect(nextWeek().some((w) => w.hidden)).toBe(false)
+  expect(screen.queryByRole('button', { name: /^Show / })).toBeNull()
+  act(() => useLaree.getState().undo())
+  expect(nextWeek().map((w) => w.hidden)).toEqual([undefined, true])
+})
+
+it('tells the athlete a session is coming instead of calling it a rest day', () => {
+  const today = currentDay()
+  const base = { athleteId: 'amir', order: 0, sport: 'run' as const }
+  useLaree.setState((s) => ({
+    data: { ...s.data, withheld: [{ ...base, id: 'a', day: today, startMinute: 1020 }, { ...base, id: 'b', day: today + 1, sport: 'bike' }] },
+  }))
+  render(<MemoryRouter><TodayPage /></MemoryRouter>)
+  const page = document.body.textContent ?? ''
+  expect(page).toContain('Run, PM')
+  expect(page).toContain('TomorrowBike')
+  expect(page).not.toContain('Rest day')
+  expect(page).not.toContain('No plan this week')
+  cleanup()
+  render(<MemoryRouter><WeekPage /></MemoryRouter>)
+  expect(screen.getAllByText('Coach will show you this session').length).toBeGreaterThan(0)
+})
+
+it('keeps a hidden session out of the flags, which the athlete can read', () => {
+  // A Friday: the rule looks at the current week only.
+  vi.useFakeTimers({ toFake: ['Date'], now: dayToDate(FIRST + 4).getTime() + 6 * 3_600_000 })
+  const today = currentDay()
+  expect(weekdayIndex(today)).toBe(4)
+  const flagsWith = (hidden: boolean) => {
+    const missed = [1, 2].map((back) => ({
+      id: `m${back}`, athleteId: 'amir', day: today - back, order: 0, sport: 'run' as const, title: 'Secret hills', steps: [],
+      plannedDurationS: 3600, plannedLoad: 60, keySession: true, ...(hidden ? { hidden } : {}),
+    }))
+    useLaree.setState((s) => ({ data: { ...s.data, planned: missed, activities: [], flagsState: {} } }))
+    useLaree.getState().resettle(['amir'])
+    return JSON.stringify(useLaree.getState().data.flagsState)
+  }
+  expect(flagsWith(false)).toContain('Secret hills')
+  expect(flagsWith(true)).not.toContain('Secret hills')
+})
+
+it('links a logged activity to its hidden session without a score', () => {
+  const today = currentDay()
+  useLaree.setState((s) => {
+    const run = s.data.activities.find((a) => a.athleteId === 'amir' && a.sport === 'run')!
+    const { matchedWorkoutId: _m, complianceBand: _c, ...plain } = run
+    return {
+      data: {
+        ...s.data,
+        activities: [{ ...plain, day: today }],
+        withheld: [{ id: 'later', athleteId: 'amir', day: today, order: 0, sport: 'run' }],
+      },
+    }
+  })
+  useLaree.getState().resettle(['amir'])
+  const [a] = useLaree.getState().data.activities
+  expect([a?.matchedWorkoutId, a?.complianceBand]).toEqual(['later', undefined])
+})

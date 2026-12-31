@@ -1,6 +1,6 @@
 /** Matching, session compliance bands and weekly compliance. See docs/spec/metrics.md section 7. Pure. */
 
-import type { Activity, ComplianceBand, DayOffset, PlannedWorkout, Step } from '../types.ts';
+import type { Activity, ComplianceBand, DayOffset, PlannedWorkout, Step, WithheldSession } from '../types.ts';
 import { weekRange } from '../time.ts';
 
 /** Rounds half away from zero to `dp` decimal places. */
@@ -50,7 +50,7 @@ function keyOf(x: { athleteId: string; day: number; sport: string }): string {
 }
 
 /** Planned start per workout id for one athlete, day and sport (sorted by order). */
-function plannedStarts(group: readonly PlannedWorkout[]): Map<string, number> {
+function plannedStarts(group: readonly WithheldSession[]): Map<string, number> {
   const sorted = group.toSorted((a, b) => a.order - b.order);
   const out = new Map<string, number>();
   sorted.forEach((w, i) => {
@@ -75,12 +75,12 @@ export interface MatchResult {
  * order, then activity start. Activities of sport `other` never match.
  */
 export function matchWorkouts(
-  planned: readonly PlannedWorkout[],
+  planned: readonly WithheldSession[],
   activities: readonly Activity[],
 ): MatchResult {
   const pairs: MatchResult['pairs'] = [];
 
-  const plannedGroups = new Map<string, PlannedWorkout[]>();
+  const plannedGroups = new Map<string, WithheldSession[]>();
   for (const w of planned) {
     if (w.sport === 'other') continue;
     const k = keyOf(w);
@@ -205,15 +205,21 @@ export interface PlannedEvaluation {
 export interface ComplianceEvaluation {
   planned: PlannedEvaluation[];
   unplannedActivityIds: string[];
+  /** Activities that belong to a session the coach has not shown yet, as [activity, session]. Not scored. */
+  withheldMatches: Array<[string, string]>;
 }
 
-/** Match, then score. A leftover planned workout is open until its day ends, then missed. */
+/**
+ * Match, then score. A leftover planned workout is open until its day ends, then missed. Withheld
+ * sessions take part in the matching only, so their activity is not credited to a session on show.
+ */
 export function evaluateCompliance(
   planned: readonly PlannedWorkout[],
   activities: readonly Activity[],
   todayDay: DayOffset,
+  withheld: readonly WithheldSession[] = [],
 ): ComplianceEvaluation {
-  const m = matchWorkouts(planned, activities);
+  const m = matchWorkouts([...planned, ...withheld], activities);
   const actById = new Map(activities.map((a) => [a.id, a]));
   const pairByPlanned = new Map(m.pairs.map((p) => [p.plannedId, p.activityId]));
   const result: PlannedEvaluation[] = planned.map((w) => {
@@ -234,7 +240,9 @@ export function evaluateCompliance(
       ? { plannedId: w.id, day: w.day, status: 'missed', band: 'missed' }
       : { plannedId: w.id, day: w.day, status: 'open' };
   });
-  return { planned: result, unplannedActivityIds: m.unplannedActivityIds };
+  const hidden = new Set(withheld.map((w) => w.id));
+  const withheldMatches = m.pairs.flatMap((p): Array<[string, string]> => (hidden.has(p.plannedId) ? [[p.activityId, p.plannedId]] : []));
+  return { planned: result, unplannedActivityIds: m.unplannedActivityIds, withheldMatches };
 }
 
 // ---------- Weekly compliance ----------
@@ -256,6 +264,8 @@ export function weeklyCompliance(args: {
   evaluations: readonly PlannedEvaluation[];
   activities: readonly Activity[];
   todayDay: DayOffset;
+  /** Not scored, but their days are not rest days either. */
+  withheld?: readonly WithheldSession[];
 }): number | null {
   const { firstDay, lastDay } = weekRange(args.week);
   const plan = args.planned.filter((w) => w.day >= firstDay && w.day <= lastDay);
@@ -263,6 +273,7 @@ export function weeklyCompliance(args: {
   const evalById = new Map(args.evaluations.map((e) => [e.plannedId, e]));
   const trainDays = new Set(plan.map((w) => w.day));
   const nTrain = trainDays.size;
+  for (const w of args.withheld ?? []) trainDays.add(w.day);
   const sumPl = plan.reduce((s, w) => s + w.plannedLoad, 0);
 
   let weightSum = 0;

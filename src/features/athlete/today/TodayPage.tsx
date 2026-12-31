@@ -17,7 +17,7 @@ import { fmtWeekdayDate } from '../../shared/activity/format.ts'
 import { CheckInStrip } from './CheckInStrip.tsx'
 import { KudosSlot } from './KudosSlot.tsx'
 import { useOpenLog } from './logMatch.ts'
-import { MissedRow, RestBib, SessionBib, TomorrowRows, UnplannedResult } from './SessionBib.tsx'
+import { MissedRow, RestBib, SessionBib, TomorrowRows, UnplannedResult, WithheldRows } from './SessionBib.tsx'
 import { TodaySkeleton } from './TodaySkeleton.tsx'
 import { PHASE_LABEL, raceLine, todayModel } from './todayModel.ts'
 import type { TodayModel } from './todayModel.ts'
@@ -68,6 +68,7 @@ function TodayBody({ model, th, athleteId }: { model: TodayModel; th: LoadThresh
   const [lead, ...later] = sessions
   const primaryId = sessions.find((p) => p.evaluation?.status !== 'matched')?.workout.id
   const unplanned = model.kind === 'sessions' ? model.today.unplanned : []
+  const withheld = model.kind === 'sessions' ? model.today.withheld : []
 
   return (
     <div className={styles.body} data-today={model.kind}>
@@ -84,7 +85,7 @@ function TodayBody({ model, th, athleteId }: { model: TodayModel; th: LoadThresh
         <CheckInStrip athleteId={athleteId} day={model.day} />
       </ErrorBoundary>
 
-      {later.length > 0 || unplanned.length > 0 ? (
+      {later.length > 0 || unplanned.length > 0 || withheld.length > 0 ? (
         <section aria-labelledby={alsoId} className={styles.hero}>
           <h2 id={alsoId} className={styles.sectionLabel}>
             Also today
@@ -92,13 +93,18 @@ function TodayBody({ model, th, athleteId }: { model: TodayModel; th: LoadThresh
           {later.map((item) => (
             <SessionBib key={item.workout.id} item={item} th={th} primary={item.workout.id === primaryId} onLog={openLog} />
           ))}
+          {withheld.length > 0 ? (
+            <ul role="list" className={styles.list}>
+              <WithheldRows items={withheld} label="Today" />
+            </ul>
+          ) : null}
           {unplanned.map((a) => (
             <UnplannedResult key={a.id} activity={a} />
           ))}
         </section>
       ) : null}
 
-      {fresh ? null : <LapSection lap={model.lap} />}
+      {fresh || model.weekWithheld ? null : <LapSection lap={model.lap} />}
 
       {model.missed.length > 0 ? (
         <ul role="list" className={styles.list} aria-label="Missed yesterday">
@@ -182,6 +188,15 @@ function Hero({ model, onLog }: { model: TodayModel; onLog: (workoutId?: string)
           action={logAction}
         />
       )
+    case 'withheld':
+      return (
+        <>
+          <ul role="list" className={styles.list}>
+            <WithheldRows items={today.withheld} label="Today" />
+          </ul>
+          {unplanned}
+        </>
+      )
     case 'rest':
       return (
         <>
@@ -222,7 +237,10 @@ function NextUp({ model }: { model: TodayModel }) {
         Next up
       </h2>
       <ul role="list" className={styles.list}>
-        <TomorrowRows items={model.tomorrow.planned} planned={model.tomorrowPlanned} />
+        {model.tomorrow.planned.length > 0 || model.tomorrow.withheld.length === 0 ? (
+          <TomorrowRows items={model.tomorrow.planned} planned={model.tomorrowPlanned} />
+        ) : null}
+        <WithheldRows items={model.tomorrow.withheld} label="Tomorrow" />
         {model.race ? (
           <li className={styles.race} data-testid="race-countdown">
             <IconRace size={24} />

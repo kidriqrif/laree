@@ -18,7 +18,7 @@ import { distanceLabel, durationLabel, targetText } from '../workout/targets.ts'
  * - `rest`: the week has a plan and today is left free on purpose.
  * - `sessions`: one or more sessions are planned today.
  */
-export type TodayKind = 'first-time' | 'nothing-planned' | 'rest' | 'sessions'
+export type TodayKind = 'first-time' | 'nothing-planned' | 'rest' | 'sessions' | 'withheld'
 
 export interface TodayModel {
   kind: TodayKind
@@ -29,6 +29,8 @@ export interface TodayModel {
   tomorrow: AthleteDay
   /** Tomorrow's week has a plan, so an empty tomorrow is a rest day rather than "not planned yet". */
   tomorrowPlanned: boolean
+  /** Every session this week is still hidden: the lap would say there is no plan. */
+  weekWithheld: boolean
   lap: LapState
   race: Race | undefined
   /** The training phase this week sits in, if the plan has one. */
@@ -43,11 +45,13 @@ export function todayModel(data: LareeData, athleteId: AthleteId, day: DayOffset
   const nextWeek = weekOfDay(day + 1) === week.week ? week : selectWeek(data, athleteId, weekOfDay(day + 1), day)
   const progress = selectProgress(data, athleteId, day)
   const fresh =
+    !data.withheld?.some((w) => w.athleteId === athleteId) &&
     !data.planned.some((w) => w.athleteId === athleteId) && !data.activities.some((a) => a.athleteId === athleteId)
 
   let kind: TodayKind
   if (fresh) kind = 'first-time'
   else if (today.planned.length > 0) kind = 'sessions'
+  else if (today.withheld.length > 0) kind = 'withheld'
   else if (week.unplanned) kind = 'nothing-planned'
   else kind = 'rest'
 
@@ -58,6 +62,7 @@ export function todayModel(data: LareeData, athleteId: AthleteId, day: DayOffset
     missed: yesterday.planned.filter((p) => p.evaluation?.status === 'missed'),
     tomorrow,
     tomorrowPlanned: !nextWeek.unplanned,
+    weekWithheld: !week.unplanned && week.days.every((d) => d.planned.length === 0),
     lap: progress.lap,
     race: progress.nextRace,
     phase: week.phase?.kind,

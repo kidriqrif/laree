@@ -40,7 +40,7 @@ export async function exportMyData(account: Account): Promise<Blob> {
   const backend = supabaseBackend(db)
   const records: Record<string, unknown[]> = {}
   for (const spec of SPECS) {
-    const rows = await backend.pull(spec.table, spec.scope, null)
+    const rows = await backend.pull(spec.readFrom ?? spec.table, spec.scope, null)
     const mine = rows.filter((r) => r.key === account.uid && !r.deleted).map((r) => ({ id: r.id, day: r.day, ...r.body }))
     if (mine.length > 0) records[spec.table] = [...(records[spec.table] ?? []), ...mine]
   }

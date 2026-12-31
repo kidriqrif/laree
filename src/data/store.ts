@@ -33,6 +33,7 @@ import type {
   ThresholdKind,
   ThresholdSource,
   WorkoutTemplate,
+  WithheldSession,
 } from '../domain/types.ts'
 import { createDeviceStorage, deviceCopySaved } from './deviceCopy.ts'
 import { migrate, STORE_VERSION } from './migrations.ts'
@@ -61,6 +62,8 @@ export interface LareeData {
   phases: Phase[]
   templates: WorkoutTemplate[]
   planned: PlannedWorkout[]
+  /** Sessions the coach has not shown this athlete yet. Missing in the demo and in older copies. */
+  withheld?: WithheldSession[]
   activities: Activity[]
   checkIns: CheckIn[]
   /** Flag lifecycle records per athlete: severity, status, notes, quiet rules. */
@@ -237,12 +240,13 @@ function runFlags(data: LareeData, athleteId: AthleteId, day: DayOffset): Pick<L
   const weekPlan = planned.filter((w) => w.day >= firstDay && w.day <= lastDay)
   const acts = data.activities.filter((a) => a.athleteId === athleteId)
   const weekActs = acts.filter((a) => a.day >= firstDay && a.day <= lastDay && a.day <= day)
-  const ev = evaluateCompliance(weekPlan, weekActs, day)
+  const ev = evaluateCompliance(weekPlan, weekActs, day, data.withheld?.filter((w) => w.athleteId === athleteId))
   const input: AthleteData = {
     name: personName(athleteId),
     checkIns: data.checkIns.filter((c) => c.athleteId === athleteId && c.day <= day),
     fitness: selectFitnessSeries(data, athleteId, day).filter((p) => p.day <= day),
-    planned: planned.map((w) => ({
+    // The athlete can read a flag, and a flag names the sessions it is about.
+    planned: planned.filter((w) => !w.hidden).map((w) => ({
       id: w.id,
       athleteId: w.athleteId,
       day: w.day,
@@ -259,7 +263,8 @@ function runFlags(data: LareeData, athleteId: AthleteId, day: DayOffset): Pick<L
 function rematch(data: LareeData, athleteId: AthleteId, today: DayOffset): Activity[] {
   const planned = data.planned.filter((w) => w.athleteId === athleteId)
   const mine = data.activities.filter((a) => a.athleteId === athleteId)
-  const ev = evaluateCompliance(planned, mine, today)
+  const ev = evaluateCompliance(planned, mine, today, data.withheld?.filter((w) => w.athleteId === athleteId))
+  const withheld = new Map(ev.withheldMatches)
   const link = new Map(ev.planned.filter((e) => e.status === 'matched').map((e) => [e.activityId, e]))
   const unplanned = new Set(ev.unplannedActivityIds)
   return data.activities.map((a) => {
@@ -267,9 +272,10 @@ function rematch(data: LareeData, athleteId: AthleteId, today: DayOffset): Activ
     const l = link.get(a.id)
     const band = l ? l.band : unplanned.has(a.id) ? ('unplanned' as const) : undefined
     // The same object when nothing changed, so the sync and the screens can skip it.
-    if (a.matchedWorkoutId === l?.plannedId && a.complianceBand === band) return a
+    const matchedId = l?.plannedId ?? withheld.get(a.id)
+    if (a.matchedWorkoutId === matchedId && a.complianceBand === band) return a
     const { matchedWorkoutId: _m, complianceBand: _c, ...base } = a
-    return { ...base, ...(l ? { matchedWorkoutId: l.plannedId } : {}), ...(band ? { complianceBand: band } : {}) }
+    return { ...base, ...(matchedId ? { matchedWorkoutId: matchedId } : {}), ...(band ? { complianceBand: band } : {}) }
   })
 }
 
@@ -360,7 +366,11 @@ export const useLaree = create<LareeState>()(
       }
       const patch = (step: Step) => update([step])
       const applyBatch = (changes: readonly PlanChange[], label: string): string[] => {
-        const r = applyChanges(get().data.planned, changes)
+        const hide = isLive && get().data.settings['coach']?.hideNewSessions
+        const r = applyChanges(
+          get().data.planned,
+          hide ? changes.map((c) => (c.kind === 'add' ? { ...c, workout: { ...c.workout, hidden: true } } : c)) : changes,
+        )
         if (r.before.length === 0 && r.added.length === 0) return []
         update([() => ({ planned: r.list }), ...r.athleteIds.flatMap((id) => settle(id))], {
           undoStack: [...get().undoStack, { label, before: r.before, added: r.added, athleteIds: r.athleteIds }],

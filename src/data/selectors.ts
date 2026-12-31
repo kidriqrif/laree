@@ -24,6 +24,7 @@ import type {
   Race,
   Settings,
   WeeklyTarget,
+  WithheldSession,
 } from '../domain/types.ts'
 import type { Severity } from '../domain/flags.ts'
 import type { LareeData } from './store.ts'
@@ -63,6 +64,7 @@ export const selectEvaluation = memoize(
       mine(data.planned, athleteId),
       mine(data.activities, athleteId).filter((a) => a.day <= today),
       today,
+      mine(data.withheld ?? [], athleteId),
     ),
   (_d, id, today) => `eval:${id}:${today}`,
 )
@@ -96,6 +98,7 @@ function gamificationInput(data: LareeData, athleteId: AthleteId, today: DayOffs
     athleteId,
     today,
     planned: mine(data.planned, athleteId),
+    withheld: mine(data.withheld ?? [], athleteId),
     activities: mine(data.activities, athleteId),
     checkIns: mine(data.checkIns, athleteId),
     kudos: mine(data.kudos, athleteId),
@@ -127,6 +130,8 @@ export interface AthleteDay {
   athleteId: AthleteId
   day: DayOffset
   planned: PlannedItem[]
+  /** Sessions the coach has not shown yet. */
+  withheld: WithheldSession[]
   /** Everything logged that day, planned or not. */
   activities: Activity[]
   /** Logged that day and not matched to a plan. */
@@ -154,7 +159,10 @@ export const selectAthleteDay = memoize(
     const matchedIds = new Set(planned.flatMap((p) => (p.activity ? [p.activity.id] : [])))
     const unplanned = activities.filter((a) => !matchedIds.has(a.id))
     const checkIn = data.checkIns.find((c) => c.athleteId === athleteId && c.day === day) ?? null
-    return { athleteId, day, planned, activities, unplanned, checkIn, isEmpty: planned.length === 0 && activities.length === 0 }
+    const withheld = mine(data.withheld ?? [], athleteId)
+      .filter((w) => w.day === day)
+      .toSorted((a, b) => a.order - b.order)
+    return { athleteId, day, planned, withheld, activities, unplanned, checkIn, isEmpty: planned.length === 0 && withheld.length === 0 && activities.length === 0 }
   },
   (_d, id, day, today) => `day:${id}:${day}:${today}`,
 )
@@ -192,6 +200,7 @@ export const selectWeek = memoize(
       evaluations: ev.planned,
       activities: acts,
       todayDay: today,
+      withheld: days.flatMap((d) => d.withheld),
     })
     const phase = mine(data.phases, athleteId).find((p) => week >= p.firstWeek && week <= p.lastWeek)
     return {
@@ -206,7 +215,7 @@ export const selectWeek = memoize(
       compliance,
       phase,
       target: phase?.weeklyTargets.find((t) => t.week === week),
-      unplanned: plan.length === 0,
+      unplanned: plan.length === 0 && days.every((d) => d.withheld.length === 0),
     }
   },
   (_d, id, week, today) => `week:${id}:${week}:${today}`,

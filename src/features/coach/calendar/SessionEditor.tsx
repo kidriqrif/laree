@@ -8,7 +8,7 @@ import { ConfirmDialog, Drawer, showUndoToast } from '../../../ui/overlay/index.
 import type { Sport } from '../../../domain/types.ts'
 import { SPORT_OPTIONS } from '../../shared/activity/format.ts'
 import styles from './CalendarPage.module.css'
-import { buildPatch, halvesInOrder, isDirty, undoIfLatest, undoStepOf, valuesOf, validate } from './sessionModel.ts'
+import { buildPatch, canHide, halvesInOrder, isDirty, undoIfLatest, undoStepOf, valuesOf, validate } from './sessionModel.ts'
 import type { EditorValues } from './sessionModel.ts'
 
 export interface SessionEditorProps {
@@ -128,6 +128,9 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
             onChange={(note) => set({ note })}
           />
           <Switch label="Key session" isSelected={values.keySession} onChange={(keySession) => set({ keySession })} />
+          {canHide(workout.athleteId) ? (
+            <Switch label="Hidden from the athlete" isSelected={values.hidden} onChange={(hidden) => set({ hidden })} />
+          ) : null}
           <p className={styles.formMeta}>
             Load {Math.round(workout.plannedLoad)}, on {fmtDay(workout.day)}.
           </p>

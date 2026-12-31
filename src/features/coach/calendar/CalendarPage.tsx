@@ -25,6 +25,7 @@ import { Button, EmptyState, IconButton, SportGlyph, StatusGlyph } from '../../.
 import type { SportKey } from '../../../ui/core/index.ts'
 import { statusOf } from '../../shared/activity/format.ts'
 import { AthleteSwitcher } from '../AthleteSwitcher.tsx'
+import { Switch } from '../../../ui/form/index.ts'
 import { DragGrid } from '../../../ui/data/index.ts'
 import type { DragGridColumn, DragGridMove } from '../../../ui/data/index.ts'
 import { IconChevronLeft, IconChevronRight } from '../../../ui/icons/index.ts'
@@ -33,7 +34,7 @@ import { CalendarExport } from './CalendarExport.tsx'
 import { AthleteTabs, NotebookWeek } from './NotebookWeek.tsx'
 import { SuggestSlot } from './SuggestSlot.tsx'
 import styles from './CalendarPage.module.css'
-import { halfOfDay, newSession, undoIfLatest, undoStepOf } from './sessionModel.ts'
+import { canHide, halfOfDay, newSession, undoIfLatest, undoStepOf } from './sessionModel.ts'
 
 const SessionEditor = lazy(() => import('./SessionEditor.tsx'))
 
@@ -88,6 +89,7 @@ function SessionChip({ item, onOpen }: { item: PlannedItem; onOpen: (id: string)
       </span>
       <span className={styles.chipMeta} data-numeric>
         {half ? `${half}, ` : ''}
+        {workout.hidden && canHide(workout.athleteId) ? 'Hidden, ' : ''}
         {fmtDuration(workout.plannedDurationS)} planned, load {Math.round(workout.plannedLoad)}
         {activity ? `, done ${fmtDuration(activity.summary.durationS)}` : ''}
       </span>
@@ -151,6 +153,7 @@ export default function CalendarPage() {
   const summary = useLaree((s) => selectWeek(s.data, athleteId, week, today))
   const races = useLaree((s) => selectRaces(s.data, athleteId))
   const plannedAll = useLaree((s) => s.data.planned)
+  const hideNew = useLaree((s) => s.data.settings['coach']?.hideNewSessions === true)
   const name = ATHLETES.find((a) => a.id === athleteId)?.name ?? athleteId
 
   const setOffset = (next: number) =>
@@ -372,6 +375,14 @@ export default function CalendarPage() {
           <SuggestSlot athleteId={athleteId} weekStartDay={lastDay + 1} />
         </div>
       </header>
+
+      {canHide(athleteId) ? (
+        <Switch
+          label="Hide new sessions until I show them"
+          isSelected={hideNew}
+          onChange={(on) => useLaree.getState().setSettings('coach', { hideNewSessions: on })}
+        />
+      ) : null}
 
       {isEmpty && !readOnly ? (
         <EmptyState

@@ -37,6 +37,8 @@ Training records are **synced documents**. Each row has typed key columns (`athl
 | Both | `kudos` (the coach sends, the athlete marks seen) |
 | The owner only | `workout_templates`, `settings` (the coach can read an athlete's settings, not their `coach` record). A person's photo is in their settings, as a 96 px JPEG. The nicknames and photos a coach gives are in the coach's own, so the athletes cannot read them; a trigger removes them when the link ends. |
 
+**Hidden sessions.** A coach can keep a session hidden (`body.hidden`) until they show it. The table's own read rule then gives the athlete nothing of it. The app reads the view `planned_workouts_seen`, which gives the athlete its sport, day and time of day with `withheld: true`, so Today does not call it a rest day. Reminders skip it. When the coaching ends, the athlete plans for themself and reads all of it. The demo has no server, so it has no hidden sessions.
+
 Reading an athlete's rows needs `can_read_athlete`: the athlete themself or their active coach. A trigger stamps `updated_at` and `updated_by` with server values and writes an `audit_log` row (who, what, which row, never the body).
 
 Activity files go in the private `activity-files` bucket at `{athlete_id}/{activity_id}.{ext}`. Only the athlete uploads. Their coach can read.
