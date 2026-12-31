@@ -386,6 +386,17 @@ describe('Calendar page', () => {
       await waitFor(() => expect(messages()).toContain('Not added: hill'))
     })
 
+    it('saves the open box when the coach goes back', async () => {
+      const router = renderAt('/coach/calendar/danial?w=1')
+      await act(() => router.navigate(week))
+      const input = await screen.findByLabelText('Add to Friday AM')
+      act(() => input.focus())
+      fireEvent.change(input, { target: { value: 'run 1' } })
+      await act(() => router.navigate(-1))
+      await waitFor(() => expect(router.state.location.pathname).toBe('/coach/calendar/danial'))
+      expect(nextWeek().days[4]?.planned.map((p) => p.workout.title)).toEqual(['Run'])
+    })
+
     it('switches athlete with a tab and keeps the week', async () => {
       const router = renderAt(week)
       const tabs = await screen.findByRole('navigation', { name: 'Athletes' })

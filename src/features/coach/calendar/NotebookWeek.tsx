@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button as AriaButton } from 'react-aria-components/Button'
-import { Link } from 'react-router'
+import { Link, useBlocker } from 'react-router'
 import { ATHLETES } from '../../../app/people.ts'
 import { fmtDay, fmtDuration } from '../../../charts/index.ts'
 import type { PlannedItem, selectWeek } from '../../../data/selectors.ts'
@@ -20,9 +20,13 @@ const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
 /** Only the newest Undo works, and a stack of messages would cover the boxes: each one replaces the last. */
 let dismissAdded: () => void = () => {}
 
-/** Leave the box being written in, so it saves. An iPhone keeps the keyboard there when a link or button is tapped. */
-export const saveOpenBox = (): void => {
+/**
+ * Leave the box being written in, so it saves. The router asks this before every change of page, Back
+ * included, and it never blocks one. An iPhone keeps the keyboard in the box when a tab is tapped.
+ */
+const saveOpenBox = (): boolean => {
   if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+  return false
 }
 
 /** One tab per athlete, like the sticky notes on a coach's notebook. */
@@ -40,7 +44,6 @@ export function AthleteTabs({ value, search }: { value: AthleteId; search: strin
           to={{ pathname: `/coach/calendar/${a.id}`, search }}
           className={styles.tab}
           aria-current={a.id === value ? 'page' : undefined}
-          onClick={saveOpenBox}
         >
           {a.name}
         </Link>
@@ -155,6 +158,7 @@ export function NotebookWeek({
   today: DayOffset
   onOpen: (id: string) => void
 }) {
+  useBlocker(saveOpenBox)
   return (
     <div className={styles.week}>
       <p className={styles.total} data-numeric>

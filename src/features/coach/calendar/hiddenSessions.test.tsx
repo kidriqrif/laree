@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { HotkeyProvider } from '../../../app/keyboard/HotkeyProvider.tsx'
 import { useViewer } from '../../../app/viewer.ts'
@@ -30,13 +30,11 @@ afterEach(() => {
 
 function calendar() {
   render(
-    <MemoryRouter initialEntries={['/coach/calendar/amir?w=1']}>
-      <HotkeyProvider>
-        <Routes>
-          <Route path="/coach/calendar/:athleteId" element={<CalendarPage />} />
-        </Routes>
-      </HotkeyProvider>
-    </MemoryRouter>,
+    <RouterProvider
+      router={createMemoryRouter([{ path: '/coach/calendar/:athleteId', element: <HotkeyProvider><CalendarPage /></HotkeyProvider> }], {
+        initialEntries: ['/coach/calendar/amir?w=1'],
+      })}
+    />,
   )
 }
 

@@ -5,6 +5,8 @@
 export function parseClock(text: string, allowHours = true): number | null {
   const t = text.trim()
   if (!t) return null
+  // "5.5" could be 5:05, 5:30 or 5:50.
+  if (/\.\d(?!\d)/.test(t)) return null
   const parts = t.split(/[:.]/)
   if (parts.length > (allowHours ? 3 : 2)) return null
   if (!parts.every((p) => /^\d{1,3}$/.test(p))) return null

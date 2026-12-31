@@ -76,8 +76,8 @@ const sportsIn = (words: readonly string[]): Sport[] => [
 const wordsIn = (text: string): string[] => text.toLowerCase().match(/\p{L}[\p{L}\d'-]*/gu) ?? []
 
 export function parseShorthand(input: string): Shorthand | { error: string } {
-  // A comma inside a number, as in "6,5km", does not start the note.
-  const comma = /,\s+|(?<=\p{L}),/u.exec(input)
+  // A comma inside a number, as in "6,5km", does not start the note. "1.10,15 x 1min" does.
+  const comma = /,\s+|(?<=\p{L}),|,(?=\d+\s*[x×]\s*\d|\d+[:.]\d\d|\d{2,3}\s*m\s)/iu.exec(input)
   const note = comma ? input.slice(comma.index + comma[0].length).trim() : ''
   if (comma && (SETS.test(note) || PACE.test(note) || REP.test(note))) {
     const session = parseShorthand(input.slice(0, comma.index))
