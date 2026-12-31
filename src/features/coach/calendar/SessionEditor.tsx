@@ -6,20 +6,24 @@ import { Button } from '../../../ui/core/index.ts'
 import { DurationField, Select, Switch, TextField } from '../../../ui/form/index.ts'
 import { ConfirmDialog, Drawer, showUndoToast } from '../../../ui/overlay/index.ts'
 import type { Sport } from '../../../domain/types.ts'
-import { SPORT_OPTIONS, sportName } from '../../shared/activity/format.ts'
+import { SPORT_OPTIONS } from '../../shared/activity/format.ts'
 import styles from './CalendarPage.module.css'
-import { buildPatch, isDirty, undoIfLatest, undoStepOf, valuesOf, validate } from './sessionModel.ts'
+import { buildPatch, halvesInOrder, isDirty, undoIfLatest, undoStepOf, valuesOf, validate } from './sessionModel.ts'
 import type { EditorValues } from './sessionModel.ts'
 
 export interface SessionEditorProps {
   workoutId: string
-  /** Under 1024 px: the same details, no edit controls. */
-  readOnly: boolean
   onClose: () => void
 }
 
+const HALVES = [
+  { id: 'any', label: 'Any time' },
+  { id: 'AM', label: 'AM' },
+  { id: 'PM', label: 'PM' },
+]
+
 /** The session editor drawer (C4). Loaded on demand. */
-export default function SessionEditor({ workoutId, readOnly, onClose }: SessionEditorProps) {
+export default function SessionEditor({ workoutId, onClose }: SessionEditorProps) {
   const workout = useLaree((s) => s.data.planned.find((p) => p.id === workoutId))
   const activity = useLaree((s) => s.data.activities.find((a) => a.matchedWorkoutId === workoutId))
   // Only what the coach changed, so saving keeps an edit that arrives from another device meanwhile.
@@ -35,7 +39,7 @@ export default function SessionEditor({ workoutId, readOnly, onClose }: SessionE
   const set = (patch: Partial<EditorValues>) => setChanged((c) => ({ ...c, ...patch }))
 
   const requestClose = () => {
-    if (!readOnly && dirty) setAsking(true)
+    if (dirty) setAsking(true)
     else onClose()
   }
 
@@ -43,8 +47,14 @@ export default function SessionEditor({ workoutId, readOnly, onClose }: SessionE
     setTried(true)
     if (errors.title || errors.duration) return
     const title = values.title.trim()
+    const patch = buildPatch(workout, values)
+    const sameDay = useLaree
+      .getState()
+      .data.planned.filter((p) => p.athleteId === workout.athleteId && p.day === workout.day)
+      .map((p) => (p.id === workout.id ? { ...p, ...patch } : p))
+    const order = values.half === original.half ? [] : halvesInOrder(sameDay)
     const step = undoStepOf(() =>
-      useLaree.getState().applyPlanChanges([{ kind: 'update', id: workout.id, patch: buildPatch(workout, values) }], `Edited ${title}`),
+      useLaree.getState().applyPlanChanges([{ kind: 'update', id: workout.id, patch }, ...order], `Edited ${title}`),
     )
     if (step) showUndoToast(`Saved ${title}.`, () => undoIfLatest(step))
     onClose()
@@ -66,79 +76,62 @@ export default function SessionEditor({ workoutId, readOnly, onClose }: SessionE
         title={workout.title}
         data-testid="session-editor"
         footer={
-          readOnly ? (
-            <Button variant="secondary" onPress={onClose}>
-              Close
+          <>
+            <Button variant="quiet" onPress={remove}>
+              Delete session
             </Button>
-          ) : (
-            <>
-              <Button variant="quiet" onPress={remove}>
-                Delete session
-              </Button>
-              <Button variant="quiet" onPress={requestClose}>
-                Cancel
-              </Button>
-              <Button variant="primary" onPress={save}>
-                Save session
-              </Button>
-            </>
-          )
+            <Button variant="quiet" onPress={requestClose}>
+              Cancel
+            </Button>
+            <Button variant="primary" onPress={save}>
+              Save session
+            </Button>
+          </>
         }
       >
-        {readOnly ? (
-          <dl className={styles.details}>
-            <dt>Sport</dt>
-            <dd>{sportName(workout.sport)}</dd>
-            <dt>Day</dt>
-            <dd>{fmtDay(workout.day)}</dd>
-            <dt>Duration</dt>
-            <dd>{fmtDuration(workout.plannedDurationS)}</dd>
-            <dt>Load</dt>
-            <dd>{Math.round(workout.plannedLoad)}</dd>
-            <dt>Steps</dt>
-            <dd>{original.stepsSummary || 'Free session'}</dd>
-            <dt>Coach's note</dt>
-            <dd>{workout.coachNote ?? 'None'}</dd>
-          </dl>
-        ) : (
-          <div className={styles.form}>
-            <TextField
-              label="Title"
-              value={values.title}
-              onChange={(title) => set({ title })}
-              error={tried ? errors.title : undefined}
-            />
-            <Select
-              label="Sport"
-              options={SPORT_OPTIONS}
-              value={values.sport}
-              onChange={(id) => set({ sport: id as Sport })}
-            />
-            <DurationField
-              label="Duration"
-              hint="For example 45:00 or 1:15:00"
-              value={values.durationS}
-              onChange={(seconds) => set({ durationS: seconds ?? 0 })}
-              error={tried ? errors.duration : undefined}
-            />
-            <TextField
-              label="Steps summary"
-              hint="Changing this replaces the steps with one steady step. Use the Library to build detailed steps."
-              value={values.stepsSummary}
-              onChange={(stepsSummary) => set({ stepsSummary })}
-            />
-            <TextField
-              label="Coach's note"
-              hint="The athlete sees this."
-              value={values.note}
-              onChange={(note) => set({ note })}
-            />
-            <Switch label="Key session" isSelected={values.keySession} onChange={(keySession) => set({ keySession })} />
-            <p className={styles.formMeta}>
-              Load {Math.round(workout.plannedLoad)}, on {fmtDay(workout.day)}.
-            </p>
-          </div>
-        )}
+        <div className={styles.form}>
+          <TextField
+            label="Title"
+            value={values.title}
+            onChange={(title) => set({ title })}
+            error={tried ? errors.title : undefined}
+          />
+          <Select
+            label="Sport"
+            options={SPORT_OPTIONS}
+            value={values.sport}
+            onChange={(id) => set({ sport: id as Sport })}
+          />
+          <Select
+            label="Time of day"
+            options={HALVES}
+            value={values.half}
+            onChange={(id) => set({ half: id as EditorValues['half'] })}
+          />
+          <DurationField
+            label="Duration"
+            hint="For example 45:00 or 1:15:00"
+            value={values.durationS}
+            onChange={(seconds) => set({ durationS: seconds ?? 0 })}
+            error={tried ? errors.duration : undefined}
+          />
+          <TextField
+            label="Steps summary"
+            hint="Changing this replaces the steps with one steady step. Use the Library to build detailed steps."
+            value={values.stepsSummary}
+            onChange={(stepsSummary) => set({ stepsSummary })}
+          />
+          <TextField
+            label="Coach's note"
+            hint="The athlete sees this."
+            value={values.note}
+            onChange={(note) => set({ note })}
+          />
+          <Switch label="Key session" isSelected={values.keySession} onChange={(keySession) => set({ keySession })} />
+          <p className={styles.formMeta}>
+            Load {Math.round(workout.plannedLoad)}, on {fmtDay(workout.day)}.
+          </p>
+        </div>
         {activity ? (
           <p className={styles.formMeta}>
             Done: {activity.title}, {fmtDuration(activity.summary.durationS)}.{' '}

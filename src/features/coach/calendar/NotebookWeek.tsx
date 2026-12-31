@@ -1,0 +1,172 @@
+import { useEffect, useRef, useState } from 'react'
+import { Button as AriaButton } from 'react-aria-components/Button'
+import { Link } from 'react-router'
+import { ATHLETES } from '../../../app/people.ts'
+import { fmtDay, fmtDuration } from '../../../charts/index.ts'
+import type { PlannedItem, selectWeek } from '../../../data/selectors.ts'
+import { useLaree } from '../../../data/store.ts'
+import { WEEKDAYS, weekdayIndex } from '../../../domain/time.ts'
+import type { AthleteId, DayOffset } from '../../../domain/types.ts'
+import { SportGlyph } from '../../../ui/core/index.ts'
+import { TextField } from '../../../ui/form/index.ts'
+import { showUndoToast } from '../../../ui/overlay/index.ts'
+import styles from './NotebookWeek.module.css'
+import { halfOfDay, halvesInOrder, sessionFromShorthand, undoIfLatest, undoStepOf } from './sessionModel.ts'
+import type { Half } from './sessionModel.ts'
+import { parseShorthand } from './shorthand.ts'
+
+const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
+
+/** Only the newest Undo works, and a stack of messages would cover the boxes: each one replaces the last. */
+let dismissAdded: () => void = () => {}
+
+/** One tab per athlete, like the sticky notes on a coach's notebook. */
+export function AthleteTabs({ value, search }: { value: AthleteId; search: string }) {
+  const tabs = useRef<HTMLElement>(null)
+  useEffect(() => {
+    tabs.current?.querySelector(`[href*="/${value}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [value])
+  if (ATHLETES.length < 2) return null
+  return (
+    <nav ref={tabs} className={styles.tabs} aria-label="Athletes">
+      {ATHLETES.map((a) => (
+        <Link
+          key={a.id}
+          to={{ pathname: `/coach/calendar/${a.id}`, search }}
+          className={styles.tab}
+          aria-current={a.id === value ? 'page' : undefined}
+        >
+          {a.name}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+function Session({ item, onOpen }: { item: PlannedItem; onOpen: (id: string) => void }) {
+  const { workout: w, activity } = item
+  return (
+    <li>
+      <AriaButton className={styles.session} onPress={() => {
+          dismissAdded()
+          onOpen(w.id)
+        }}
+      >
+        {w.sport === 'other' ? null : <SportGlyph sport={w.sport} size={16} />}
+        <span className={styles.sessionText}>
+          <span className={styles.sessionTitle}>{w.title}</span>
+          <span className={styles.meta} data-numeric>
+            {w.plannedDistanceM ? `${Math.round(w.plannedDistanceM / 10) / 100} km, ` : ''}
+            {fmtDuration(w.plannedDurationS)}
+            {w.keySession ? ', key' : ''}
+            {activity ? ', done' : ''}
+          </span>
+        </span>
+      </AriaButton>
+    </li>
+  )
+}
+
+/** Where the coach writes. It saves on Enter, or when they tap the next box. */
+function WriteBox({ athleteId, day, half }: { athleteId: AthleteId; day: DayOffset; half: Half }) {
+  const [text, setText] = useState('')
+  const [error, setError] = useState<string>()
+  const write = () => {
+    if (text.trim() === '') {
+      setError(undefined)
+      return
+    }
+    const typed = parseShorthand(text)
+    if ('error' in typed) {
+      setError(typed.error)
+      return
+    }
+    const { data, applyPlanChanges } = useLaree.getState()
+    const w = sessionFromShorthand(typed, data.planned, data.thresholds, athleteId, day, half)
+    const sameDay = data.planned.filter((p) => p.athleteId === athleteId && p.day === day)
+    const step = undoStepOf(() => applyPlanChanges([{ kind: 'add', workout: w }, ...halvesInOrder([...sameDay, w])], `Added ${w.title}`))
+    dismissAdded()
+    if (step) dismissAdded = showUndoToast(`Added ${w.title}, ${fmtDuration(w.plannedDurationS)}.`, () => undoIfLatest(step))
+    setText('')
+    setError(undefined)
+  }
+  return (
+    <TextField
+      label={`Add to ${WEEKDAYS[weekdayIndex(day)]} ${half}`}
+      value={text}
+      onChange={setText}
+      onBlur={write}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') write()
+      }}
+      error={error}
+      placeholder="Add"
+      autoComplete="off"
+      enterKeyHint="done"
+    />
+  )
+}
+
+/** The Calendar on a phone: one athlete's week as a notebook page, with AM and PM boxes to write in. */
+export function NotebookWeek({
+  athleteId,
+  summary,
+  today,
+  onOpen,
+}: {
+  athleteId: AthleteId
+  summary: ReturnType<typeof selectWeek>
+  today: DayOffset
+  onOpen: (id: string) => void
+}) {
+  return (
+    <div className={styles.week}>
+      <p className={styles.total} data-numeric>
+        <strong>{fmtDuration(summary.plannedDurationS)}</strong> planned
+        {summary.target ? `, target ${fmtDuration(summary.target.hoursTarget * 3600)}` : ''}
+      </p>
+      <p className={styles.meta}>Write a session in a box, such as run 1.30 (1 h 30 min) or easy 6km. Tap a session to change it.</p>
+      <ol className={styles.days} aria-label="Sessions by day">
+        {summary.days.map((d) => {
+          const anyTime = d.planned.filter((p) => halfOfDay(p.workout) === null)
+          return (
+            <li key={d.day} className={styles.day}>
+              <div className={styles.dayHead}>
+                <h2 className={styles.dayName}>
+                  {WEEKDAYS[weekdayIndex(d.day)]} {fmtDay(d.day)}
+                </h2>
+                <span className={styles.dayTotal} data-numeric>
+                  {d.planned.length > 0 ? fmtDuration(sum(d.planned.map((p) => p.workout.plannedDurationS))) : 'Rest'}
+                </span>
+              </div>
+              {anyTime.length > 0 ? (
+                <ul className={styles.sessions} aria-label="Any time">
+                  {anyTime.map((p) => (
+                    <Session key={p.workout.id} item={p} onOpen={onOpen} />
+                  ))}
+                </ul>
+              ) : null}
+              <div className={styles.halves}>
+                {(['AM', 'PM'] as const).map((half) => {
+                  const items = d.planned.filter((p) => halfOfDay(p.workout) === half)
+                  if (d.day < today && items.length === 0) return null
+                  return (
+                    <div key={half} className={styles.half}>
+                      <h3 className={styles.halfName}>{half}</h3>
+                      <ul className={styles.sessions}>
+                        {items.map((p) => (
+                          <Session key={p.workout.id} item={p} onOpen={onOpen} />
+                        ))}
+                      </ul>
+                      {d.day < today ? null : <WriteBox athleteId={athleteId} day={d.day} half={half} />}
+                    </div>
+                  )
+                })}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}

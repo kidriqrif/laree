@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../../app/router.tsx'
 import { useViewer } from '../../../app/viewer.ts'
 import { currentDay, selectWeek } from '../../../data/selectors.ts'
@@ -270,5 +270,68 @@ describe('Calendar page', () => {
     fireEvent.keyDown(document.body, { key: 'n' })
     await screen.findByRole('dialog', { name: 'New run' })
     expect(useLaree.getState().data.planned.length).toBe(before + 1)
+  })
+
+  describe('on a phone', () => {
+    const week = `/coach/calendar/amir?w=1`
+    const nextWeek = () => selectWeek(useLaree.getState().data, 'amir', NEXT, currentDay())
+    const write = (box: string, text: string) => {
+      const input = screen.getByLabelText(box)
+      fireEvent.change(input, { target: { value: text } })
+      fireEvent.blur(input)
+      return input as HTMLInputElement
+    }
+    beforeEach(() => vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} })))
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('writes a session into a box, keeps AM before PM, and undoes it in one step', async () => {
+      renderAt(week)
+      await screen.findByLabelText('Add to Tuesday PM')
+      write('Add to Tuesday PM', 'BIKE 2.30')
+      write('Add to Tuesday AM', 'RUN 2')
+      expect(toastQueue.visibleToasts.map((t) => t.content.message)).toEqual(['Added Run, 2:00.'])
+      const tuesday = nextWeek().days[1]?.planned.map((p) => p.workout)
+      expect(tuesday?.map((w) => [w.title, w.plannedDurationS, w.startMinute])).toEqual([
+        ['Run', 7200, 360],
+        ['Bike', 9000, 1020],
+      ])
+      expect(screen.getByRole('list', { name: 'Sessions by day' }).textContent).toContain('4:30')
+      act(() => useLaree.getState().undo())
+      expect(nextWeek().days[1]?.planned.map((p) => [p.workout.title, p.workout.order])).toEqual([['Bike', 0]])
+    })
+
+    it('estimates a time for a distance at an easy pace when the athlete has no threshold pace', async () => {
+      useLaree.setState((s) => ({ data: { ...s.data, thresholds: [] } }))
+      renderAt(week)
+      await screen.findByLabelText('Add to Friday AM')
+      write('Add to Friday AM', 'easy 6km')
+      expect(nextWeek().days[4]?.planned[0]?.workout).toMatchObject({ title: 'Easy run', plannedDistanceM: 6000, plannedDurationS: 2160 })
+    })
+
+    it('keeps the words and says what is missing when it cannot read them', async () => {
+      renderAt(week)
+      await screen.findByLabelText('Add to Friday AM')
+      const input = write('Add to Friday AM', 'hill')
+      expect(input.value).toBe('hill')
+      expect(screen.getByText(/Add a time or distance/)).toBeTruthy()
+      expect(nextWeek().days[4]?.planned).toEqual([])
+    })
+
+    it('opens a session to edit, and moves it to PM', async () => {
+      renderAt(week)
+      fireEvent.click(await screen.findByRole('button', { name: /Threshold run/ }))
+      await screen.findByRole('button', { name: 'Save session' })
+      fireEvent.click(screen.getByRole('button', { name: /Time of day/ }))
+      fireEvent.click(await screen.findByRole('option', { name: 'PM' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Save session' }))
+      expect(planned('t-mon')?.startMinute).toBe(1020)
+    })
+
+    it('switches athlete with a tab and keeps the week', async () => {
+      const router = renderAt(week)
+      const tabs = await screen.findByRole('navigation', { name: 'Athletes' })
+      fireEvent.click(within(tabs).getByRole('link', { name: 'Danial' }))
+      await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe('/coach/calendar/danial?w=1'))
+    })
   })
 })

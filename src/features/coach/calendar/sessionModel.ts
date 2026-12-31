@@ -1,10 +1,13 @@
 /** Pure helpers for the calendar: step summaries, edit patches and new sessions. */
 import { fmtMinutesWords } from '../../../charts/index.ts'
 import { useLaree } from '../../../data/store.ts'
-import type { UndoEntry } from '../../../data/store.ts'
+import type { PlanChange, UndoEntry } from '../../../data/store.ts'
+import { thresholdsOn } from '../../../data/seed/people.ts'
+import { DEFAULT_FIRST_START_MIN, DEFAULT_SECOND_START_MIN } from '../../../domain/metrics/compliance.ts'
 import { workoutTotals } from '../../../domain/steps.ts'
-import type { AthleteId, DayOffset, PlainStep, PlannedWorkout, Sport, Step, WorkoutTemplate } from '../../../domain/types.ts'
+import type { AthleteId, DayOffset, PlainStep, PlannedWorkout, Sport, Step, Threshold, WorkoutTemplate } from '../../../domain/types.ts'
 import { newId } from '../../../data/ids.ts'
+import type { Shorthand } from './shorthand.ts'
 
 const KIND_LABEL: Record<PlainStep['kind'], string> = {
   warmup: 'Warm-up',
@@ -32,6 +35,14 @@ export function summariseSteps(steps: readonly Step[]): string {
     .join('; ')
 }
 
+export type Half = 'AM' | 'PM'
+
+/** The half of the day a planned session is set for, or null when the coach has not said. */
+export function halfOfDay(w: Pick<PlannedWorkout, 'startMinute'>): Half | null {
+  if (w.startMinute === undefined) return null
+  return w.startMinute < 720 ? 'AM' : 'PM'
+}
+
 export interface EditorValues {
   title: string
   sport: Sport
@@ -39,6 +50,7 @@ export interface EditorValues {
   stepsSummary: string
   note: string
   keySession: boolean
+  half: Half | 'any'
 }
 
 export function valuesOf(w: PlannedWorkout): EditorValues {
@@ -49,6 +61,7 @@ export function valuesOf(w: PlannedWorkout): EditorValues {
     stepsSummary: summariseSteps(w.steps),
     note: w.coachNote ?? '',
     keySession: w.keySession,
+    half: halfOfDay(w) ?? 'any',
   }
 }
 
@@ -71,7 +84,8 @@ export function isDirty(a: EditorValues, b: EditorValues): boolean {
     a.durationS !== b.durationS ||
     a.stepsSummary !== b.stepsSummary ||
     a.note !== b.note ||
-    a.keySession !== b.keySession
+    a.keySession !== b.keySession ||
+    a.half !== b.half
   )
 }
 
@@ -90,6 +104,8 @@ export function buildPatch(w: PlannedWorkout, v: EditorValues): Partial<Omit<Pla
   }
   const note = v.note.trim()
   patch.coachNote = note === '' ? undefined : note
+  // Only a changed half replaces the start, so a session set for 07:30 keeps its time.
+  if (v.half !== original.half) patch.startMinute = v.half === 'any' ? undefined : START[v.half]
   const summary = v.stepsSummary.trim()
   let steps: Step[] = w.steps
   if (v.stepsSummary !== original.stepsSummary) {
@@ -155,6 +171,43 @@ export function newSession(planned: readonly PlannedWorkout[], athleteId: Athlet
     plannedLoad: workoutTotals([], 'run', {}, { plannedDurationS: durationS }).load,
     keySession: false,
   }
+}
+
+const START: Record<Half, number> = { AM: DEFAULT_FIRST_START_MIN, PM: DEFAULT_SECOND_START_MIN }
+
+/** Seconds per metre for a distance with no time, when the athlete has no threshold pace yet. */
+const EASY_PACE: Record<Sport, number> = { run: 0.36, bike: 0.144, swim: 1.5, strength: 0.36, other: 0.36 }
+
+/** A session written in a notebook box. A distance alone gets its time from the athlete's own pace. */
+export function sessionFromShorthand(
+  typed: Shorthand,
+  planned: readonly PlannedWorkout[],
+  thresholds: readonly Threshold[],
+  athleteId: AthleteId,
+  day: DayOffset,
+  half: Half,
+): PlannedWorkout {
+  const { sport, title, distanceM } = typed
+  const th = thresholdsOn(athleteId, day, thresholds)
+  const knowsPace = sport === 'run' ? th.thresholdPaceSPerKm : sport === 'swim' ? th.cssSPer100m : undefined
+  const guess = knowsPace ? workoutTotals([], sport, th, { plannedDistanceM: distanceM }).durationS : (distanceM ?? 0) * EASY_PACE[sport]
+  const durationS = typed.durationS ?? Math.max(60, Math.round(guess / 60) * 60)
+  return {
+    ...newSession(planned, athleteId, day),
+    sport,
+    title,
+    startMinute: START[half],
+    plannedDurationS: durationS,
+    ...(distanceM === undefined ? {} : { plannedDistanceM: distanceM }),
+    plannedLoad: workoutTotals([], sport, th, { plannedDurationS: durationS }).load,
+  }
+}
+
+/** The moves that put a day's PM sessions after the rest. Every screen lists a day by `order`. */
+export function halvesInOrder(day: readonly PlannedWorkout[]): PlanChange[] {
+  const sorted = day.toSorted((a, b) => Number(halfOfDay(a) === 'PM') - Number(halfOfDay(b) === 'PM') || a.order - b.order)
+  if (sorted.every((w, i) => i === 0 || (sorted[i - 1] as PlannedWorkout).order < w.order)) return []
+  return sorted.map((w, order) => ({ kind: 'move', id: w.id, day: w.day, order }))
 }
 
 /** The undo step a call just made. Keep it, then hand it to `undoIfLatest`. */
