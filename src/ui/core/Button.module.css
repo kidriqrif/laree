@@ -34,7 +34,7 @@
   }
 
   .button[data-pressed] {
-    transform: translateY(1px);
+    transform: scale(0.97);
   }
 
   .primary {
@@ -102,7 +102,7 @@
    * that can hover: on a touch screen :hover would stick after a tap.
    */
   .button:not([data-rac]):active {
-    transform: translateY(1px);
+    transform: scale(0.97);
   }
 
   @media (hover: hover) {

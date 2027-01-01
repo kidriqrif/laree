@@ -39,6 +39,14 @@
     color: #fff;
   }
 
+  a.block {
+    transition: transform var(--dur-fast) var(--ease-standard);
+  }
+
+  a.block:active {
+    transform: scale(0.98);
+  }
+
   .page[data-sport="swim"] .head,
   .block[data-sport="swim"] {
     --fill: var(--palette-swim);

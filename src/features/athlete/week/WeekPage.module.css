@@ -6,6 +6,8 @@
     margin-inline: auto;
     padding-block-end: var(--space-4);
     touch-action: pan-y;
+    overflow-x: clip;
+    overflow-clip-margin: var(--space-4);
   }
 
   .head {
@@ -64,6 +66,27 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .days[data-slide] {
+    --from: 40%;
+
+    animation: slide var(--dur-base) var(--ease-out);
+  }
+
+  .days[data-slide="back"] {
+    --from: -40%;
+  }
+
+  @keyframes slide {
+    from {
+      opacity: 0.4;
+      transform: translateX(var(--from));
+    }
+  }
+
+  .item:active {
+    transform: scale(0.98);
   }
 
   .day {

@@ -84,6 +84,9 @@ export function TodaySession({ item, th, primary, onLog }: TodaySessionProps) {
     <div className={styles.session} data-state={done ? 'done' : 'open'}>
       <Link
         to={`/athlete/workout/${w.id}`}
+        viewTransition
+        // The tapped block grows into the workout's heading. Named on tap: a name must be the only one on the page.
+        onClick={(e) => e.currentTarget.style.setProperty('view-transition-name', 'session')}
         className={styles.block}
         data-sport={w.sport}
         aria-label={name}

@@ -19,6 +19,7 @@
     background: var(--tab);
     color: var(--palette-ink);
     text-decoration: none;
+    transition: min-block-size calc(2 * var(--dur-base)) var(--ease-out);
   }
 
   .groupName {
@@ -54,8 +55,30 @@
     list-style: none;
   }
 
+  /* The register's own durations suit a desk; turning a page needs twice as long to be seen. */
   .week {
     gap: var(--space-2);
+    animation: turn calc(2 * var(--dur-base)) var(--ease-out);
+  }
+
+  @keyframes turn {
+    from {
+      opacity: 0.4;
+      transform: translateY(12px);
+    }
+  }
+
+  .sessions > [data-fresh] {
+    animation: ink calc(3 * var(--dur-base)) var(--ease-out);
+  }
+
+  /* Wet ink: wide and faint, then dry. */
+  @keyframes ink {
+    from {
+      opacity: 0.2;
+      filter: blur(3px);
+      transform: scale(1.04);
+    }
   }
 
   .total,

@@ -70,11 +70,18 @@ function show(w: PlannedWorkout) {
   if (step) dismissAdded = showUndoToast(`${name} can now see ${w.title}.`, () => undoIfLatest(step))
 }
 
+// The session just written, until its row has shown it.
+let written: string | undefined
+
 function Session({ item, onOpen }: { item: PlannedItem; onOpen: (id: string) => void }) {
   const { workout: w, activity } = item
   const hidden = w.hidden === true && canHide(w.athleteId)
+  const [fresh] = useState(() => w.id === written)
+  useEffect(() => {
+    if (fresh) written = undefined
+  }, [fresh])
   return (
-    <li>
+    <li data-fresh={fresh || undefined}>
       <AriaButton className={styles.session} onPress={() => {
           dismissAdded()
           onOpen(w.id)
@@ -132,6 +139,7 @@ function WriteBox({ athleteId, also, day, half }: { athleteId: AthleteId; also: 
     const w = sessionFromShorthand(typed, data.planned, data.thresholds, athleteId, day, half)
     // Each athlete's own pace sets the time for a distance.
     const all = [w, ...also.map((id) => sessionFromShorthand(typed, data.planned, data.thresholds, id, day, half))]
+    written = w.id
     const step = undoStepOf(() => applyPlanChanges(all.flatMap((x) => addInOrder(x, data.planned)), `Added ${w.title}`))
     dismissAdded()
     if (step) dismissAdded = showUndoToast(`Added ${w.title}, ${fmtDuration(w.plannedDurationS)}${also.length > 0 ? `, for ${namesOf([athleteId, ...also])}` : ''}.`, () => undoIfLatest(step))
