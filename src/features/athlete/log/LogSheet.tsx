@@ -179,13 +179,15 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
   const chooseMatch = (id: string) => {
     setMatchId(id)
     setMoveSession(false)
-    setSwapTo(loggedSwap(data.activities, id))
+    const swapped = loggedSwap(data.activities, id)
+    setSwapTo(swapped)
     const w = options.find((o) => o.workout.id === id)?.workout
     if (w) {
       setSport(w.sport)
       setDay(w.day)
       setDurationS(w.plannedDurationS)
-      setDistanceKm(w.plannedDistanceM ? Math.round(w.plannedDistanceM / 10) / 100 : Number.NaN)
+      // The plan's distance is a running distance, so a swap starts without one.
+      setDistanceKm(w.plannedDistanceM && !swapped ? Math.round(w.plannedDistanceM / 10) / 100 : Number.NaN)
     } else {
       setDay(today)
     }
@@ -351,6 +353,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
           title: importTitle(workout, x.sport, matches),
           ...(fileRpe !== null ? { rpe: fileRpe } : {}),
           ...(matches ? { matchedWorkoutId: workout.id } : {}),
+          ...(x.replaced?.source === 'manual' ? { replaces: x.replaced } : {}),
         })
         logActivity(matches && insteadOf ? { ...a, insteadOf } : a)
         n++

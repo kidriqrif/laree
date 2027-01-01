@@ -48,6 +48,19 @@ describe('swapRun', () => {
       },
     ]);
   });
+  it('times a step by distance as part of the run, whatever its own target', () => {
+    const km = (over: object) => ({ id: 'k', kind: 'recovery' as const, distanceM: 1000, ...over });
+    const time = (steps: PlannedWorkout['steps']) =>
+      swapRun({ ...run, steps }, 'bike', { thresholdPaceSPerKm: 240, lthr: 170 }).steps!.map((s) => s.kind !== 'repeat' && s.durationS);
+    const warm = run.steps[0]!;
+    expect(time([warm, km({ target: { kind: 'pctLthr', low: 80, high: 80 } })])).toEqual([900, 300]);
+    for (const over of [{}, { target: { kind: 'rpe', low: 3, high: 4 } }]) {
+      const [, s] = time([warm, km(over)]);
+      expect(s).toBeGreaterThan(240);
+      expect(s).toBeLessThan(600);
+    }
+    expect(time([km({})])).toEqual([300]);
+  });
   it('gives a step by distance a time even with no threshold pace', () => {
     const swim = swapRun(run, 'swim', {});
     expect(swim.title).toBe('Swim: Long swim');

@@ -71,7 +71,7 @@ export function TodaySession({ item, th, primary, onLog }: TodaySessionProps) {
   const actual = done ? durationWords(done.summary.durationS) : null
   const steps = done ? [] : stepLines(w.steps, th)
   const name = joinSentences([
-    sportName(w.sport),
+    sportHeading(w.sport),
     title,
     actual ? `Done in ${actual}` : planned,
     w.keySession && 'Key session',

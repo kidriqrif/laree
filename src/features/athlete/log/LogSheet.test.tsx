@@ -239,6 +239,44 @@ describe('log sheet', () => {
     expect(mine().some((a) => a.id === 'morning')).toBe(true)
   })
 
+  it('keeps the note and effort of a manual log when a file takes its place', async () => {
+    const day = currentDay()
+    const target = { ...data().planned.find((w) => w.athleteId === ME)!, id: 'target', day, sport: 'run' as const, order: 9 }
+    useLaree.setState((s) => ({
+      data: { ...s.data, planned: [...s.data.planned.filter((w) => w.athleteId !== ME || w.day !== day), target], activities: [] },
+    }))
+    const match = () => useLaree.getState().setDraft(LOG_MATCH_DRAFT, { athleteId: ME, workoutId: 'target', chosenOn: day })
+    match()
+    const first = mount()
+    fireEvent.change(screen.getByRole('textbox', { name: /Note/ }), { target: { value: 'Shin felt fine' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    first.unmount()
+    match()
+    mount()
+    fireEvent.click(screen.getByText('Import file'))
+    const text = new TextDecoder().decode(fixture('run.gpx')).replace(/\d{4}-\d{2}-\d{2}T/g, `${dayToIso(day)}T`)
+    pick(new File([text], 'run.gpx'))
+    await screen.findByText(/keeps your effort and note/, undefined, { timeout: 5000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(mine().map((a) => [a.source, a.notes, a.rpe])).toEqual([['file', 'Shin felt fine', 5]]))
+  })
+
+  it('leaves the distance blank when the chosen run was already swapped', async () => {
+    const day = currentDay()
+    const target = { ...data().planned.find((w) => w.athleteId === ME)!, id: 'target', title: 'Ten', day, sport: 'run' as const, order: 9, plannedDistanceM: 10_000 }
+    const swim = { ...mine()[0]!, id: 'swim', day, sport: 'swim' as const, source: 'manual' as const, insteadOf: 'target', matchedWorkoutId: 'target' }
+    useLaree.setState((s) => ({ data: { ...s.data, planned: [target], activities: [swim] } }))
+    mount()
+    const choose = async (name: RegExp) => {
+      fireEvent.click(screen.getByRole('button', { name: /Which session/ }))
+      fireEvent.click(await screen.findByRole('option', { name }))
+    }
+    await choose(/Not planned/)
+    await choose(/Ten/)
+    expect(screen.getByText('What did you do?')).toBeTruthy()
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: /Distance/ }).value).toBe('')
+  })
+
   it('turns a huge file away without reading it', async () => {
     mount()
     fireEvent.click(screen.getByText('Import file'))
