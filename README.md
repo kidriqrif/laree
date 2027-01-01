@@ -145,7 +145,7 @@ Start with these:
 
 - What you enter is stored in a database in Singapore (Supabase) and is kept on your device too, so the app works offline. Your coach, if you have one, can read your training and check-ins. Nobody else's account can.
 - Original activity files you import are kept in private storage.
-- There are no AI features yet, and nothing is sent to an AI company. The demo shows simulated ones.
+- AI is off by default and is a premium feature. When it is on, a short rule-based summary goes to Groq, an AI company in the United States. It leaves out the profile name, notes and GPS tracks, but session and race titles go as written, with any names in them. The demo shows simulated text and sends nothing.
 - You can download your data and delete your account in the app. The in-app privacy page (`#/privacy`) has the details.
 
 ## Licence

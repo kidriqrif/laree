@@ -142,13 +142,13 @@ select lives_ok(
   $$insert into consents (user_id, purpose, granted, text_version) values ('00000000-0000-4000-a000-0000000000a1', 'ai', false, '2026-11')$$,
   'A1 may name themself in a consent row');
 select throws_ok(
-  $$insert into consents (user_id, purpose, granted, text_version) values ('00000000-0000-4000-a000-0000000000b1', 'ai', true, '2026-11')$$,
+  $$insert into consents (user_id, purpose, granted, text_version) values ('00000000-0000-4000-a000-0000000000b1', 'ai', true, '2026-12-29')$$,
   '42501', null, 'nobody records a consent for someone else');
 select throws_ok(
   $$select public.reserve_ai_run('00000000-0000-4000-a000-0000000000a1', '00000000-0000-4000-a000-0000000000a1', 'recap', 40)$$,
   '42501', null, 'a signed-in person cannot take places in an AI allowance');
 select throws_ok(
-  $$insert into consents (purpose, granted, text_version, at) values ('ai', true, '2026-11', now() + interval '1 day')$$,
+  $$insert into consents (purpose, granted, text_version, at) values ('ai', true, '2026-12-29', now() + interval '1 day')$$,
   '42501', null, 'the consent time is the server''s');
 select throws_ok(
   $$update profiles set plan = 'premium' where id = '00000000-0000-4000-a000-0000000000a1'$$,
@@ -158,7 +158,7 @@ select throws_ok(
   '42501', null, 'only the coach changes an athlete''s AI access');
 select is(ai_allowed('00000000-0000-4000-a000-0000000000a1'), false, 'no AI before the athlete agrees');
 select lives_ok(
-  $$insert into consents (purpose, granted, text_version) values ('ai', true, '2026-11')$$, 'A1 agrees to AI');
+  $$insert into consents (purpose, granted, text_version) values ('ai', true, '2026-12-29')$$, 'A1 agrees to AI');
 select is(ai_allowed('00000000-0000-4000-a000-0000000000a1'), true, 'AI once coach grant and consent are both there');
 select throws_ok($$update consents set granted = false$$, '42501', null, 'consents cannot be edited');
 select throws_ok($$delete from consents$$, '42501', null, 'consents cannot be deleted');
@@ -170,13 +170,13 @@ set local role authenticated;
 select lives_ok(
   $$insert into planned_workouts (athlete_id, id, body) values ('00000000-0000-4000-a000-0000000000c1', 'own', '{}')$$,
   'a self-coached athlete plans for themself');
-insert into consents (purpose, granted, text_version) values ('ai', true, '2026-11');
+insert into consents (purpose, granted, text_version) values ('ai', true, '2026-12-29');
 select is(ai_allowed('00000000-0000-4000-a000-0000000000c1'), false, 'free plan: no AI even with consent');
 reset role;
 
 select pg_temp.login('00000000-0000-4000-a000-0000000000c2', 's2@example.test');
 set local role authenticated;
-insert into consents (purpose, granted, text_version) values ('ai', true, '2026-11');
+insert into consents (purpose, granted, text_version) values ('ai', true, '2026-12-29');
 select is(ai_allowed('00000000-0000-4000-a000-0000000000c2'), true, 'premium self-coached athlete with consent: AI');
 insert into consents (purpose, granted, text_version) values ('ai', false, '2026-11');
 select is(ai_allowed('00000000-0000-4000-a000-0000000000c2'), false, 'a later withdrawal turns AI off');
@@ -264,7 +264,7 @@ reset role;
 
 select pg_temp.login('00000000-0000-4000-a000-0000000000e1', 'e1@example.test');
 set local role authenticated;
-insert into consents (purpose, granted, text_version) values ('ai', true, '2026-11');
+insert into consents (purpose, granted, text_version) values ('ai', true, '2026-12-29');
 select is(ai_allowed('00000000-0000-4000-a000-0000000000e1'), false, 'a free coach''s athlete gets no AI, even with the grant and consent');
 reset role;
 
