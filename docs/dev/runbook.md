@@ -23,7 +23,7 @@ Day-to-day running of the live app. How it works: [backend.md](backend.md).
 |---|---|---|
 | `SUPABASE_ACCESS_TOKEN` | secret | `supabase-deploy.yml` |
 | `SUPABASE_DB_PASSWORD` | secret | `supabase-deploy.yml` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | secrets, for sign-in with Google: a web client in Google Cloud whose redirect address is `https://PROJECT_REF.supabase.co/auth/v1/callback` | `supabase-deploy.yml` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | secrets, for sign-in with Google: a web client in Google Cloud whose redirect address is `https://PROJECT_REF.supabase.co/auth/v1/callback`. Run the job by hand after saving them | `supabase-deploy.yml` |
 | `PLAN_EMAIL` | secret, the account whose plan the next run of that job changes | `set-plan.yml` |
 | `SMTP_USER`, `SMTP_PASS` | secrets, optional: the mailbox for email reminders | `supabase-deploy.yml` |
 | `GROQ_API_KEY` | secret, optional: the key for AI text | `supabase-deploy.yml` |

@@ -116,4 +116,14 @@ describe('the sign-in page', () => {
     expect(screen.getByRole('status').textContent).toMatch(/Google did not sign you in/)
     await waitFor(() => expect(location.search + location.hash).toBe(''))
   })
+
+  it('can be used again after Back from Google', async () => {
+    show()
+    const google = screen.getByRole('button', { name: 'Continue with Google' }) as HTMLButtonElement
+    fireEvent.click(google)
+    await new Promise((done) => setTimeout(done, 0))
+    expect(google.disabled).toBe(true)
+    fireEvent(window, new Event('pageshow'))
+    expect(google.disabled).toBe(false)
+  })
 })

@@ -68,6 +68,13 @@ export function SignInPage() {
     field.current?.focus()
   }, [step])
 
+  // Back from Google's page, a browser may show this one as it was left: busy.
+  useEffect(() => {
+    const shownAgain = () => setBusy(false)
+    addEventListener('pageshow', shownAgain)
+    return () => removeEventListener('pageshow', shownAgain)
+  }, [])
+
   const fail = (text: string) => {
     setError(text)
     field.current?.focus()

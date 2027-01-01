@@ -84,7 +84,7 @@ export function Intro({ account }: { account: Account }) {
   const last = at === pages.length - 1
   const close = () => useAccount.setState({ intro: false })
   return (
-    <main className={styles.page} data-register={coach ? 'coach' : 'athlete'} data-look={'look' in page ? page.look : 'notebook'}>
+    <main id="main" tabIndex={-1} className={styles.page} data-register={coach ? 'coach' : 'athlete'} data-look={'look' in page ? page.look : 'notebook'}>
       {coach ? (
         <div className={styles.tabs} aria-hidden="true">
           {COACH.map((p, i) => (
