@@ -17,8 +17,9 @@ import { supabase } from './session.ts'
 import { useSyncStatus } from './sync/syncStatus.ts'
 
 /**
- * The wording in src/ai/ConsentCopy.tsx: a new wording needs a new version. '2026-11' wrongly said nothing leaves
- * the device, and '2026-12' named other providers than Groq.
+ * The wording in src/ai/ConsentCopy.tsx: a new wording needs a new version, here and in the database
+ * (docs/dev/backend.md, "AI"). '2026-11' wrongly said nothing leaves the device, and '2026-12' named other
+ * providers than Groq.
  */
 const AI_CONSENT_VERSION = '2026-12-29'
 

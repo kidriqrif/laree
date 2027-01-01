@@ -86,7 +86,7 @@ The `ai` function (`supabase/functions/ai/`):
 
 **Turning AI off for everyone.** Delete the GitHub secret `GROQ_API_KEY`, or the next deploy sets it again, then run `npx supabase secrets unset GROQ_API_KEY --project-ref REF`: the function then refuses every request, also from people still on an older version of the app. Set `aiOffered` (`src/ai/offered.ts`) to `false` to hide the switches, summaries and suggestions.
 
-**Changing the consent text.** Give `AI_CONSENT_VERSION` (`src/live/aiConsent.ts`) a new value, and add a migration with `select private.ask_ai_again('NEW_VERSION');`. It withdraws every yes to another wording and turns those people's switch off, so they are asked again.
+**Changing the consent text.** Give `AI_CONSENT_VERSION` (`src/live/aiConsent.ts`) a new value, and add a migration that replaces `private.ai_wording()` with one that returns it, then runs `select private.ask_ai_again();`. The server refuses AI for a yes to any other wording, and the second call withdraws every yes to another wording and turns those people's switch off, so they are asked again.
 
 Groq is the only provider, and the consent text and the privacy page name it. Before changing it, read the new company's terms on health data and on apps open to people from 13, change both texts, and look up who really runs the model: a free model on OpenRouter runs on another company's terms. Google's bar apps that under-18s are likely to use, and NVIDIA's trial terms bar production use and health data.
 
