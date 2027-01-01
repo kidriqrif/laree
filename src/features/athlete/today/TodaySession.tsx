@@ -201,8 +201,9 @@ export function TomorrowRows({ items, planned }: { items: readonly PlannedItem[]
               <span className={styles.rowMain}>
                 <span className={styles.rowTitle}>{sessionName(w.title, w.sport)}</span>
                 <span className={styles.rowMeta}>
-                  {sportName(w.sport)}, {f}
-                  {w.keySession ? ', Key session' : ''}
+                  <span className={styles.sportWord}>{sportName(w.sport)}, </span>
+                  {f}
+                  {w.keySession ? <span className={styles.sportWord}>, Key session</span> : null}
                 </span>
               </span>
               <IconChevronRight size={20} className={styles.chev} />

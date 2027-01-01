@@ -2,14 +2,15 @@ import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
 import { aiOffered } from '../../../ai/offered.ts'
 import { ATHLETES, personName } from '../../../app/people.ts'
+import { useDark } from '../../../app/theme.ts'
 import { isLive } from '../../../app/mode.ts'
 import { useViewer } from '../../../app/viewer.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { now, timeZone } from '../../../domain/time.ts'
 import type { ThemePreference } from '../../../domain/types.ts'
-import { Button, Card, SPORT_LABEL } from '../../../ui/core/index.ts'
-import { SegmentedControl } from '../../../ui/form/index.ts'
+import { Button, Card, Fold, SPORT_LABEL } from '../../../ui/core/index.ts'
+import { SegmentedControl, Switch } from '../../../ui/form/index.ts'
 import { showToast } from '../../../ui/overlay/index.ts'
 import { Avatar } from '../../../app/Avatar.tsx'
 import { PhotoButtons } from '../../shared/photo/PhotoButtons.tsx'
@@ -66,6 +67,7 @@ export default function MePage() {
   const info = ATHLETES.find((a) => a.id === athleteId)
   const theme: ThemePreference = data.settings[athleteId]?.theme ?? 'light'
   const today = currentDay()
+  const dark = useDark(athleteId)
   const [themeError, setThemeError] = useState('')
 
   const changeTheme = (id: string) => {
@@ -90,7 +92,10 @@ export default function MePage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Me</h1>
+      <div className={styles.head}>
+        <h1 className={styles.title}>Me</h1>
+        <Switch label="Dark mode" isSelected={dark} onChange={(on) => changeTheme(on ? 'dark' : 'light')} />
+      </div>
       <nav aria-label="On this page">
         <ul className={styles.index}>
           {SECTIONS.map(([id, label]) => (
@@ -103,10 +108,7 @@ export default function MePage() {
         </ul>
       </nav>
 
-      <section id="me-profile" tabIndex={-1} className={styles.section} aria-labelledby="me-profile-h">
-        <h2 id="me-profile-h" className={styles.h}>
-          Profile
-        </h2>
+      <Fold id="me-profile-h" title="Profile" sectionId="me-profile" className={styles.section} headClassName={styles.h}>
         <Card>
           <div className={styles.row}>
             <Avatar id={athleteId} name={personName(athleteId)} size={64} own />
@@ -139,12 +141,9 @@ export default function MePage() {
             ) : null}
           </dl>
         </Card>
-      </section>
+      </Fold>
 
-      <section id="me-thresholds" tabIndex={-1} className={styles.section} aria-labelledby="me-thresholds-h">
-        <h2 id="me-thresholds-h" className={styles.h}>
-          Thresholds
-        </h2>
+      <Fold id="me-thresholds-h" title="Thresholds" sectionId="me-thresholds" className={styles.section} headClassName={styles.h}>
         <p className={styles.sub}>{coached ? 'Coach sets these. ' : ''}They decide your zones and how hard a session counts.</p>
         <ul className={styles.list}>
           {kindsFor(athlete.sports).map((k) => {
@@ -198,12 +197,9 @@ export default function MePage() {
             )
           })}
         </ul>
-      </section>
+      </Fold>
 
-      <section id="me-data-in" tabIndex={-1} className={styles.section} aria-labelledby="me-data-h">
-        <h2 id="me-data-h" className={styles.h}>
-          Data in and out
-        </h2>
+      <Fold id="me-data-h" title="Data in and out" sectionId="me-data-in" className={styles.section} headClassName={styles.h}>
         <Card>
           <ul className={styles.list}>
             <li className={styles.row}>
@@ -238,18 +234,15 @@ export default function MePage() {
             )}
           </ul>
         </Card>
-      </section>
+      </Fold>
 
       {aiOffered ? (
-        <section id="me-ai" tabIndex={-1} className={styles.section} aria-label="AI summaries">
+        <Fold id="me-ai-h" title="AI summaries" sectionId="me-ai" className={styles.section} headClassName={styles.h}>
           <AiSection athleteId={athleteId} />
-        </section>
+        </Fold>
       ) : null}
 
-      <section id="me-preferences" tabIndex={-1} className={styles.section} aria-labelledby="me-pref-h">
-        <h2 id="me-pref-h" className={styles.h}>
-          Preferences
-        </h2>
+      <Fold id="me-pref-h" title="Preferences" sectionId="me-preferences" className={styles.section} headClassName={styles.h}>
         <Card>
           <div className={styles.list}>
             <SegmentedControl
@@ -275,7 +268,7 @@ export default function MePage() {
             ) : null}
           </div>
         </Card>
-      </section>
+      </Fold>
 
       {isLive ? (
         <Suspense fallback={null}>
@@ -283,17 +276,14 @@ export default function MePage() {
           <AccountPanel headingId="me-account" />
         </Suspense>
       ) : (
-        <section id="me-prototype" tabIndex={-1} className={styles.section} aria-labelledby="me-proto-h">
-          <h2 id="me-proto-h" className={styles.h}>
-            Prototype
-          </h2>
+        <Fold id="me-proto-h" title="Prototype" sectionId="me-prototype" className={styles.section} headClassName={styles.h}>
           <p className={styles.sub}>Laree is a prototype with made-up data kept on this device.</p>
           <div className={styles.actions}>
             <Link className={styles.link} to="/reset">
               Reset demo data
             </Link>
           </div>
-        </section>
+        </Fold>
       )}
     </div>
   )

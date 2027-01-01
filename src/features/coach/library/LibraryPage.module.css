@@ -96,4 +96,30 @@
     color: var(--color-text-muted);
     font-size: var(--text-sm);
   }
+
+  @media (width < 40rem) {
+    .count {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .list {
+      gap: 0;
+    }
+
+    .item {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      padding: 0;
+      border-width: 0 0 var(--hairline);
+      border-radius: 0;
+    }
+
+    .itemLink {
+      text-decoration: none;
+    }
+  }
 }

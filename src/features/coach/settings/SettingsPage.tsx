@@ -9,7 +9,7 @@ import { useCoachReadOnly } from '../../../app/useCoachReadOnly.ts'
 import { selectAiState } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import type { ThemePreference } from '../../../domain/types.ts'
-import { Button } from '../../../ui/core/index.ts'
+import { Button, Fold } from '../../../ui/core/index.ts'
 import { SegmentedControl, Switch } from '../../../ui/form/index.ts'
 import { showToast } from '../../../ui/overlay/index.ts'
 import styles from './SettingsPage.module.css'
@@ -93,7 +93,7 @@ export default function SettingsPage() {
   return (
     <div className={styles.page} data-readonly={readOnly ? 'true' : undefined}>
       <header className={styles.head}>
-        <h1 className={styles.title}>Settings</h1>
+        <h1 className={styles.title} data-page>Settings</h1>
         <p className={styles.hint}>Set up how Laree works for you on this device.</p>
       </header>
 
@@ -113,10 +113,7 @@ export default function SettingsPage() {
         </nav>
 
         <div className={styles.sheet}>
-          <section className={styles.section} aria-labelledby="settings-units">
-            <h2 id="settings-units" tabIndex={-1} className={styles.sectionTitle}>
-              Units
-            </h2>
+          <Fold id="settings-units" title="Units" className={styles.section} headClassName={styles.sectionTitle}>
             <dl className={styles.rows}>
               <div className={styles.row}>
                 <dt>Units</dt>
@@ -126,12 +123,9 @@ export default function SettingsPage() {
                 </dd>
               </div>
             </dl>
-          </section>
+          </Fold>
 
-          <section className={styles.section} aria-labelledby="settings-theme">
-            <h2 id="settings-theme" tabIndex={-1} className={styles.sectionTitle}>
-              Theme
-            </h2>
+          <Fold id="settings-theme" title="Theme" className={styles.section} headClassName={styles.sectionTitle}>
             <dl className={styles.rows}>
               <div className={styles.row}>
                 <dt>Theme</dt>
@@ -141,17 +135,13 @@ export default function SettingsPage() {
                     options={THEMES.map((t) => ({ id: t.id, label: t.label }))}
                     value={coach.theme}
                     onChange={chooseTheme}
-                    isDisabled={readOnly}
                   />
                 </dd>
               </div>
             </dl>
-          </section>
+          </Fold>
 
-          <section className={styles.section} aria-labelledby="settings-keyboard">
-            <h2 id="settings-keyboard" tabIndex={-1} className={styles.sectionTitle}>
-              Keyboard
-            </h2>
+          <Fold id="settings-keyboard" title="Keyboard" className={styles.section} headClassName={styles.sectionTitle}>
             <dl className={styles.rows}>
               <div className={styles.row}>
                 <dt>Shortcuts</dt>
@@ -174,14 +164,11 @@ export default function SettingsPage() {
                 </dd>
               </div>
             </dl>
-          </section>
+          </Fold>
 
           {/* Live, AI access is per athlete in Team, and each athlete agrees for themself. */}
           {isLive ? null : (
-            <section className={styles.section} aria-labelledby="settings-ai">
-              <h2 id="settings-ai" tabIndex={-1} className={styles.sectionTitle}>
-                AI consent
-              </h2>
+            <Fold id="settings-ai" title="AI consent" className={styles.section} headClassName={styles.sectionTitle}>
               <p className={styles.hint}>
                 AI runs for an athlete only when both the athlete and Coach have turned it on. Coach can never turn it on for an athlete.
               </p>
@@ -220,7 +207,7 @@ export default function SettingsPage() {
                   </tbody>
                 </table>
               </div>
-            </section>
+            </Fold>
           )}
 
           {isLive ? (
@@ -229,10 +216,7 @@ export default function SettingsPage() {
               <AccountPanel headingId="settings-account" />
             </Suspense>
           ) : (
-            <section className={styles.section} aria-labelledby="settings-prototype">
-              <h2 id="settings-prototype" tabIndex={-1} className={styles.sectionTitle}>
-                Prototype
-              </h2>
+            <Fold id="settings-prototype" title="Prototype" className={styles.section} headClassName={styles.sectionTitle}>
               <dl className={styles.rows}>
                 <div className={styles.row}>
                   <dt>Demo data</dt>
@@ -244,7 +228,7 @@ export default function SettingsPage() {
                   </dd>
                 </div>
               </dl>
-            </section>
+            </Fold>
           )}
         </div>
       </div>

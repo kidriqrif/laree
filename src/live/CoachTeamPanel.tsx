@@ -6,6 +6,7 @@ import { useLaree } from '../data/store.ts'
 import { EMAIL, coachRoom, useAccount } from './account.ts'
 import { pendingWrites, refreshAccount, supabase, syncNow } from './session.ts'
 import { useSyncStatus } from './sync/syncStatus.ts'
+import { Fold } from '../ui/core/Fold.tsx'
 import styles from './live.module.css'
 
 interface Sent {
@@ -129,10 +130,7 @@ export default function CoachTeamPanel({ headingId = 'team-h' }: { headingId?: s
   }
 
   return (
-    <section className={styles.form} aria-labelledby={headingId}>
-      <h2 id={headingId} tabIndex={-1} className={styles.title}>
-        Team
-      </h2>
+    <Fold id={headingId} title="Team" className={styles.form} headClassName={styles.title}>
       {room.premium ? null : (
         <p className={styles.card}>
           Free coach plan: {room.used} {room.used === 1 ? 'athlete' : 'athletes'} and {open} open{' '}
@@ -228,6 +226,6 @@ export default function CoachTeamPanel({ headingId = 'team-h' }: { headingId?: s
       <p role="status" className={styles.message}>
         {message}
       </p>
-    </section>
+    </Fold>
   )
 }

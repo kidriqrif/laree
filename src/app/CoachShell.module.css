@@ -161,6 +161,10 @@
     background: var(--color-surface-sunken);
   }
 
+  .dark {
+    padding-inline: var(--space-3);
+  }
+
   .footerButton:hover {
     background: var(--color-surface-sunken);
   }
@@ -218,10 +222,8 @@
 
   .readOnly {
     margin: var(--space-4) var(--space-4) 0;
-    padding: var(--space-2) var(--space-3);
     max-inline-size: none;
-    border: var(--hairline) solid var(--color-rule-strong);
-    background: var(--color-surface);
+    color: var(--color-text-muted);
     font-size: var(--text-sm);
   }
 
@@ -283,6 +285,25 @@
   @media (forced-colors: active) {
     .item[aria-current="page"]::before {
       background: Highlight;
+    }
+  }
+
+  @media (width < 40rem) {
+    /* The top bar already names the page, and the shell already has a gutter. */
+    .main h1[data-page] {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .main.main > * {
+      padding: 0;
+    }
+
+    .readOnly {
+      margin-block-start: var(--space-2);
     }
   }
 }

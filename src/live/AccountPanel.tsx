@@ -6,6 +6,7 @@ import { OwnTraining } from './OwnTraining.tsx'
 import { CONSENT_NOT_RECORDED, deleteMyAccount, exportMyData, saveBlob } from './privacy.ts'
 import { pendingWrites, signOut, syncNow } from './session.ts'
 import { useSyncStatus } from './sync/syncStatus.ts'
+import { Fold } from '../ui/core/Fold.tsx'
 import styles from './live.module.css'
 
 const timeFmt = new Intl.DateTimeFormat('en-MY', { hour: 'numeric', minute: '2-digit' })
@@ -64,10 +65,7 @@ export default function AccountPanel({ headingId = 'account-h' }: { headingId?: 
   }
 
   return (
-    <section className={styles.form} aria-labelledby={headingId}>
-      <h2 id={headingId} tabIndex={-1} className={styles.title}>
-        Account
-      </h2>
+    <Fold id={headingId} title="Account" className={styles.form} headClassName={styles.title}>
       <div className={styles.card}>
         <p>
           Signed in as <strong>{account.email}</strong>
@@ -168,6 +166,6 @@ export default function AccountPanel({ headingId = 'account-h' }: { headingId?: 
       <button type="button" className={styles.primary} disabled={busy} onClick={() => void leave()}>
         {confirming ? 'Sign out anyway' : 'Sign out'}
       </button>
-    </section>
+    </Fold>
   )
 }

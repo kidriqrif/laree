@@ -22,10 +22,10 @@
  * - Needs attention comes before the roster: it is the answer to the page's question, and with a
  *   long roster it would otherwise sit below the fold, out of sight on a phone.
  */
-import { useMemo, useRef, useSyncExternalStore } from 'react'
+import { Fragment, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, FocusEvent, ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { tabColour } from '../../../app/people.ts'
+import { groupOf, inGroups, tabColour } from '../../../app/people.ts'
 import { Avatar } from '../../../app/Avatar.tsx'
 import { useHotkeys, useHotkeysContext } from '../../../app/keyboard/index.ts'
 import { useCoachReadOnly } from '../../../app/useCoachReadOnly.ts'
@@ -39,7 +39,7 @@ import { formBand } from '../../../domain/metrics/fitness.ts'
 import { PHASE_LABEL } from '../../../domain/plan.ts'
 import { WEEKDAYS, weekdayIndex, weekOfDay } from '../../../domain/time.ts'
 import type { Sport } from '../../../domain/types.ts'
-import { SportGlyph, StatusGlyph } from '../../../ui/core/index.ts'
+import { Button, SportGlyph, StatusGlyph } from '../../../ui/core/index.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { SeverityGlyph } from '../../../ui/core/SeverityGlyph.tsx'
 import type { SportKey } from '../../../ui/core/index.ts'
@@ -64,6 +64,7 @@ import {
   teamStatus,
 } from './roster.ts'
 import type { AttentionItem, RosterEntry, RosterSort, SortColumn, TeamStatus } from './roster.ts'
+import { GroupsDialog } from './GroupsDialog.tsx'
 import styles from './OverviewPage.module.css'
 
 /** A check-in gap this many days long gets the caution colour. */
@@ -116,6 +117,7 @@ function AthleteCell({ e }: { e: RosterEntry }) {
       <span data-roster-row={e.id} className={styles.name}>
         {e.name}
       </span>
+      {groupOf(e.id) ? <span className={styles.date}>{groupOf(e.id)}</span> : null}
       {e.error ? <span className={styles.caution}>Data unreadable</span> : null}
     </span>
   )
@@ -305,9 +307,11 @@ const NO_ATHLETES = (
 /** The team as names and pictures, in roster order. */
 function Names({ entries }: { entries: RosterEntry[] }) {
   if (entries.length === 0) return <p className={styles.empty}>{NO_ATHLETES}</p>
-  return (
-    <ul className={styles.names} aria-label="Athletes">
-      {entries.map((e) => (
+  return inGroups(entries).map((g) => (
+    <Fragment key={g.name ?? ''}>
+      {g.name ? <h2 className={styles.groupName}>{g.name}</h2> : null}
+      <ul className={styles.names} aria-label={g.name ?? 'Athletes'}>
+      {g.people.map((e) => (
         <li key={e.id}>
           <Link to={`/coach/athlete/${e.id}`} className={styles.person} style={{ '--tab': tabColour(e.id) } as CSSProperties} data-roster-row={e.id}>
             <Avatar id={e.id} name={e.name} size={40} />
@@ -316,8 +320,9 @@ function Names({ entries }: { entries: RosterEntry[] }) {
           </Link>
         </li>
       ))}
-    </ul>
-  )
+      </ul>
+    </Fragment>
+  ))
 }
 
 function Stack({ entries }: { entries: RosterEntry[] }) {
@@ -485,6 +490,7 @@ export default function OverviewPage() {
   const setPref = useLaree((s) => s.setPref)
   const numbers = useLaree((s) => s.data.prefs[NUMBERS_PREF] === true)
   const readOnly = useCoachReadOnly()
+  const [grouping, setGrouping] = useState(false)
   const width = useWidth()
   const navigate = useNavigate()
   const { singleKeysEnabled } = useHotkeysContext()
@@ -566,8 +572,9 @@ export default function OverviewPage() {
   return (
     <div className={styles.page} ref={root} onFocus={remember}>
       <header className={styles.header}>
-        <h1>Overview</h1>
+        <h1 data-page>Overview</h1>
         <p className={styles.date}>{date}</p>
+        {entries.length > 0 ? <Button variant="secondary" onPress={() => setGrouping(true)}>Groups</Button> : null}
         <Switch label="Show numbers" className={styles.numbers} isSelected={numbers} onChange={(on) => setPref(NUMBERS_PREF, on)} />
       </header>
 
@@ -630,6 +637,7 @@ export default function OverviewPage() {
           ) : null}
         </>
       )}
+      {grouping ? <GroupsDialog onClose={() => setGrouping(false)} /> : null}
     </div>
   )
 }

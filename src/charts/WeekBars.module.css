@@ -105,4 +105,15 @@
     .track { border: 1px solid CanvasText; }
     .fill, .due { forced-color-adjust: none; }
   }
+
+  @media (width < 40rem) {
+    /* The one figure stays. The sports are listed under Week total. */
+    .rows {
+      display: none;
+    }
+
+    .head {
+      margin: 0;
+    }
+  }
 }

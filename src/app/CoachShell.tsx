@@ -1,11 +1,12 @@
 /* oxlint-disable jsx-a11y/no-redundant-roles -- role="list" keeps list semantics in Safari when list-style is none */
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Link, Outlet, useLocation, useParams } from 'react-router'
 import { selectHasCheckedIn, selectOpenFlagCount, currentDay } from '../data/selectors.ts'
 import { useLaree } from '../data/store.ts'
 import type { AthleteId } from '../domain/types.ts'
 import { Logo } from '../ui/brand/Logo.tsx'
 import { EmptyState } from '../ui/core/index.ts'
+import { Switch } from '../ui/form/index.ts'
 import {
   IconAnalytics,
   IconCalendar,
@@ -23,15 +24,19 @@ import {
 import { useRouteTitle } from './AppFrame.tsx'
 import { Avatar } from './Avatar.tsx'
 import { CoachKeyboard, describeKeys, useKeyboardDialogs } from './keyboard/index.ts'
-import { ATHLETES, isAthleteId, setNicknames, TEAM } from './people.ts'
+import { ATHLETES, inGroups, isAthleteId, setCoachNames, TEAM } from './people.ts'
+import { useDark } from './theme.ts'
 import { Toasts } from './Toasts.tsx'
 import { useViewer } from './viewer.ts'
 import styles from './CoachShell.module.css'
 
 // Before any screen draws: this follows the store ahead of the components that read the names.
-const followNicknames = () => setNicknames(useLaree.getState().data.settings['coach']?.nicknames)
-followNicknames()
-useLaree.subscribe(followNicknames)
+const followNames = () => {
+  const coach = useLaree.getState().data.settings['coach']
+  setCoachNames(coach?.nicknames, coach?.groups)
+}
+followNames()
+useLaree.subscribe(followNames)
 
 interface RailItem {
   to: string
@@ -96,6 +101,9 @@ function Shell() {
   useViewer((s) => s.coachAthleteId + s.rosterKey)
   // Nor do the names in it: this changes with them.
   useLaree((s) => s.data.settings['coach']?.nicknames)
+  useLaree((s) => s.data.settings['coach']?.groups)
+  const dark = useDark('coach')
+  const setSettings = useLaree((s) => s.setSettings)
   const section = useRouteTitle()
   // The Sections menu is open for one pathname only, so it closes when the coach moves on.
   const [openFor, setOpenFor] = useState<string | null>(null)
@@ -157,22 +165,27 @@ function Shell() {
           <ul role="list" className={styles.list}>
             {TOP.map((i) => link(i))}
             <li>
-              <p className={styles.group} data-label>
-                Athletes
-              </p>
-              <ul role="list" className={styles.list}>
-                {TEAM.map((a, i) =>
-                  link(
-                    {
-                      to: `/coach/athlete/${a.id}`,
-                      label: a.name,
-                      icon: <Avatar id={a.id} name={a.name} />,
-                      hint: `g ${i + 1}`,
-                    },
-                    <AthleteMarks id={a.id} />,
-                  ),
-                )}
-              </ul>
+              {TEAM.length === 0 ? <p className={styles.group}>Athletes</p> : null}
+              {inGroups(TEAM).map((g) => (
+                <Fragment key={g.name ?? ''}>
+                  <p className={styles.group} data-label>
+                    {g.name ?? 'Athletes'}
+                  </p>
+                  <ul role="list" className={styles.list} aria-label={g.name}>
+                    {g.people.map((a) =>
+                      link(
+                        {
+                          to: `/coach/athlete/${a.id}`,
+                          label: a.name,
+                          icon: <Avatar id={a.id} name={a.name} />,
+                          hint: `g ${TEAM.indexOf(a) + 1}`,
+                        },
+                        <AthleteMarks id={a.id} />,
+                      ),
+                    )}
+                  </ul>
+                </Fragment>
+              ))}
             </li>
             {BOTTOM.map((i) =>
               i.to === '/coach/check-ins'
@@ -190,6 +203,12 @@ function Shell() {
             {ATHLETES.length > TEAM.length ? link({ to: '/athlete/today', label: 'My training', icon: <IconToday size={24} /> }) : null}
           </ul>
           <div className={styles.footer}>
+            <Switch
+              label="Dark mode"
+              className={styles.dark}
+              isSelected={dark}
+              onChange={(on) => setSettings('coach', { theme: on ? 'dark' : 'light' })}
+            />
             <button type="button" className={styles.footerButton} onClick={openHelp}>
               <span className={styles.glyph}>
                 <IconKeyboard size={24} />
@@ -204,7 +223,7 @@ function Shell() {
         <div className={styles.content}>
           {isOn('/coach/calendar') ? null : (
             <p className={styles.readOnly} role="note">
-              On a small touch screen you can plan in Calendar. Edit everything else on a wider screen or with a mouse.
+              To change things on a small touch screen, use Calendar.
             </p>
           )}
           <main id="main" tabIndex={-1} className={styles.main}>

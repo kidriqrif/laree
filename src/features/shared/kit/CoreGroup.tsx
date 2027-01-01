@@ -3,6 +3,7 @@ import {
   Button,
   buttonClass,
   Card,
+  Fold,
   Chip,
   CountBadge,
   EmptyState,
@@ -208,6 +209,14 @@ export function CoreGroup() {
           <Card flush>
             <p style={{ margin: 0, padding: 'var(--space-2)' }}>Holds a table or list edge to edge.</p>
           </Card>
+        </State>
+      </Specimen>
+
+      <Specimen name="Fold" covers={['Fold']} from={FROM} note="A part of a page. On a phone it is one row that opens on a tap.">
+        <State label="Default">
+          <Fold id="kit-fold" title="Streak" note="3 weeks">
+            <p>Best: 7 weeks</p>
+          </Fold>
         </State>
       </Specimen>
 
