@@ -175,4 +175,14 @@
       align-items: start;
     }
   }
+
+  @media (width < 40rem) {
+    .index {
+      display: none;
+    }
+
+    .sheet {
+      --fold-gap: 0px;
+    }
+  }
 }

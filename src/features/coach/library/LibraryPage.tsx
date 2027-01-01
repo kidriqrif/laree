@@ -7,7 +7,7 @@ import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { dayToIso } from '../../../domain/time.ts'
 import type { Sport, WorkoutTemplate } from '../../../domain/types.ts'
-import { Button, Chip, EmptyState, IconButton, SportMark } from '../../../ui/core/index.ts'
+import { Button, Chip, EmptyState, Fold, IconButton, SportMark } from '../../../ui/core/index.ts'
 import { IconCopy, IconTrash } from '../../../ui/icons/index.ts'
 import { SegmentedControl, TextField } from '../../../ui/form/index.ts'
 import { DataTable } from '../../../ui/data/index.ts'
@@ -24,9 +24,9 @@ type DurationFilter = 'all' | 'short' | 'mid' | 'long'
 
 const SPORTS: { id: SportFilter; label: string }[] = [
   { id: 'all', label: 'All sports' },
-  { id: 'swim', label: 'Swim' },
-  { id: 'bike', label: 'Bike' },
   { id: 'run', label: 'Run' },
+  { id: 'bike', label: 'Bike' },
+  { id: 'swim', label: 'Swim' },
   { id: 'strength', label: 'Strength' },
 ]
 
@@ -224,7 +224,7 @@ export default function LibraryPage() {
   return (
     <div className={styles.page}>
       <header className={styles.head}>
-        <h1 className={styles.title}>Library</h1>
+        <h1 className={styles.title} data-page>Library</h1>
         {readOnly ? null : newButton}
       </header>
 
@@ -237,27 +237,29 @@ export default function LibraryPage() {
         />
       ) : (
         <>
-          <div className={styles.filters}>
-            <SegmentedControl
-              ariaLabel="Sport"
-              options={SPORTS}
-              value={sport}
-              onChange={(id) => setParam('sport', id === 'all' ? null : id)}
-            />
-            <SegmentedControl
-              ariaLabel="Duration"
-              options={DURATIONS.map((d) => ({ id: d.id, label: d.label }))}
-              value={dur}
-              onChange={(id) => setParam('dur', id === 'all' ? null : id)}
-            />
-            <TextField
-              className={styles.search}
-              label="Search"
-              type="search"
-              value={q}
-              onChange={(v) => setParam('q', v || null)}
-            />
-          </div>
+          <Fold bare id="filters" title="Filter" note={`${rows.length} ${rows.length === 1 ? 'workout' : 'workouts'}`}>
+            <div className={styles.filters}>
+              <SegmentedControl
+                ariaLabel="Sport"
+                options={SPORTS}
+                value={sport}
+                onChange={(id) => setParam('sport', id === 'all' ? null : id)}
+              />
+              <SegmentedControl
+                ariaLabel="Duration"
+                options={DURATIONS.map((d) => ({ id: d.id, label: d.label }))}
+                value={dur}
+                onChange={(id) => setParam('dur', id === 'all' ? null : id)}
+              />
+              <TextField
+                className={styles.search}
+                label="Search"
+                type="search"
+                value={q}
+                onChange={(v) => setParam('q', v || null)}
+              />
+            </div>
+          </Fold>
           <output className={styles.count} aria-live="polite">
             {rows.length} {rows.length === 1 ? 'workout' : 'workouts'}
           </output>

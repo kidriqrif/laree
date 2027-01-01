@@ -76,7 +76,7 @@ export interface Swatch {
 }
 
 export const BRAND_COLOURS: { name: string; hex: string; role: string; text: 'ink' | 'paper'; token: string }[] = [
-  { name: 'Track', hex: '#0A5BC4', role: 'The l, the icon tile, swimming and the focus ring.', text: 'paper', token: '--palette-track' },
+  { name: 'Track', hex: '#0A5BC4', role: 'The l, the icon tile, running and the focus ring.', text: 'paper', token: '--palette-track' },
   { name: 'Track ink', hex: '#084A9F', role: 'Links and blue text on paper.', text: 'paper', token: '--palette-track-ink' },
   { name: 'Track light', hex: '#7DB2FF', role: 'The l on dark grounds.', text: 'ink', token: '--palette-track-light' },
   { name: 'Sun', hex: '#FFD83D', role: 'Highlights. Always paired with ink.', text: 'ink', token: '--palette-sun' },
@@ -104,9 +104,9 @@ export const SEMANTIC: Swatch[] = [
 ]
 
 export const SPORTS: { name: string; light: string; dark: string; cue: string }[] = [
-  { name: 'Swim', light: '#0A5BC4', dark: '#6AA8FF', cue: 'Wave glyph and the word Swim' },
+  { name: 'Run', light: '#0A5BC4', dark: '#6AA8FF', cue: 'Foot glyph and the word Run' },
   { name: 'Bike', light: '#0B7A4B', dark: '#4FC58D', cue: 'Wheel glyph and the word Bike' },
-  { name: 'Run', light: '#CF2E1D', dark: '#FF7A66', cue: 'Foot glyph and the word Run' },
+  { name: 'Swim', light: '#0B7285', dark: '#5CCFE0', cue: 'Wave glyph and the word Swim' },
   { name: 'Strength', light: '#4F576C', dark: '#A0A8BD', cue: 'Weight glyph and the word Strength' },
 ]
 

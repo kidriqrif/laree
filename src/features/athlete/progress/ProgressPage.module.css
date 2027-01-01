@@ -152,4 +152,20 @@
     border-radius: var(--radius-card);
     font-size: var(--text-sm);
   }
+
+  @media (width < 40rem) {
+    .page {
+      --fold-gap: var(--space-5);
+
+      gap: var(--space-5);
+    }
+
+    .more summary {
+      min-block-size: var(--target-min);
+      align-content: center;
+      color: var(--color-link);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+  }
 }

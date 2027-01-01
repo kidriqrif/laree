@@ -97,11 +97,11 @@ describe('the people and the plan', () => {
       return r ? [r.priority, week(r.day) - 17] : null;
     };
     expect(at('amir-teluk-half')).toEqual(['A', 10]);
-    expect(at('amir-tasik-olympic')).toEqual(['B', 4]);
+    expect(at('amir-tasik-10k')).toEqual(['B', 4]);
     expect(at('danial-kota-marathon')).toEqual(['A', 12]);
     expect(at('danial-bukit-half')).toEqual(['B', 6]);
-    expect(at('irfan-cameron-gran-fondo')).toEqual(['A', 9]);
-    expect(at('irfan-bukit-tinggi-hill-climb')).toEqual(['C', 3]);
+    expect(at('irfan-cameron-half')).toEqual(['A', 9]);
+    expect(at('irfan-bukit-tinggi-hill-run')).toEqual(['C', 3]);
     for (const race of seed.races) {
       expect(week(race.day)).toBeLessThanOrEqual(seed.planLastWeek);
       const raceWeek = week(race.day);
@@ -184,9 +184,9 @@ describe('badges and streaks (gamification.md 4.5)', () => {
   const awardsOf = (id: AthleteId) =>
     badges(input(seed, id)).map((b) => `${b.key}@${week(b.earnedDay)}`).toSorted();
 
-  it('gives Amir 8 awards', () => {
+  it('gives Amir 7 awards', () => {
     expect(awardsOf('amir')).toEqual(
-      ['bike-100@1', 'check-in-7@1', 'swim-5@2', 'easy-lap@4', 'first-brick@6', 'coach-kudos@6', 'new-threshold@9', 'full-lap@10'].toSorted(),
+      ['check-in-7@1', 'swim-5@3', 'easy-lap@4', 'first-brick@6', 'coach-kudos@6', 'new-threshold@9', 'full-lap@10'].toSorted(),
     );
   });
 
@@ -201,7 +201,7 @@ describe('badges and streaks (gamification.md 4.5)', () => {
   });
 
   it('seeds the same awards as the badge list, none in week 17', () => {
-    expect(seed.badges).toHaveLength(18);
+    expect(seed.badges).toHaveLength(17);
     for (const b of seed.badges) expect(week(b.earnedDay)).toBeLessThan(17);
   });
 
@@ -285,7 +285,7 @@ describe('other days of the week', () => {
     for (const today of [112, 113, 115]) {
       const s = generateSeed({ today });
       expect(s.activities.every((a) => a.day < today)).toBe(true);
-      expect(s.badges).toHaveLength(18);
+      expect(s.badges).toHaveLength(17);
       const open = IDS.flatMap((id) => s.flagsState[id]!.flags).filter((f) => f.status !== 'resolved');
       expect(open.some((f) => f.ruleId === 'form-deep' && f.status === 'open')).toBe(true);
     }

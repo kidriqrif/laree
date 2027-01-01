@@ -158,6 +158,8 @@ The rail is always visible on coach routes at 1024 px and wider. Its order is fi
 - **Athlete in context.** Calendar, Season and Analytics show one athlete at a time. The rail links point to the id-less route. The screen resolves the last athlete viewed (Amir on a fresh device) and writes that id into the URL. Each of these screens has an athlete picker in its header (Amir | Danial | Irfan). The `[` and `]` keys step to the previous or next athlete.
 - **Last athlete viewed.** Any coach screen whose data belongs to one athlete updates it: the athlete summary, Calendar, Season, Analytics and the coach activity page.
 - **Jump to.** A "Jump to" field at the top of the rail (key `/`) finds athletes, sections, library workouts and races.
+- **Groups.** "Groups" on Overview puts athletes in groups, one each. Every list of athletes then shows them group by group, and "Also write for" has one switch per group.
+- **Dark mode.** A switch in the rail footer. Athletes have it at the top of Me.
 - **Keyboard help.** A "Keyboard" link in the rail footer opens the same overlay as `?`.
 
 ### 4.4 Coach under 1024 px
@@ -165,7 +167,8 @@ The rail is always visible on coach routes at 1024 px and wider. Its order is fi
 - The rail collapses into a top bar. It holds the Laree mark, the section name, the athlete picker where the screen has one, and a "Sections" button that opens the rail as a full-height menu.
 - Calendar becomes a notebook page: a tab per athlete, and a week of AM and PM boxes to write sessions in, such as `run 1.30`, `easy 6km` or `run 1.10, 15 x 1min` (what follows the comma becomes the coach's note). A tap on a session opens the editor, which can also move it to another day of the week. "Also write for" above the week adds each new session for the ticked athletes too, and "Give a copy to" in the editor does the same for one session. Every athlete gets their own copy.
 - Every other coach screen becomes a read-only stack. It shows the same data in the same priority order, in one column. Tables turn into stacked rows and charts go full width.
-- Editing is off on those screens. There is no drag and drop, no builder editing, no phase slider and no form. A banner at the top of the content says: "On a small touch screen you can plan in Calendar. Edit everything else on a wider screen or with a mouse."
+- Editing is off on those screens. There is no drag and drop, no builder editing, no phase slider and no form, apart from groups and dark mode. A line at the top of the content says: "To change things on a small touch screen, use Calendar."
+- On a phone (under 640 px) each page opens on the one thing it is for. The rest is folded into rows that open on a tap (`ui/core/Fold.tsx`), on the athlete side too.
 - Links and detail pages keep working, so the coach can read a flag or an activity on a phone.
 
 ### 4.5 Utility navigation

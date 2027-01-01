@@ -21,11 +21,12 @@ import {
 } from '../../../domain/time.ts'
 import type { Activity, Sport, WithheldSession } from '../../../domain/types.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
-import { Button, Chip, EmptyState, IconButton, SportMark, StatusChip } from '../../../ui/core/index.ts'
+import { Button, Chip, EmptyState, Fold, IconButton, SportMark, StatusChip } from '../../../ui/core/index.ts'
 import type { SportKey } from '../../../ui/core/index.ts'
 import { IconChevronLeft, IconChevronRight } from '../../../ui/icons/index.ts'
-import { sessionName, sportName, statusOf } from '../../shared/activity/format.ts'
+import { SPORT_OPTIONS, sessionName, sportName, statusOf } from '../../shared/activity/format.ts'
 import { WeeklyRecapPanel } from '../../shared/ai-panels/index.ts'
+import { usePhone } from '../../../app/useMedia.ts'
 import styles from './WeekPage.module.css'
 
 const SWIPE_PX = 60
@@ -81,18 +82,19 @@ function UnplannedRow({ activity }: { activity: Activity }) {
 }
 
 function DayRow({ day, today, raceNames, notPlanned }: { day: AthleteDay; today: number; raceNames: string[]; notPlanned: boolean }) {
+  const phone = usePhone()
   const empty = day.planned.length === 0 && day.withheld.length === 0 && day.unplanned.length === 0
   return (
     <li className={styles.day} data-today={day.day === today}>
       <h2 className={styles.dayHead}>
-        <span>{WEEKDAYS[weekdayIndex(day.day)]}</span>
+        <span>{phone ? WEEKDAYS[weekdayIndex(day.day)]?.slice(0, 3) : WEEKDAYS[weekdayIndex(day.day)]}</span>
         <span className={styles.dayMeta}>{fmtDay(day.day)}</span>
         <span className={styles.marks}>
           {day.day === today ? <strong className={styles.now}>Today</strong> : null}
           {raceNames.map((n) => (
             <Chip key={n}>Race day: {n}</Chip>
           ))}
-          {day.checkIn ? <span className={styles.dayMeta}>Checked in</span> : null}
+          {day.checkIn && !phone ? <span className={styles.dayMeta}>Checked in</span> : null}
         </span>
       </h2>
       {empty ? (
@@ -199,7 +201,8 @@ export default function WeekPage() {
       for (const p of d.planned) row(p.workout.sport).planned += p.workout.plannedDurationS
       for (const a of d.activities) row(a.sport).done += a.summary.durationS
     }
-    return [...m.entries()]
+    // Running first, as everywhere.
+    return SPORT_OPTIONS.flatMap(({ id }) => { const r = m.get(id); return r ? [[id, r] as const] : [] })
   }, [summary])
 
   const notes = summary.days.flatMap((d) =>
@@ -264,13 +267,10 @@ export default function WeekPage() {
         ))}
       </ol>
 
-      <section className={styles.totals} aria-labelledby="week-totals">
-        <h2 id="week-totals" className={styles.totalsHead}>
-          <span>Week total</span>
+      <Fold id="week-totals" title={<><span>Week total</span>
           {isPast && pct !== null ? (
             <StatusChip status={statusOf(bandOf(pct))} label={`${displayPct(pct)}%: ${BAND_LABELS[bandOf(pct)]}`} />
-          ) : null}
-        </h2>
+          ) : null}</>} className={styles.totals} headClassName={styles.totalsHead} note={fmtMinutesWords(summary.doneDurationS / 60)}>
         <dl className={styles.figures}>
           <div>
             <dt>Time done</dt>
@@ -301,19 +301,16 @@ export default function WeekPage() {
             ))}
           </ul>
         ) : null}
-      </section>
+      </Fold>
 
       {notes.length > 0 ? (
-        <section className={styles.totals} aria-labelledby="week-notes">
-          <h2 id="week-notes" className={styles.totalsHead}>
-            Coach&apos;s note
-          </h2>
+        <Fold id="week-notes" title="Coach&apos;s note" className={styles.totals} headClassName={styles.totalsHead} note={notes.length}>
           <ul className={styles.notes}>
             {notes.map((n) => (
               <li key={n.id}>{n.text}</li>
             ))}
           </ul>
-        </section>
+        </Fold>
       ) : null}
 
       {isPast ? <WeeklyRecapPanel athleteId={athleteId} weekStartDay={firstDay} /> : null}

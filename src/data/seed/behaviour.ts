@@ -36,28 +36,28 @@ const at = (pct: number): Directive => ({ pct });
 
 export const BEHAVIOUR: Record<AthleteId, Record<number, WeekBehaviour>> = {
   amir: {
-    1: { slots: { '4:swim': miss } },
+    1: { slots: { '4:run': miss } },
     2: { slots: { '1:run': at(72) } },
     3: { slots: { '5:bike': at(124) } },
     4: { slots: { '1:run': at(70) } },
-    5: { slots: { '5:bike': miss } },
+    5: { slots: { '5:bike': miss, '6:run': miss } },
     6: { slots: { '3:strength': at(70) } },
     7: { slots: { '6:run': at(128) } },
-    8: { slots: { '4:swim': at(72) } },
-    9: { slots: { '4:swim': miss } },
+    8: { slots: { '4:run': at(72) } },
+    9: { slots: { '4:run': miss } },
     10: {},
     11: { slots: { '1:run': miss } },
     12: { slots: { '3:strength': at(70) } },
-    13: { slots: { '5:bike': miss } },
+    13: { slots: { '5:bike': miss, '6:run': miss } },
     14: {
-      slots: { '2:bike': at(130), '5:bike': at(130) },
+      slots: { '2:run': at(130), '5:bike': at(130) },
       extras: [
-        { day: 0, sport: 'bike', startMinute: 360, durationMin: 150, intensity: 0.72, title: 'Bike: Extra long ride' },
-        { day: 4, sport: 'run', startMinute: 1080, durationMin: 50, intensity: 0.85, title: 'Run: Extra tempo' },
+        { day: 0, sport: 'bike', startMinute: 360, durationMin: 180, intensity: 0.75, title: 'Bike: Extra long ride' },
+        { day: 4, sport: 'run', startMinute: 1080, durationMin: 70, intensity: 0.87, title: 'Run: Extra tempo' },
       ],
     },
-    15: { slots: { '2:bike': at(120), '5:bike': at(120), '6:run': at(110) } },
-    16: { slots: { '4:swim': miss } },
+    15: { slots: { '2:run': at(120), '5:bike': at(120), '6:run': at(110) } },
+    16: { slots: { '4:run': miss } },
   },
   danial: {
     1: { slots: { '2:run': at(75) } },

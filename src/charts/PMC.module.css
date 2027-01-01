@@ -38,7 +38,7 @@
   }
 
   .band[data-band="fresh"] {
-    fill: var(--sport-swim);
+    fill: var(--sport-run);
     fill-opacity: 0.07;
   }
 

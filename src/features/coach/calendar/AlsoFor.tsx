@@ -1,4 +1,4 @@
-import { ATHLETES } from '../../../app/people.ts'
+import { ATHLETES, groupOf, inGroups } from '../../../app/people.ts'
 import type { AthleteId } from '../../../domain/types.ts'
 import { Switch } from '../../../ui/form/index.ts'
 import styles from './CalendarPage.module.css'
@@ -21,6 +21,19 @@ export function AlsoFor({ label, athleteId, value, onChange }: {
         {label}: {value.length > 0 ? namesOf(value) : 'nobody else'}
       </summary>
       <div className={styles.alsoList}>
+        {inGroups(others).map(({ name, people }) => {
+          const ids = people.map((a) => a.id)
+          if (!name || !groupOf(ids[0] as AthleteId)) return null
+          const rest = value.filter((id) => !ids.includes(id))
+          return (
+            <Switch
+              key={name}
+              label={`Everyone in ${name}`}
+              isSelected={ids.every((id) => value.includes(id))}
+              onChange={(on) => onChange(on ? [...rest, ...ids] : rest)}
+            />
+          )
+        })}
         {others.map((a) => (
           <Switch
             key={a.id}

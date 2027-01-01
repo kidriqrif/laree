@@ -14,7 +14,7 @@ import { PHASE_LABEL, weeklyTargets } from '../../../domain/plan.ts'
 import { currentWeek, lastPlanWeek, weekOfDay, weekRange } from '../../../domain/time.ts'
 import type { Phase, Race } from '../../../domain/types.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
-import { Button, Card, EmptyState } from '../../../ui/core/index.ts'
+import { Button, Card, EmptyState, Fold } from '../../../ui/core/index.ts'
 import { DataTable } from '../../../ui/data/index.ts'
 import type { DataTableColumn } from '../../../ui/data/index.ts'
 import { PhaseSlider } from '../../../ui/form/index.ts'
@@ -38,7 +38,6 @@ const SPORT_LABEL: Record<Race['sport'], string> = {
   strength: 'Strength',
   other: 'Other',
 }
-const DEFAULT_SPORT: Record<AthleteId, Race['sport']> = { amir: 'triathlon', danial: 'run', irfan: 'bike' }
 
 function distancesText(r: Race): string {
   if (r.distancesKm.length === 0) return 'No distance'
@@ -287,7 +286,7 @@ function SeasonBody() {
   return (
     <div className={styles.page}>
       <header className={styles.head}>
-        <h1 className={styles.title}>Season</h1>
+        <h1 className={styles.title} data-page>Season</h1>
         <div className={styles.controls}>
           <AthleteSwitcher value={athleteId} onChange={(id) => void navigate(`/coach/season/${id}`)} />
           {readOnly ? null : (
@@ -424,22 +423,24 @@ function SeasonBody() {
                   </div>
                 ) : null}
 
-                <ErrorBoundary
-                  fallback={
-                    <div className={styles.errorTile} role="alert">
-                      The weekly Load chart could not be drawn. The rest of the page is fine.
-                    </div>
-                  }
-                >
-                  <Bars
-                    title="Weekly Load against target"
-                    measure="Actual Load"
-                    valueHeading="Actual Load"
-                    data={bars}
-                    formatValue={(n) => fmtNumber(n)}
-                    height={180}
-                  />
-                </ErrorBoundary>
+                <Fold bare id="load-fold" title="Weekly Load against target">
+                  <ErrorBoundary
+                    fallback={
+                      <div className={styles.errorTile} role="alert">
+                        The weekly Load chart could not be drawn. The rest of the page is fine.
+                      </div>
+                    }
+                  >
+                    <Bars
+                      title="Weekly Load against target"
+                      measure="Actual Load"
+                      valueHeading="Actual Load"
+                      data={bars}
+                      formatValue={(n) => fmtNumber(n)}
+                      height={180}
+                    />
+                  </ErrorBoundary>
+                </Fold>
               </>
             )}
           </Card>
@@ -467,28 +468,30 @@ function SeasonBody() {
                     })}
               />
             </section>
-            <section className={styles.section} aria-labelledby="targets-h">
-              <h2 id="targets-h" className={styles.h2}>
-                Weekly targets
-              </h2>
-              {rows.length === 0 ? (
-                <p className={styles.partial}>Targets appear once there are phases.</p>
-              ) : (
-                <>
-                  {readOnly ? null : <p className={styles.note}>Select weeks from this week on, then choose Fill from library.</p>}
-                  <DataTable
-                    aria-label={`Weekly targets for ${name}`}
-                    columns={weekColumns}
-                    rows={rows}
-                    getRowId={(r) => r.id}
-                    maxHeight="26rem"
-                    {...(readOnly
-                      ? {}
-                      : { selectionMode: 'multiple' as const, selectedKeys: selected, onSelectionChange: onSelect })}
-                  />
-                </>
-              )}
-            </section>
+            <Fold bare id="targets-h-fold" title="Weekly targets">
+              <section className={styles.section} aria-labelledby="targets-h">
+                <h2 id="targets-h" className={styles.h2}>
+                  Weekly targets
+                </h2>
+                {rows.length === 0 ? (
+                  <p className={styles.partial}>Targets appear once there are phases.</p>
+                ) : (
+                  <>
+                    {readOnly ? null : <p className={styles.note}>Select weeks from this week on, then choose Fill from library.</p>}
+                    <DataTable
+                      aria-label={`Weekly targets for ${name}`}
+                      columns={weekColumns}
+                      rows={rows}
+                      getRowId={(r) => r.id}
+                      maxHeight="26rem"
+                      {...(readOnly
+                        ? {}
+                        : { selectionMode: 'multiple' as const, selectedKeys: selected, onSelectionChange: onSelect })}
+                    />
+                  </>
+                )}
+              </section>
+            </Fold>
           </div>
         </>
       )}
@@ -501,7 +504,6 @@ function SeasonBody() {
             onOpenChange={(open) => !open && setRaceDialog(null)}
             athleteId={athleteId}
             race={raceDialog.race}
-            defaultSport={DEFAULT_SPORT[athleteId]}
             record={record}
             onSaved={(r, isNew) => {
               if (r.priority === 'A') {

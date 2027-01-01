@@ -89,6 +89,29 @@ describe('hotkeys', () => {
     expect(onN).not.toHaveBeenCalled()
   })
 
+  it('leaves Enter on a folded row to the row', () => {
+    const onEnter = vi.fn<() => void>()
+    function Page() {
+      useHotkeys([{ keys: 'Enter', description: 'Open', handler: onEnter }])
+      return (
+        <details>
+          <summary>Kudos</summary>
+        </details>
+      )
+    }
+    render(
+      <MemoryRouter>
+        <CoachKeyboard>
+          <Page />
+        </CoachKeyboard>
+      </MemoryRouter>,
+    )
+    expect(fireEvent.keyDown(screen.getByText('Kudos'), { key: 'Enter' })).toBe(true)
+    expect(onEnter).not.toHaveBeenCalled()
+    fireEvent.keyDown(document.body, { key: 'Enter' })
+    expect(onEnter).toHaveBeenCalledOnce()
+  })
+
   it('fires Ctrl shortcuts, in fields only when asked, and lists them in help', async () => {
     const onSave = vi.fn<() => void>()
     const onUndo = vi.fn<() => void>()

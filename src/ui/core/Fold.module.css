@@ -1,0 +1,61 @@
+@layer components {
+  .fold {
+    min-inline-size: 0;
+    border-block-end: var(--hairline) solid var(--color-rule-strong);
+  }
+
+  /* Folds in a row share one line between them, whatever gap the page sets. */
+  .fold + .fold {
+    margin-block-start: calc(-1 * var(--fold-gap, 0px));
+  }
+
+  .fold summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: 48px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .fold summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .fold summary::after {
+    flex: none;
+    inline-size: 0.5em;
+    block-size: 0.5em;
+    border-block-end: 2px solid currentcolor;
+    border-inline-end: 2px solid currentcolor;
+    content: '';
+    transform: translateY(-25%) rotate(45deg);
+  }
+
+  .fold details[open] > summary::after {
+    transform: translateY(25%) rotate(225deg);
+  }
+
+  .fold summary h2 {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: var(--text-md);
+  }
+
+  .note {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    text-align: end;
+  }
+
+  .bare h2 {
+    display: none;
+  }
+
+  .body {
+    min-inline-size: 0;
+    padding-block: var(--space-2) var(--space-5);
+  }
+}

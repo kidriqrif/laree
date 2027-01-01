@@ -10,6 +10,7 @@ import { IconChevronRight } from '../../../ui/icons/icons-core.tsx'
 import { BAND_LABELS, fmtClock, statusOf } from '../../shared/activity/format.ts'
 import { segmentsOf } from '../workout/targets.ts'
 import { durationWords, stepLines, sessionName, sportKey, sportName } from './todayModel.ts'
+import { sportHeading } from '../../shared/activity/format.ts'
 import styles from './TodayPage.module.css'
 
 /**
@@ -91,7 +92,7 @@ export function TodaySession({ item, th, primary, onLog }: TodaySessionProps) {
       >
         <span className={styles.sport}>
           {glyph ? <SportGlyph sport={glyph} size={28} /> : null}
-          {sportName(w.sport)}
+          {sportHeading(w.sport)}
           {w.keySession ? <span className={styles.key}>Key session</span> : null}
         </span>
         <span className={styles.sessionTitle}>{title}</span>
@@ -237,8 +238,9 @@ export function TomorrowRows({ items, planned }: { items: readonly PlannedItem[]
               <span className={styles.rowMain}>
                 <span className={styles.rowTitle}>{sessionName(w.title, w.sport)}</span>
                 <span className={styles.rowMeta}>
-                  {sportName(w.sport)}, {f}
-                  {w.keySession ? ', Key session' : ''}
+                  <span className={styles.sportWord}>{sportName(w.sport)}, </span>
+                  {f}
+                  {w.keySession ? <span className={styles.sportWord}>, Key session</span> : null}
                 </span>
               </span>
               <IconChevronRight size={20} className={styles.chev} />

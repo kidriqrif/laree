@@ -201,6 +201,8 @@ export interface Activity {
   rpe?: number;
   notes?: string;
   matchedWorkoutId?: string;
+  /** The planned run this was done in place of. The athlete's own record: the plan stays the coach's. */
+  insteadOf?: string;
   complianceBand?: ComplianceBand;
   /**
    * Set on every imported file (and only on those), whose per-second stream is not stored. Zones use
@@ -269,6 +271,8 @@ export interface Settings {
   hideNewSessions?: boolean;
   /** Coach only: their own names for their athletes, by athlete. Nobody they coach can read them. */
   nicknames?: Record<string, string>;
+  /** Coach only: the group each athlete trains in, by athlete. As `nicknames`, private to the coach. */
+  groups?: Record<string, string>;
   /** Coach only: their own pictures of their athletes, shown to them in place of the athlete's. As `photo`. */
   photos?: Record<string, string>;
   /** The person's picture, a small JPEG as a data URL. Empty when removed. */

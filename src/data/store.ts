@@ -562,6 +562,8 @@ export const useLaree = create<LareeState>()(
       partialize: (s) => ({ data: s.data, anchor: s.anchor }),
       migrate: (persisted, version): Persisted => {
         const m = migrate(persisted, version)
+        // v4 changed who the demo athletes are: merge drops a copy from another week. Real accounts keep theirs.
+        if (m && !__LIVE__ && version < 4) m['anchor'] = -1
         // Unusable input becomes an unusable payload, which merge reports as unreadable.
         return (m ?? { data: null, anchor: -1 }) as unknown as Persisted
       },

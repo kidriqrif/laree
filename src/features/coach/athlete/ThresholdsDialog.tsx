@@ -18,7 +18,7 @@ export interface ThresholdsDialogProps {
 
 type Draft = Record<EditableKind, number | null>
 
-const KINDS: readonly EditableKind[] = ['ftp', 'thresholdPace', 'css', 'lthr']
+const KINDS: readonly EditableKind[] = ['thresholdPace', 'lthr', 'ftp', 'css']
 // Pace fields work in seconds; thresholds are stored as speed.
 const paceSecs = (speed: number | null) => (speed ? Math.round(1000 / speed) : null)
 const cssSecs = (speed: number | null) => (speed ? Math.round(100 / speed) : null)

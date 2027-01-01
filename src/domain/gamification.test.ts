@@ -483,8 +483,8 @@ describe('lap', () => {
   it('lane fills, lights and numbers', () => {
     const l = lap(base, 1);
     expect(l.status).toBe('current');
-    expect(l.lanes.map((x) => x.sport)).toEqual(['swim', 'bike', 'run']);
-    const [sw, bk, rn] = l.lanes;
+    expect(l.lanes.map((x) => x.sport)).toEqual(['run', 'bike', 'swim']);
+    const [rn, bk, sw] = l.lanes;
     expect(sw).toMatchObject({ pct: 50, fill: 0.5, light: 1, over: false });
     expect(bk).toMatchObject({ pct: 40, light: 0.5 });
     expect(rn).toMatchObject({ pct: 70, light: 0.5 });
@@ -494,11 +494,11 @@ describe('lap', () => {
   });
   it('text version', () => {
     const t = lapText(lap(base, 1));
-    expect(t.short).toBe("This week: 50% of planned load done, plan by today 55%. Swim 50%, bike 40%, run 70%.");
+    expect(t.short).toBe("This week: 50% of planned load done, plan by today 55%. Run 70%, bike 40%, swim 50%.");
     expect(t.full).toEqual([
-      'Swim: 50% of planned load, 0:30 of 1:00. Plan by today: 100%.',
-      'Bike: 40% of planned load, 1:30 of 4:00. Plan by today: 50%.',
       'Run: 70% of planned load, 0:50 of 1:40. Plan by today: 50%.',
+      'Bike: 40% of planned load, 1:30 of 4:00. Plan by today: 50%.',
+      'Swim: 50% of planned load, 0:30 of 1:00. Plan by today: 100%.',
       'Rest days kept so far: 0 of 0.',
       expect.stringMatching(/^Weekly compliance so far: \d+%\.$/),
     ]);

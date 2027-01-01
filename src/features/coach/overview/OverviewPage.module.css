@@ -138,6 +138,11 @@
     list-style: none;
   }
 
+  .groupName {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+
   .person {
     display: flex;
     align-items: center;
@@ -598,6 +603,22 @@
 
   @media print {
     .hint {
+      display: none;
+    }
+  }
+
+  @media (width < 40rem) {
+    .names {
+      gap: var(--space-2);
+    }
+
+    .person {
+      min-block-size: 3.5rem;
+      padding-block: var(--space-2);
+    }
+
+    /* Who and what. The figures are one tap away. */
+    .attnData {
       display: none;
     }
   }

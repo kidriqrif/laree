@@ -155,6 +155,8 @@ export function HotkeyProvider({ children, singleKeys = true, target }: HotkeyPr
         return
       }
       if (!enabledRef.current || event.repeat) return
+      // Enter on a folded row opens that row, whatever else the page uses Enter for.
+      if (event.key === 'Enter' && event.target instanceof Element && event.target.closest('summary')) return
 
       const plain = ordered.filter((r) => r.ctrl === null)
       const attempt = (seq: string[]): boolean => {

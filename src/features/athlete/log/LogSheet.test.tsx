@@ -109,6 +109,25 @@ describe('log sheet', () => {
     expect(data().drafts[LOG_MATCH_DRAFT]).toBeUndefined()
   })
 
+  it('saves a ride in place of the planned run, and it counts as that run', () => {
+    const run = matchOptions(data(), ME, currentDay())[0]!.workout
+    useLaree.setState((st) => ({
+      data: {
+        ...st.data,
+        planned: st.data.planned.map((p) => (p.id === run.id ? { ...p, sport: 'run' as const, title: 'Run: Easy run' } : p)),
+        activities: st.data.activities.filter((a) => a.matchedWorkoutId !== run.id),
+      },
+    }))
+    useLaree.getState().setDraft(LOG_MATCH_DRAFT, { athleteId: ME, workoutId: run.id, chosenOn: currentDay(), swapTo: 'bike' })
+    mount()
+    expect(screen.getByRole('radio', { name: 'Bike' }).getAttribute('aria-checked') ?? 'true').toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const saved = mine().find((a) => a.insteadOf === run.id)!
+    expect(saved).toMatchObject({ sport: 'bike', title: 'Bike: Easy ride', matchedWorkoutId: run.id })
+    expect(saved.complianceBand).not.toBe('unplanned')
+    expect(data().planned.find((p) => p.id === run.id)!.sport).toBe('run')
+  })
+
   it('refuses a zero duration with an inline message', () => {
     mount()
     const duration = screen.getByRole('textbox', { name: /Duration/ })

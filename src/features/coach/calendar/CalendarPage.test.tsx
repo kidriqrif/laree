@@ -419,6 +419,18 @@ describe('Calendar page', () => {
       expect(await screen.findByText('Also write for: nobody else')).toBeTruthy()
     })
 
+    it('swaps a run for a ride in one tap, keeping its time and load, and undoes it in one step', async () => {
+      renderAt(week)
+      const run = planned('t-mon')!
+      fireEvent.click(await screen.findByRole('button', { name: /Threshold run/ }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Swap for a ride' }))
+      const { plannedDurationS, plannedLoad, day } = run
+      expect(planned('t-mon')).toMatchObject({ sport: 'bike', title: 'Threshold ride', plannedDurationS, plannedLoad, day })
+      expect(screen.queryByTestId('session-editor')).toBeNull()
+      act(() => useLaree.getState().undo())
+      expect(planned('t-mon')).toEqual(run)
+    })
+
     it('gives a copy of an edited session from the editor, which can then change on its own', async () => {
       renderAt(week)
       fireEvent.click(await screen.findByRole('button', { name: /Threshold run/ }))

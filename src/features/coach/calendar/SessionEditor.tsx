@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { fmtDay, fmtDuration } from '../../../charts/index.ts'
 import { currentDay } from '../../../data/selectors.ts'
+import { thresholdsOn } from '../../../data/seed/people.ts'
 import { useLaree } from '../../../data/store.ts'
+import { type CrossSport, swapRun } from '../../../domain/swap.ts'
 import { WEEKDAYS, weekOfDay, weekRange, weekdayIndex } from '../../../domain/time.ts'
 import type { PlanChange } from '../../../data/store.ts'
 import { Button } from '../../../ui/core/index.ts'
@@ -55,11 +57,15 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
     else onClose()
   }
 
-  const save = () => {
+  const save = (swapTo?: CrossSport) => {
     setTried(true)
     if (errors.title || errors.duration) return
-    const title = values.title.trim()
     const patch = buildPatch(workout, values)
+    if (swapTo) {
+      const th = thresholdsOn(workout.athleteId, values.day, useLaree.getState().data.thresholds)
+      Object.assign(patch, swapRun({ ...workout, ...patch }, swapTo, th))
+    }
+    const title = patch.title ?? workout.title
     const { planned } = useLaree.getState().data
     const { day } = values
     const moves = day !== workout.day
@@ -98,7 +104,7 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
             <Button variant="quiet" onPress={requestClose}>
               Cancel
             </Button>
-            <Button variant="primary" onPress={save}>
+            <Button variant="primary" onPress={() => save()}>
               Save session
             </Button>
           </>
@@ -117,6 +123,13 @@ export default function SessionEditor({ workoutId, onClose }: SessionEditorProps
             value={values.sport}
             onChange={(id) => set({ sport: id as Sport })}
           />
+          {values.sport === 'run' && !activity ? (
+            <div className={styles.swap}>
+              <span>Same time and effort, no running:</span>
+              <Button onPress={() => save('bike')}>Swap for a ride</Button>
+              <Button onPress={() => save('swim')}>Swap for a swim</Button>
+            </div>
+          ) : null}
           <Select
             label="Day"
             options={days.map((d) => ({ id: String(d), label: `${WEEKDAYS[weekdayIndex(d)]} ${fmtDay(d)}` }))}

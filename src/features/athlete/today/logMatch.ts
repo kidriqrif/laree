@@ -6,6 +6,7 @@ import { useCallback } from 'react'
 import { useViewer } from '../../../app/viewer.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
+import type { CrossSport } from '../../../domain/swap.ts'
 import type { AthleteId, DayOffset } from '../../../domain/types.ts'
 import { useSheetParam } from '../../../ui/overlay/index.ts'
 
@@ -18,6 +19,8 @@ export interface LogMatchDraft {
   workoutId: string
   /** The day the choice was made, so a choice left over from an earlier day can be ignored. */
   chosenOn: DayOffset
+  /** Set when the athlete will ride or swim in place of this run. */
+  swapTo?: CrossSport
 }
 
 function isLogMatchDraft(value: unknown): value is LogMatchDraft {
@@ -26,14 +29,14 @@ function isLogMatchDraft(value: unknown): value is LogMatchDraft {
   return typeof v.athleteId === 'string' && typeof v.workoutId === 'string' && typeof v.chosenOn === 'number'
 }
 
-/** The pre-matched workout id for this athlete today, if "Log it" chose one. */
+/** The pre-matched session for this athlete today, if "Log it" chose one. */
 export function readLogMatch(
   drafts: Readonly<Record<string, unknown>>,
   athleteId: AthleteId,
   today: DayOffset,
-): string | undefined {
+): LogMatchDraft | undefined {
   const d = drafts[LOG_MATCH_DRAFT]
-  return isLogMatchDraft(d) && d.athleteId === athleteId && d.chosenOn === today ? d.workoutId : undefined
+  return isLogMatchDraft(d) && d.athleteId === athleteId && d.chosenOn === today ? d : undefined
 }
 
 /**

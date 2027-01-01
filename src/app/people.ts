@@ -27,9 +27,9 @@ export interface Athlete extends Person, Omit<DomainAthlete, 'id' | 'name'> {
 }
 
 const DEMO_COPY: Readonly<Record<string, { focus: string; blurb: string }>> = {
-  amir: { focus: '70.3 triathlon', blurb: '70.3 triathlete.' },
+  amir: { focus: 'Half marathon', blurb: 'Half marathoner. Swims and rides as cross-training.' },
   danial: { focus: 'Marathon', blurb: 'Marathoner.' },
-  irfan: { focus: 'Gran fondo', blurb: 'Gran-fondo cyclist.' },
+  irfan: { focus: 'Half marathon', blurb: 'Runner. On the bike while an injury heals.' },
 }
 
 export const DEMO_COACH: Person = {
@@ -55,18 +55,41 @@ export let PEOPLE: readonly Person[] = [COACH, ...ATHLETES]
 
 /** The roster under people's own names, and the coach's nicknames for them. */
 let roster = ATHLETES
-let nicknames: Readonly<Record<string, string>> = {}
+const NONE: Readonly<Record<string, string>> = {}
+let nicknames = NONE
+let groups = NONE
 
 function nameRoster(): void {
-  ATHLETES = roster.map((a) => (a.self ? { ...a, name: `${a.name} (you)` } : nicknames[a.id] ? { ...a, name: nicknames[a.id] as string } : a))
+  ATHLETES = roster
+    .map((a) => (a.self ? { ...a, name: `${a.name} (you)` } : nicknames[a.id] ? { ...a, name: nicknames[a.id] as string } : a))
+    // A group stands together in every list, by name, and whoever has none comes last.
+    .sort((a, b) => {
+      const [x, y] = [groups[a.id], groups[b.id]]
+      return x && y ? x.localeCompare(y) : Number(!x) - Number(!y)
+    })
   TEAM = ATHLETES.filter((a) => !a.self)
 }
 
-/** The coach's names for their athletes, used in ATHLETES and TEAM. personName and PEOPLE keep the real ones. */
-export function setNicknames(next: Readonly<Record<string, string>> = {}): void {
-  if (next === nicknames) return
-  nicknames = next
+/** The coach's names and groups for their athletes, used in ATHLETES and TEAM. personName and PEOPLE keep the real ones. */
+export function setCoachNames(nextNicknames = NONE, nextGroups = NONE): void {
+  if (nextNicknames === nicknames && nextGroups === groups) return
+  nicknames = nextNicknames
+  groups = nextGroups
   nameRoster()
+}
+
+export const groupOf = (id: AthleteId): string | undefined => groups[id]
+
+/** The coach's groups that have someone in them, in list order. */
+export const groupNames = (): string[] => [...new Set(TEAM.flatMap((a) => groups[a.id] ?? []))]
+
+/** A list cut into its groups, for a heading above each. With no groups at all it is one part without a name. */
+export function inGroups<T extends { id: AthleteId }>(people: readonly T[]): { name: string | undefined; people: T[] }[] {
+  const names = [...new Set(people.map((p) => groups[p.id]))]
+  return names.map((name) => ({
+    name: name ?? (names.length > 1 ? 'No group' : undefined),
+    people: people.filter((p) => groups[p.id] === name),
+  }))
 }
 
 /** Replace the roster. Call before the store's data for these people is set, so screens never miss a name. */

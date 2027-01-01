@@ -11,7 +11,7 @@ describe('migrate', () => {
       thresholds: [{ athleteId: 'amir', kind: 'ftp', value: 245 }],
     }
     const out = migrate(v0, 0) as { anchor: number; data: Record<string, any> }
-    expect(STORE_VERSION).toBe(3)
+    expect(STORE_VERSION).toBe(4)
     expect(out.anchor).toBe(19000)
     expect(out.data['thresholds']).toEqual([
       { athleteId: 'amir', kind: 'ftp', value: 245, effectiveFromDay: 0, source: 'seed' },

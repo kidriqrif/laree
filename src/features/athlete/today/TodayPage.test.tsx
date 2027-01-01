@@ -96,7 +96,7 @@ describe('TodayPage', () => {
     expect(name.startsWith(`${sportName(first.sport)}. ${sessionName(first.title, first.sport)}.`)).toBe(true)
     expect(name).toContain(durationWords(first.plannedDurationS))
     expect(name.includes('Key session')).toBe(first.keySession === true)
-    expect(within(bib).queryByText('Coach’s note') !== null).toBe(Boolean(first.coachNote))
+    expect(bib.hasAttribute('aria-describedby')).toBe(Boolean(first.coachNote))
 
     fireEvent.click(bib)
     expect(screen.getByTestId('where').textContent).toBe(`/athlete/workout/${first.id}`)
@@ -110,7 +110,7 @@ describe('TodayPage', () => {
     fireEvent.click(logIt)
     expect(screen.getByTestId('where').textContent).toBe('/athlete/today?sheet=log')
     // The session travels in app state, not in the URL (IA 9.2).
-    expect(readLogMatch(data().drafts, 'amir', currentDay())).toBe(first.id)
+    expect(readLogMatch(data().drafts, 'amir', currentDay())?.workoutId).toBe(first.id)
     expect(data().drafts[LOG_MATCH_DRAFT]).toMatchObject({ athleteId: 'amir', workoutId: first.id })
   })
 
@@ -148,7 +148,7 @@ describe('TodayPage', () => {
     expect(within(rows[0]!).getByText('Missed')).toBeTruthy()
     fireEvent.click(within(rows[0]!).getByRole('button', { name: /^Log it: yesterday/ }))
     expect(screen.getByTestId('where').textContent).toBe('/athlete/today?sheet=log')
-    expect(ids.has(readLogMatch(data().drafts, 'amir', currentDay()) ?? '')).toBe(true)
+    expect(ids.has(readLogMatch(data().drafts, 'amir', currentDay())?.workoutId ?? '')).toBe(true)
   })
 
   it('shows a rest day when the week has a plan and today is free', () => {

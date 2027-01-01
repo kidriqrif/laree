@@ -6,7 +6,7 @@ import type { AthleteId, PersonId, Settings, Threshold } from '../domain/types.t
 import { defaultSettings } from '../domain/settings.ts'
 
 /** Version of the saved shape. Bump it and add a step below when the shape changes. */
-export const STORE_VERSION = 3
+export const STORE_VERSION = 4
 
 const OWNERS: readonly PersonId[] = ['coach', 'amir', 'danial', 'irfan']
 
@@ -25,6 +25,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
  * v2: `data.skippedCheckIns` ("Not today" days) and `data.activityNotes` (coach notes on activities).
  *     The coach's single-key shortcuts are turned on: v1 stored them off before any screen could change them.
  * v3: without `data.flags`, a second copy of the flags. `data.flagsState` holds the records.
+ * v4: the same shape. The demo athletes became runners, so the store starts a saved demo afresh.
  */
 function v0ToV1(old: Record<string, unknown>): Record<string, unknown> {
   const { settings: oldSettings, anchorEpochDay, thresholds, ...rest } = old
