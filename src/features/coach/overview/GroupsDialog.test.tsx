@@ -35,6 +35,8 @@ it('makes, renames and deletes a group, and undo brings it back', async () => {
   const dialog = await screen.findByRole('dialog', { name: 'New group' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
   expect(within(dialog).getByText('Give the group a name.')).toBeTruthy()
+  fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), { target: { value: 'no group' } })
+  expect(within(dialog).getByText('You already have a group called No group.')).toBeTruthy()
   expect(groups()).toBeUndefined()
 
   fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), { target: { value: ' Midrange ' } })

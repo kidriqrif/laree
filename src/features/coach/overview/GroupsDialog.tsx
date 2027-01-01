@@ -29,7 +29,8 @@ export function GroupsDialog({ onClose }: { onClose: () => void }) {
   }
 
   const wanted = name.trim()
-  const taken = names.find((n) => n !== editing && n.toLowerCase() === wanted.toLowerCase())
+  // The lists head everyone else with "No group".
+  const taken = [...names, 'No group'].find((n) => n !== editing && n.toLowerCase() === wanted.toLowerCase())
   const nameError = !wanted ? 'Give the group a name.' : taken ? `You already have a group called ${taken}.` : undefined
 
   const without = (group: string) => Object.fromEntries(Object.entries(saved ?? {}).filter(([, g]) => g !== group))
