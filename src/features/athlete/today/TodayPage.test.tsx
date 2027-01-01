@@ -10,7 +10,8 @@ import { setNow, weekOfDay } from '../../../domain/time.ts'
 import type { Activity, DayOffset } from '../../../domain/types.ts'
 import { LOG_MATCH_DRAFT, readLogMatch } from './logMatch.ts'
 import TodayPage from './TodayPage.tsx'
-import { durationWords, stepLines, raceLine, sessionName, sportName, todayModel } from './todayModel.ts'
+import { durationWords, stepLines, raceLine, sessionName, todayModel } from './todayModel.ts'
+import { sportHeading } from '../../shared/activity/format.ts'
 import { QUIET_WAIT_MS } from './useStoreReady.ts'
 
 // A fixed week, so the seed and "today" are the same on every run. Monday 9 Nov 2026, 10:00 in KL.
@@ -92,7 +93,7 @@ describe('TodayPage', () => {
     const bib = bibs[0]!
     // One link whose name joins sport, title, duration and the key-session mark (A1 accessibility).
     const name = bib.getAttribute('aria-label') ?? ''
-    expect(name.startsWith(`${sportName(first.sport)}. ${sessionName(first.title, first.sport)}.`)).toBe(true)
+    expect(name.startsWith(`${sportHeading(first.sport)}. ${sessionName(first.title, first.sport)}.`)).toBe(true)
     expect(name).toContain(durationWords(first.plannedDurationS))
     expect(name.includes('Key session')).toBe(first.keySession === true)
     expect(bib.hasAttribute('aria-describedby')).toBe(Boolean(first.coachNote))
