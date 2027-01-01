@@ -1,5 +1,5 @@
 /**
- * Is AI part of this build? The live app launches without it: nothing offers it, shows it or sends
- * anything. The demo keeps its simulated text. To add it later: docs/dev/backend.md, "AI".
+ * Is AI part of this build? Set it to false to hide every AI switch, summary and suggestion:
+ * docs/dev/backend.md, "AI".
  */
-export const aiOffered: boolean = !__LIVE__
+export const aiOffered: boolean = true
