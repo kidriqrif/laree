@@ -214,4 +214,63 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
+  @media (width < 40rem) {
+    .page {
+      --fold-gap: var(--space-3);
+
+      gap: var(--space-3);
+    }
+
+    .title {
+      font-size: var(--text-xl);
+    }
+
+    /* The day on the left, its sessions on the right: a week fits one screen. */
+    .day {
+      grid-template-columns: 4.25rem minmax(0, 1fr);
+      align-items: start;
+      padding-block: 0;
+    }
+
+    .dayHead {
+      display: grid;
+      gap: 0;
+      padding-block: var(--space-2);
+      line-height: 1.25;
+    }
+
+    .marks {
+      margin: 0;
+    }
+
+    .item {
+      flex-wrap: nowrap;
+    }
+
+    .itemTitle {
+      flex-basis: 0;
+    }
+
+    .itemMeta {
+      flex: none;
+    }
+
+    /* The tick says it; the word stays for screen readers. Any other result keeps its word. */
+    .item [data-status='on-plan'] {
+      flex: none;
+      inline-size: 20px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .rest {
+      align-self: center;
+    }
+
+    .totals {
+      padding-block-start: 0;
+      border: 0;
+    }
+  }
 }

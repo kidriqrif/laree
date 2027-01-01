@@ -9,7 +9,7 @@ import type { BadgeKey } from '../../../domain/gamification.ts'
 import { weekOfDay } from '../../../domain/time.ts'
 import { Bars, Sparkline, fmtDay, fmtNumber } from '../../../charts/index.ts'
 import type { BarDatum } from '../../../charts/index.ts'
-import { Card, EmptyState } from '../../../ui/core/index.ts'
+import { Card, EmptyState, Fold } from '../../../ui/core/index.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import {
   BADGES,
@@ -26,6 +26,7 @@ import {
   streakSoFar,
   trendSentence,
 } from './copy.ts'
+import { usePhone } from '../../../app/useMedia.ts'
 import styles from './ProgressPage.module.css'
 
 const WINDOW_WEEKS = 16
@@ -92,6 +93,17 @@ export default function ProgressPage() {
   const streak = progress.streak
   const soFar = streakSoFar(streak)
   const weeksText = hero ? countdownWeeks(hero, today) : null
+  const phone = usePhone()
+  const meaning = last ? (
+    <>
+      {phone ? <p className={styles.muted}>{FITNESS_EXPLAINER}</p> : null}
+      {!hasHistory(series, today) ? <p className={styles.muted}>Fitness takes about six weeks to settle, so read this loosely for now.</p> : null}
+      {hero && raceDayPoint ? (
+        <p className={styles.muted}>{raceDayFitness(raceDayPoint.fitness, last.fitness)}</p>
+      ) : null}
+      {progress.form ? <p className={styles.muted}>{formSentence(progress.form.form)}</p> : null}
+    </>
+  ) : null
 
   return (
     <div className={styles.page}>
@@ -125,7 +137,7 @@ export default function ProgressPage() {
           {first && last ? (
             <>
               <p className={styles.sentence} data-testid="trend">{trendSentence(last.fitness, first.fitness, weeksSpan)}</p>
-              <p className={styles.muted}>{FITNESS_EXPLAINER}</p>
+              {phone ? null : <p className={styles.muted}>{FITNESS_EXPLAINER}</p>}
               <ErrorBoundary fallback={notDrawn('Fitness')}>
                 <div className={styles.spark}>
                   <Sparkline
@@ -136,11 +148,14 @@ export default function ProgressPage() {
                   />
                 </div>
               </ErrorBoundary>
-              {!hasHistory(series, today) ? <p className={styles.muted}>Fitness takes about six weeks to settle, so read this loosely for now.</p> : null}
-              {hero && raceDayPoint ? (
-                <p className={styles.muted}>{raceDayFitness(raceDayPoint.fitness, last.fitness)}</p>
-              ) : null}
-              {progress.form ? <p className={styles.muted}>{formSentence(progress.form.form)}</p> : null}
+              {phone ? (
+                <details className={styles.more}>
+                  <summary>What this means</summary>
+                  {meaning}
+                </details>
+              ) : (
+                meaning
+              )}
             </>
           ) : (
             <p className={styles.muted}>There is no Fitness to show yet. Log a session and it will start to build.</p>
@@ -148,8 +163,7 @@ export default function ProgressPage() {
         </Card>
       </section>
 
-      <section className={styles.section} aria-labelledby="pr-vol">
-        <h2 id="pr-vol" className={styles.heading}>Volume</h2>
+      <Fold id="pr-vol" title="Volume" className={styles.section} headClassName={styles.heading} note={`${hoursText(recentDone)} of ${hoursText(recentTarget)}`}>
         <Card>
           {volume.some((b) => b.value > 0 || (b.target ?? 0) > 0) ? (
             <>
@@ -165,10 +179,9 @@ export default function ProgressPage() {
             <p className={styles.muted}>No weeks to show yet.</p>
           )}
         </Card>
-      </section>
+      </Fold>
 
-      <section className={styles.section} aria-labelledby="pr-streak">
-        <h2 id="pr-streak" className={styles.heading}>Streak</h2>
+      <Fold id="pr-streak" title="Streak" className={styles.section} headClassName={styles.heading} note={`${streak.current} ${streak.current === 1 ? 'week' : 'weeks'}`}>
         <Card>
           <p className={styles.sentence} data-testid="streak">{streakHeadline(streak)}</p>
           <p className={styles.muted}>Best: {streak.best} {streak.best === 1 ? 'week' : 'weeks'}</p>
@@ -184,10 +197,9 @@ export default function ProgressPage() {
           </ol>
           <p className={styles.muted}>Filled is a week that counted. An open box is a week under 80%. A dashed box paused the streak.</p>
         </Card>
-      </section>
+      </Fold>
 
-      <section className={styles.section} aria-labelledby="pr-badges">
-        <h2 id="pr-badges" className={styles.heading}>Badges</h2>
+      <Fold id="pr-badges" title="Badges" className={styles.section} headClassName={styles.heading} note={awards.length}>
         {awards.length === 0 ? (
           <EmptyState title="No badges yet" description="Badges come from real milestones, like your first 100 km week." />
         ) : (
@@ -223,7 +235,7 @@ export default function ProgressPage() {
             </ul>
           </Card>
         ) : null}
-      </section>
+      </Fold>
     </div>
   )
 }

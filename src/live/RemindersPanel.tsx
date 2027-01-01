@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Card } from '../ui/core/index.ts'
+import { Button, Card, Fold } from '../ui/core/index.ts'
 import { SegmentedControl, Select } from '../ui/form/index.ts'
 import styles from '../features/athlete/me/MePage.module.css'
 import { useAccount } from './account.ts'
@@ -72,10 +72,7 @@ export default function RemindersPanel() {
   }
 
   return (
-    <section id="me-reminders" tabIndex={-1} className={styles.section} aria-labelledby="me-reminders-h">
-      <h2 id="me-reminders-h" className={styles.h}>
-        Reminders
-      </h2>
+    <Fold id="me-reminders-h" title="Reminders" sectionId="me-reminders" className={styles.section} headClassName={styles.h}>
       <Card>
         <div className={styles.list}>
           <p className={styles.sub}>
@@ -116,6 +113,6 @@ export default function RemindersPanel() {
           <output className={styles.note}>{note}</output>
         </div>
       </Card>
-    </section>
+    </Fold>
   )
 }

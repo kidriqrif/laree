@@ -187,4 +187,16 @@
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);
   }
+
+  @media (width < 40rem) {
+    .page {
+      --fold-gap: var(--space-2);
+
+      gap: var(--space-2);
+    }
+
+    .header {
+      gap: var(--space-2);
+    }
+  }
 }

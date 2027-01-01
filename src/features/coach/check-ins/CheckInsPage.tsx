@@ -9,7 +9,7 @@ import { useLaree } from '../../../data/store.ts'
 import { flagsOf, flagValuesShort, RULES, SEVERITY_LABEL } from '../../../domain/flags.ts'
 import type { FlagRecord } from '../../../domain/flags.ts'
 import type { AthleteId, DayOffset } from '../../../domain/types.ts'
-import { EmptyState } from '../../../ui/core/index.ts'
+import { EmptyState, Fold } from '../../../ui/core/index.ts'
 import { showUndoToast } from '../../../ui/overlay/index.ts'
 import { KudosButtonSlot } from '../activity/KudosButtonSlot.tsx'
 import { SegmentedControl } from '../../../ui/form/index.ts'
@@ -186,31 +186,33 @@ export default function CheckInsPage() {
   return (
     <section className={styles.page}>
       <header className={styles.header}>
-        <h1>Check-ins</h1>
+        <h1 data-page>Check-ins</h1>
         <p className={styles.sub}>How everyone is coping, and what needs a look.</p>
       </header>
 
       <div className={styles.cols}>
-        <section className={styles.gridPane} aria-labelledby="ci-grid-h">
-          <div className={styles.paneHead}>
-            <h2 id="ci-grid-h">Last 14 days</h2>
-            <SegmentedControl
-              ariaLabel="Metric"
-              options={METRICS.map((m) => ({ id: m.id, label: m.label }))}
-              value={metric}
-              onChange={(id) => setParam('metric', id === 'sleep' ? null : id)}
+        <Fold bare id="ci-grid-h-fold" title="Last 14 days">
+          <section className={styles.gridPane} aria-labelledby="ci-grid-h">
+            <div className={styles.paneHead}>
+              <h2 id="ci-grid-h">Last 14 days</h2>
+              <SegmentedControl
+                ariaLabel="Metric"
+                options={METRICS.map((m) => ({ id: m.id, label: m.label }))}
+                value={metric}
+                onChange={(id) => setParam('metric', id === 'sleep' ? null : id)}
+              />
+            </div>
+            <Heatmap
+              title={`${info.label}, last 14 days`}
+              measure={info.label}
+              columns={columns}
+              rows={rows}
+              legend={legend}
+              onCellActivate={(rowKey: string, colKey: string) => setParam('checkin', `${rowKey}:${colKey}`, false)}
             />
-          </div>
-          <Heatmap
-            title={`${info.label}, last 14 days`}
-            measure={info.label}
-            columns={columns}
-            rows={rows}
-            legend={legend}
-            onCellActivate={(rowKey: string, colKey: string) => setParam('checkin', `${rowKey}:${colKey}`, false)}
-          />
-          <p className={styles.muted}>A hollow cell means no check-in that day. It is not a zero.</p>
-        </section>
+            <p className={styles.muted}>A hollow cell means no check-in that day. It is not a zero.</p>
+          </section>
+        </Fold>
 
         <section className={styles.inbox} aria-labelledby="ci-inbox-h">
           <div className={styles.paneHead}>
@@ -315,65 +317,67 @@ function KudosPanel({ readOnly, today }: { readOnly: boolean; today: DayOffset }
     .slice(0, 8)
   const sent = kudos.toSorted((a, b) => b.day - a.day).slice(0, 6)
   return (
-    <section className={styles.gridPane} aria-labelledby="ci-kudos-h">
-      <div className={styles.paneHead}>
-        <h2 id="ci-kudos-h">Kudos</h2>
-      </div>
-      {recent.length === 0 ? (
-        <EmptyState title="No activities in the last 7 days." headingLevel={3} />
-      ) : (
-        <table className={styles.sheet} aria-label="Recent activities">
-          <thead>
-            <tr>
-              <th scope="col">Athlete</th>
-              <th scope="col">Session</th>
-              <th scope="col">Date</th>
-              {readOnly ? null : (
-                <th scope="col">
-                  <span className="sr-only">Kudos</span>
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {recent.map((a) => (
-              <tr key={a.id}>
-                <td>{nameOf(a.athleteId)}</td>
-                <td>{a.title}</td>
-                <td className={styles.date}>{fmtDay(a.day)}</td>
+    <Fold bare id="ci-kudos-h-fold" title="Kudos">
+      <section className={styles.gridPane} aria-labelledby="ci-kudos-h">
+        <div className={styles.paneHead}>
+          <h2 id="ci-kudos-h">Kudos</h2>
+        </div>
+        {recent.length === 0 ? (
+          <EmptyState title="No activities in the last 7 days." headingLevel={3} />
+        ) : (
+          <table className={styles.sheet} aria-label="Recent activities">
+            <thead>
+              <tr>
+                <th scope="col">Athlete</th>
+                <th scope="col">Session</th>
+                <th scope="col">Date</th>
                 {readOnly ? null : (
-                  <td className={styles.action}>
-                    <KudosButtonSlot athleteId={a.athleteId as AthleteId} activityId={a.id} />
-                  </td>
+                  <th scope="col">
+                    <span className="sr-only">Kudos</span>
+                  </th>
                 )}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <h3>Already sent</h3>
-      {sent.length === 0 ? (
-        <p className={styles.muted}>No kudos sent yet.</p>
-      ) : (
-        <table className={styles.sheet} aria-label="Kudos sent">
-          <thead>
-            <tr>
-              <th scope="col">Athlete</th>
-              <th scope="col">Message</th>
-              <th scope="col">Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sent.map((k) => (
-              <tr key={k.id}>
-                <td>{nameOf(k.athleteId)}</td>
-                <td>{k.message ?? 'Nice work.'}</td>
-                <td className={styles.date}>{fmtDay(k.day)}</td>
+            </thead>
+            <tbody>
+              {recent.map((a) => (
+                <tr key={a.id}>
+                  <td>{nameOf(a.athleteId)}</td>
+                  <td>{a.title}</td>
+                  <td className={styles.date}>{fmtDay(a.day)}</td>
+                  {readOnly ? null : (
+                    <td className={styles.action}>
+                      <KudosButtonSlot athleteId={a.athleteId as AthleteId} activityId={a.id} />
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <h3>Already sent</h3>
+        {sent.length === 0 ? (
+          <p className={styles.muted}>No kudos sent yet.</p>
+        ) : (
+          <table className={styles.sheet} aria-label="Kudos sent">
+            <thead>
+              <tr>
+                <th scope="col">Athlete</th>
+                <th scope="col">Message</th>
+                <th scope="col">Date</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </section>
+            </thead>
+            <tbody>
+              {sent.map((k) => (
+                <tr key={k.id}>
+                  <td>{nameOf(k.athleteId)}</td>
+                  <td>{k.message ?? 'Nice work.'}</td>
+                  <td className={styles.date}>{fmtDay(k.day)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </Fold>
   )
 }

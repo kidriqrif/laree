@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Button as AriaButton } from 'react-aria-components/Button'
 import { Link, useBlocker } from 'react-router'
-import { ATHLETES, tabColour } from '../../../app/people.ts'
+import { ATHLETES, inGroups, tabColour } from '../../../app/people.ts'
 import { fmtDay, fmtDuration } from '../../../charts/index.ts'
 import type { PlannedItem, selectWeek } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { WEEKDAYS, weekdayIndex } from '../../../domain/time.ts'
 import type { AthleteId, DayOffset, PlannedWorkout } from '../../../domain/types.ts'
-import { Button, SportMark } from '../../../ui/core/index.ts'
+import { Button, Fold, SportMark } from '../../../ui/core/index.ts'
 import { TextField } from '../../../ui/form/index.ts'
 import { showToast, showUndoToast } from '../../../ui/overlay/index.ts'
 import { AlsoFor, namesOf } from './AlsoFor.tsx'
@@ -41,16 +41,21 @@ export function AthleteTabs({ value, search }: { value: AthleteId; search: strin
   if (ATHLETES.length < 2) return null
   return (
     <nav ref={tabs} className={styles.tabs} style={{ '--tab': tabColour(value) } as CSSProperties} aria-label="Athletes">
-      {ATHLETES.map((a) => (
-        <Link
-          key={a.id}
-          to={{ pathname: `/coach/calendar/${a.id}`, search }}
-          className={styles.tab}
-          style={{ '--tab': tabColour(a.id) } as CSSProperties}
-          aria-current={a.id === value ? 'page' : undefined}
-        >
-          {a.name}
-        </Link>
+      {inGroups(ATHLETES).map((g) => (
+        <Fragment key={g.name ?? ''}>
+          {g.name ? <span className={styles.groupName}>{g.name}</span> : null}
+          {g.people.map((a) => (
+            <Link
+              key={a.id}
+              to={{ pathname: `/coach/calendar/${a.id}`, search }}
+              className={styles.tab}
+              style={{ '--tab': tabColour(a.id) } as CSSProperties}
+              aria-current={a.id === value ? 'page' : undefined}
+            >
+              {a.name}
+            </Link>
+          ))}
+        </Fragment>
       ))}
     </nav>
   )
@@ -85,7 +90,7 @@ function Session({ item, onOpen }: { item: PlannedItem; onOpen: (id: string) => 
             {hidden ? ', hidden' : ''}
             {activity ? ', done' : ''}
           </span>
-          {w.coachNote ? <span className={styles.meta}>{w.coachNote}</span> : null}
+          {w.coachNote ? <span className={`${styles.meta} ${styles.note}`}>{w.coachNote}</span> : null}
         </span>
       </AriaButton>
       {hidden ? (
@@ -226,7 +231,9 @@ export function NotebookWeek({
           )
         })}
       </ol>
-      <p className={styles.meta}>Write a session in a box, such as run 1.30 (1 h 30 min) or easy 6km. Put sets after a comma: run 1.10, 15 x 1min. Tap a session to change or move it.</p>
+      <Fold bare id="how" title="How to write a session">
+        <p className={styles.meta}>Write a session in a box, such as run 1.30 (1 h 30 min) or easy 6km. Put sets after a comma: run 1.10, 15 x 1min. Tap a session to change or move it.</p>
+      </Fold>
     </div>
   )
 }

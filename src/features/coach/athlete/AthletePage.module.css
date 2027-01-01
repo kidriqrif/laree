@@ -260,4 +260,18 @@
       grid-row: 2;
     }
   }
+
+  @media (width < 40rem) {
+    /* The thresholds have a row of their own below. */
+    .sub + .sub {
+      display: none;
+    }
+
+    .grid,
+    .grid > div {
+      --fold-gap: 0px;
+
+      gap: 0;
+    }
+  }
 }

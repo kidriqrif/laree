@@ -22,7 +22,7 @@ import type { FlagRecord } from '../../../domain/flags.ts'
 import { PHASE_LABEL } from '../../../domain/plan.ts'
 import { WEEKDAYS_SHORT, weekdayIndex, weekOfDay, weekRange } from '../../../domain/time.ts'
 import type { Activity, AthleteId } from '../../../domain/types.ts'
-import { buttonClass, Card, EmptyState, SPORT_LABEL } from '../../../ui/core/index.ts'
+import { Card, EmptyState, Fold, SPORT_LABEL, buttonClass } from '../../../ui/core/index.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { SeverityGlyph } from '../../../ui/core/SeverityGlyph.tsx'
 import { DataTable } from '../../../ui/data/index.ts'
@@ -209,170 +209,182 @@ function AthleteSummary({ athleteId }: { athleteId: AthleteId }) {
       </header>
 
       <div className={styles.grid}>
-        <section className={styles.flags} aria-labelledby="flags-h">
-          <h2 id="flags-h">
-            Flags <span className={styles.count}>({flags.length})</span>
-          </h2>
-          {flags.length === 0 ? (
-            <p className={styles.empty}>No open flags.</p>
-          ) : (
-            <ul className={styles.flagList} aria-label={`${flags.length} flags`}>
-              {flags.map((f) => (
-                <li key={f.id} className={styles.flag} data-severity={f.severity} data-testid="flag-card">
-                  <div className={styles.flagHead}>
-                    <h3>{RULES[f.ruleId].title}</h3>
-                    <span className={styles.severity} data-severity={f.severity}>
-                      <SeverityGlyph severity={f.severity} />
-                      {SEVERITY_LABEL[f.severity]}
-                    </span>
-                  </div>
-                  <p className={styles.rule}>{RULES[f.ruleId].ruleText}</p>
-                  <p className={styles.values} data-numeric>
-                    {flagValuesLine(f, 'latest', today, fmtDay)}
-                  </p>
-                  <p className={styles.explain}>{f.explanation}</p>
-                  <div className={styles.flagFoot}>
-                    <span>
-                      Raised {fmtDay(f.openedDay)}, {f.status === 'open' ? 'Open' : 'Acknowledged'}
-                    </span>
-                    <button type="button" className={styles.link} onClick={() => openFlag(f.id)}>
-                      Open flag<span className={styles.visuallyHidden}>: {RULES[f.ruleId].title}</span>
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <Fold bare id="flags-h-fold" title="Flags" note={flags.length}>
+          <section className={styles.flags} aria-labelledby="flags-h">
+            <h2 id="flags-h">
+              Flags <span className={styles.count}>({flags.length})</span>
+            </h2>
+            {flags.length === 0 ? (
+              <p className={styles.empty}>No open flags.</p>
+            ) : (
+              <ul className={styles.flagList} aria-label={`${flags.length} flags`}>
+                {flags.map((f) => (
+                  <li key={f.id} className={styles.flag} data-severity={f.severity} data-testid="flag-card">
+                    <div className={styles.flagHead}>
+                      <h3>{RULES[f.ruleId].title}</h3>
+                      <span className={styles.severity} data-severity={f.severity}>
+                        <SeverityGlyph severity={f.severity} />
+                        {SEVERITY_LABEL[f.severity]}
+                      </span>
+                    </div>
+                    <p className={styles.rule}>{RULES[f.ruleId].ruleText}</p>
+                    <p className={styles.values} data-numeric>
+                      {flagValuesLine(f, 'latest', today, fmtDay)}
+                    </p>
+                    <p className={styles.explain}>{f.explanation}</p>
+                    <div className={styles.flagFoot}>
+                      <span>
+                        Raised {fmtDay(f.openedDay)}, {f.status === 'open' ? 'Open' : 'Acknowledged'}
+                      </span>
+                      <button type="button" className={styles.link} onClick={() => openFlag(f.id)}>
+                        Open flag<span className={styles.visuallyHidden}>: {RULES[f.ruleId].title}</span>
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </Fold>
 
         <div className={styles.main}>
-          <section aria-labelledby="week-h">
-            <h2 id="week-h">This week and next 7 days</h2>
-            <ol className={styles.strip}>
-              {strip.map((d) => (
-                <li key={d.day} className={styles.day} data-today={d.day === today ? 'true' : undefined}>
-                  <span className={styles.dayName}>
-                    {WEEKDAYS_SHORT[weekdayIndex(d.day)]} {fmtDay(d.day)}
-                  </span>
-                  <span data-numeric>
-                    {d.activities.length} done of {d.planned.length} planned
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
+          <Fold bare id="week-h-fold" title="This week and next 7 days">
+            <section aria-labelledby="week-h">
+              <h2 id="week-h">This week and next 7 days</h2>
+              <ol className={styles.strip}>
+                {strip.map((d) => (
+                  <li key={d.day} className={styles.day} data-today={d.day === today ? 'true' : undefined}>
+                    <span className={styles.dayName}>
+                      {WEEKDAYS_SHORT[weekdayIndex(d.day)]} {fmtDay(d.day)}
+                    </span>
+                    <span data-numeric>
+                      {d.activities.length} done of {d.planned.length} planned
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </Fold>
 
-          <section aria-labelledby="fit-h">
-            <h2 id="fit-h">Fitness</h2>
-            {now ? (
-              <p className={styles.figures} data-numeric data-testid="fitness-figures">
-                Fitness {fmtNumber(now.fitness)}, Fatigue {fmtNumber(now.fatigue)}, Form {fmtSigned(now.form)},
-                Ramp {fmtSigned(now.ramp, 1)}
-              </p>
-            ) : null}
-            <ErrorBoundary fallback={notDrawn('The fitness chart')}>
-              <PMC
-                points={points}
-                today={today}
-                races={races.map((r) => ({ day: r.day, name: r.name, priority: r.priority }))}
-                title={`${person?.name}'s Fitness, Fatigue and Form`}
-                height={260}
-              />
-            </ErrorBoundary>
-            {aRace ? null : <p className={styles.empty}>No projection without an A race.</p>}
-          </section>
+          <Fold bare id="fit-h-fold" title="Fitness" note={now ? fmtNumber(now.fitness) : undefined}>
+            <section aria-labelledby="fit-h">
+              <h2 id="fit-h">Fitness</h2>
+              {now ? (
+                <p className={styles.figures} data-numeric data-testid="fitness-figures">
+                  Fitness {fmtNumber(now.fitness)}, Fatigue {fmtNumber(now.fatigue)}, Form {fmtSigned(now.form)},
+                  Ramp {fmtSigned(now.ramp, 1)}
+                </p>
+              ) : null}
+              <ErrorBoundary fallback={notDrawn('The fitness chart')}>
+                <PMC
+                  points={points}
+                  today={today}
+                  races={races.map((r) => ({ day: r.day, name: r.name, priority: r.priority }))}
+                  title={`${person?.name}'s Fitness, Fatigue and Form`}
+                  height={260}
+                />
+              </ErrorBoundary>
+              {aRace ? null : <p className={styles.empty}>No projection without an A race.</p>}
+            </section>
+          </Fold>
 
-          <section aria-labelledby="vol-h">
-            <h2 id="vol-h">Volume against target</h2>
-            <ErrorBoundary fallback={notDrawn('The volume chart')}>
-              <Bars
-                data={volume}
-                title="Weekly hours"
-                measure="Training hours"
-                valueHeading="Hours"
-                formatValue={(n) => `${fmtNumber(n, 1)} h`}
-                height={200}
-              />
-            </ErrorBoundary>
-          </section>
+          <Fold bare id="vol-h-fold" title="Volume against target">
+            <section aria-labelledby="vol-h">
+              <h2 id="vol-h">Volume against target</h2>
+              <ErrorBoundary fallback={notDrawn('The volume chart')}>
+                <Bars
+                  data={volume}
+                  title="Weekly hours"
+                  measure="Training hours"
+                  valueHeading="Hours"
+                  formatValue={(n) => `${fmtNumber(n, 1)} h`}
+                  height={200}
+                />
+              </ErrorBoundary>
+            </section>
+          </Fold>
 
-          <section aria-labelledby="act-h">
-            <h2 id="act-h">Recent activities</h2>
-            <Card flush>
-              <DataTable<Activity>
-                aria-label="Recent activities"
-                rows={recent}
-                getRowId={(a) => a.id}
-                onRowAction={(a) => navigate(`/coach/activity/${a.id}`)}
-                emptyState={<p className={styles.empty}>No activities yet.</p>}
-                columns={[
-                  { id: 'day', label: 'Date', value: (a) => a.day, render: (a) => fmtDay(a.day) },
-                  { id: 'sport', label: 'Sport', value: (a) => (a.sport === 'other' ? 'Other' : SPORT_LABEL[a.sport]) },
-                  {
-                    id: 'title',
-                    label: 'Title',
-                    isRowHeader: true,
-                    value: (a) => a.title,
-                    render: (a) => <Link to={`/coach/activity/${a.id}`}>{a.title}</Link>,
-                  },
-                  { id: 'dur', label: 'Time', numeric: true, value: (a) => a.summary.durationS, render: (a) => fmtDuration(a.summary.durationS) },
-                  {
-                    id: 'dist',
-                    label: 'Distance',
-                    numeric: true,
-                    value: (a) => a.summary.distanceM ?? null,
-                    render: (a) => (a.summary.distanceM === undefined ? '–' : fmtDistance(a.summary.distanceM, a.sport)),
-                  },
-                  { id: 'load', label: 'Load', numeric: true, value: (a) => a.load.load, render: (a) => fmtNumber(a.load.load) },
-                ]}
-              />
-            </Card>
-          </section>
+          <Fold bare id="act-h-fold" title="Recent activities">
+            <section aria-labelledby="act-h">
+              <h2 id="act-h">Recent activities</h2>
+              <Card flush>
+                <DataTable<Activity>
+                  aria-label="Recent activities"
+                  rows={recent}
+                  getRowId={(a) => a.id}
+                  onRowAction={(a) => navigate(`/coach/activity/${a.id}`)}
+                  emptyState={<p className={styles.empty}>No activities yet.</p>}
+                  columns={[
+                    { id: 'day', label: 'Date', value: (a) => a.day, render: (a) => fmtDay(a.day) },
+                    { id: 'sport', label: 'Sport', value: (a) => (a.sport === 'other' ? 'Other' : SPORT_LABEL[a.sport]) },
+                    {
+                      id: 'title',
+                      label: 'Title',
+                      isRowHeader: true,
+                      value: (a) => a.title,
+                      render: (a) => <Link to={`/coach/activity/${a.id}`}>{a.title}</Link>,
+                    },
+                    { id: 'dur', label: 'Time', numeric: true, value: (a) => a.summary.durationS, render: (a) => fmtDuration(a.summary.durationS) },
+                    {
+                      id: 'dist',
+                      label: 'Distance',
+                      numeric: true,
+                      value: (a) => a.summary.distanceM ?? null,
+                      render: (a) => (a.summary.distanceM === undefined ? '–' : fmtDistance(a.summary.distanceM, a.sport)),
+                    },
+                    { id: 'load', label: 'Load', numeric: true, value: (a) => a.load.load, render: (a) => fmtNumber(a.load.load) },
+                  ]}
+                />
+              </Card>
+            </section>
+          </Fold>
         </div>
 
-        <section className={styles.thresholds} aria-labelledby="th-h">
-          <div className={styles.thHead}>
-            <h2 id="th-h">Thresholds</h2>
-            {readOnly ? null : (
-              <button type="button" className={styles.link} onClick={() => setEditing(true)}>
-                Edit thresholds
-              </button>
-            )}
-          </div>
-          <dl className={styles.thList}>
-            {EDITABLE_KINDS.map((k) => (
-              <div key={k}>
-                <dt>{KIND_LABEL[k]}</dt>
-                <dd data-numeric>{formatThreshold(k, latestOf(k)?.value)}</dd>
-              </div>
-            ))}
-          </dl>
-          <h3>History</h3>
-          <table className={styles.history} aria-label="Threshold history">
-            <thead>
-              <tr>
-                <th scope="col">From</th>
-                <th scope="col">Threshold</th>
-                <th scope="col" className={styles.num}>
-                  Value
-                </th>
-                <th scope="col">Source</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((t) => (
-                <tr key={`${t.kind}:${t.effectiveFromDay}`} data-testid="threshold-row">
-                  <td data-numeric>{fmtDay(t.effectiveFromDay)}</td>
-                  <td>{KIND_LABEL[t.kind as (typeof EDITABLE_KINDS)[number]]}</td>
-                  <td data-numeric className={styles.num}>
-                    {formatThreshold(t.kind, t.value)}
-                  </td>
-                  <td>{SOURCE_LABEL[t.source]}</td>
-                </tr>
+        <Fold bare id="th-h-fold" title="Thresholds">
+          <section className={styles.thresholds} aria-labelledby="th-h">
+            <div className={styles.thHead}>
+              <h2 id="th-h">Thresholds</h2>
+              {readOnly ? null : (
+                <button type="button" className={styles.link} onClick={() => setEditing(true)}>
+                  Edit thresholds
+                </button>
+              )}
+            </div>
+            <dl className={styles.thList}>
+              {EDITABLE_KINDS.map((k) => (
+                <div key={k}>
+                  <dt>{KIND_LABEL[k]}</dt>
+                  <dd data-numeric>{formatThreshold(k, latestOf(k)?.value)}</dd>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </section>
+            </dl>
+            <h3>History</h3>
+            <table className={styles.history} aria-label="Threshold history">
+              <thead>
+                <tr>
+                  <th scope="col">From</th>
+                  <th scope="col">Threshold</th>
+                  <th scope="col" className={styles.num}>
+                    Value
+                  </th>
+                  <th scope="col">Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((t) => (
+                  <tr key={`${t.kind}:${t.effectiveFromDay}`} data-testid="threshold-row">
+                    <td data-numeric>{fmtDay(t.effectiveFromDay)}</td>
+                    <td>{KIND_LABEL[t.kind as (typeof EDITABLE_KINDS)[number]]}</td>
+                    <td data-numeric className={styles.num}>
+                      {formatThreshold(t.kind, t.value)}
+                    </td>
+                    <td>{SOURCE_LABEL[t.source]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </Fold>
       </div>
 
       {shownFlag ? <FlagDrawerSlot athleteId={athleteId} flagId={shownFlag.id} onClose={closeFlag} /> : null}

@@ -374,4 +374,59 @@
       border: 1px solid CanvasText;
     }
   }
+
+  @media (width < 40rem) {
+    .body {
+      gap: var(--space-4);
+    }
+
+    .next .sectionLabel {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .next .row {
+      min-block-size: var(--target-min);
+      padding-block: var(--space-1);
+    }
+
+    .next .rowMain {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .lapSection {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+    }
+
+    /* One line: how much of the plan is done. Where it should be by now is on Week. */
+    .lap p {
+      justify-content: flex-end;
+    }
+
+    .lap p strong {
+      font-size: var(--text-lg);
+    }
+
+    .lap p span + span,
+    .sportWord {
+      display: none;
+    }
+
+    .next .rowTitle {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .next .rowMeta {
+      flex: none;
+    }
+  }
 }

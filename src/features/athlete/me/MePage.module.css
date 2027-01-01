@@ -1,6 +1,7 @@
 @layer components {
   .page { display: grid; gap: var(--space-5); padding-block-end: var(--space-8); min-width: 0; }
   .title { margin: 0; font-family: var(--font-display); font-size: var(--text-3xl); }
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
   .index { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: 0; padding: 0; list-style: none; }
   .indexBtn {
     min-height: var(--target-min); padding: 0; border: 0; text-decoration: underline; text-underline-offset: 0.25em; background: transparent; color: var(--color-link); font: inherit; cursor: pointer;
@@ -26,4 +27,9 @@
     color: var(--color-text); text-decoration: none;
   }
   .error { margin: 0; color: var(--color-danger); font-size: var(--text-sm); }
+
+  @media (width < 40rem) {
+    .page { --fold-gap: var(--space-3); gap: var(--space-3); }
+    .page nav { display: none; }
+  }
 }

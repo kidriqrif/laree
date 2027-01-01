@@ -45,9 +45,6 @@ export function AiSection({ athleteId }: AiSectionProps) {
 
   return (
     <>
-      <h2 className={styles.h} id="me-ai-h">
-        AI summaries
-      </h2>
       <Card>
         <div className={styles.facts}>
           <p className={styles.sub}>

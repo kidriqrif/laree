@@ -19,7 +19,7 @@ import { WEEKDAYS_SHORT, lastPlanWeek, relativeWeek, weekOfDay, weekRange } from
 import { Curve, FORM_BAND_LABEL, Heatmap, PMC, Bars, ZoneBar, fmtDay, fmtNumber, fmtPace, fmtSigned } from '../../../charts/index.ts'
 import type { BarDatum, HeatCell, HeatLevel, HeatRow } from '../../../charts/index.ts'
 import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
-import { Card, Chip, Skeleton } from '../../../ui/core/index.ts'
+import { Card, Chip, Fold, Skeleton } from '../../../ui/core/index.ts'
 import { SegmentedControl } from '../../../ui/form/index.ts'
 import { AthleteSwitcher } from '../AthleteSwitcher.tsx'
 import { RAMP_CAUTION, rampAboveCaution } from '../overview/roster.ts'
@@ -241,7 +241,7 @@ export default function AnalyticsPage() {
   return (
     <div className={styles.page} data-readonly={readOnly ? 'true' : undefined} data-athlete={athleteId}>
       <header className={styles.head}>
-        <h1 className={styles.title}>Analytics</h1>
+        <h1 className={styles.title} data-page>Analytics</h1>
         <div className={styles.controls}>
           <AthleteSwitcher value={athleteId} onChange={(id) => void go(id, range)} />
           <SegmentedControl
@@ -295,121 +295,131 @@ export default function AnalyticsPage() {
       </dl>
 
       <div className={styles.grid}>
-        <Card className={`${styles.card} ${styles.wide}`}>
-          <ErrorBoundary fallback={notDrawn('The Fitness chart')}>
-            {pmcPoints.length > 0 ? (
-              <PMC points={pmcPoints} today={today} races={races} title={`${name}: Fitness, Fatigue and Form`} height={300} />
-            ) : (
-              <p className={styles.note}>No Fitness to show for this period.</p>
-            )}
-            {warmingUp ? <p className={styles.note}>Under six weeks of data: Fitness is still warming up.</p> : null}
-          </ErrorBoundary>
-        </Card>
-
-        <Card className={styles.card}>
-          <ErrorBoundary fallback={notDrawn('The weekly load chart')}>
-            {loadBars.some((b) => b.value > 0 || (b.target ?? 0) > 0) ? (
-              <Bars
-                data={loadBars}
-                title={`${name}: weekly Load against plan`}
-                measure="Load"
-                valueHeading="Load"
-                formatValue={(n) => fmtNumber(n)}
-                height={220}
-              />
-            ) : (
-              <p className={styles.note}>No weekly Load in this period.</p>
-            )}
-          </ErrorBoundary>
-        </Card>
-
-        <Card className={styles.card}>
-          <ErrorBoundary fallback={notDrawn('The compliance chart')}>
-            {compWeeks.length > 0 ? (
-              <Heatmap
-                title={`${name}: compliance by week`}
-                measure="Compliance"
-                columns={compWeeks.map((w) => ({ key: `w${w.week}`, label: fmtDay(weekRange(w.week).firstDay) }))}
-                rows={complianceRows}
-                scale="status"
-                legend={COMPLIANCE_LEGEND}
-                onCellActivate={(_row, col) => {
-                  const w = Number(col.slice(1))
-                  navigate(`/coach/calendar/${athleteId}?w=${relativeWeek(w)}`)
-                }}
-              />
-            ) : (
-              <p className={styles.note}>No finished weeks in this period.</p>
-            )}
-          </ErrorBoundary>
-        </Card>
-
-        <Card className={styles.card}>
-          <ErrorBoundary fallback={notDrawn('The time in zones chart')}>
-            {zones ? (
-              zones.zonedS > 0 ? (
-                <>
-                  <ZoneBar seconds={zones.seconds} title={`${name}: time in zones`} height={36} />
-                  <p className={styles.line} data-numeric>
-                    Easy {zones.shares.easy}%, Middle {zones.shares.middle}%, Hard {zones.shares.hard}%
-                    {', '}
-                    {polarisationNote(zones.polarisation)}
-                    {zones.polarisation.index === null ? '' : ` (${fmtNumber(zones.polarisation.index, 2)})`}
-                  </p>
-                </>
+        <Fold bare id="an-pmc" title="Fitness, Fatigue and Form">
+          <Card className={`${styles.card} ${styles.wide}`}>
+            <ErrorBoundary fallback={notDrawn('The Fitness chart')}>
+              {pmcPoints.length > 0 ? (
+                <PMC points={pmcPoints} today={today} races={races} title={`${name}: Fitness, Fatigue and Form`} height={300} />
               ) : (
-                <p className={styles.note}>No time in zones in this period.</p>
-              )
-            ) : (
-              <div aria-busy="true"><Skeleton height="4rem" /></div>
-            )}
-          </ErrorBoundary>
-        </Card>
+                <p className={styles.note}>No Fitness to show for this period.</p>
+              )}
+              {warmingUp ? <p className={styles.note}>Under six weeks of data: Fitness is still warming up.</p> : null}
+            </ErrorBoundary>
+          </Card>
+        </Fold>
 
-        <Card className={`${styles.card} ${styles.wide}`}>
-          <div className={styles.curves}>
-            <ErrorBoundary fallback={notDrawn('The power curve')}>
-              {!hasFtp ? (
-                <p className={styles.note}>{name} has no power data, so there is no power curve.</p>
-              ) : power ? (
-                power.season.length > 0 ? (
-                  <Curve
-                    title={`${name}: best power`}
-                    points={power.season}
-                    comparison={power.recent}
-                    label="Season best"
-                    comparisonLabel="Last 6 weeks"
-                    height={240}
-                  />
-                ) : (
-                  <p className={styles.note}>No rides with power yet.</p>
-                )
+        <Fold bare id="an-load" title="Weekly Load">
+          <Card className={styles.card}>
+            <ErrorBoundary fallback={notDrawn('The weekly load chart')}>
+              {loadBars.some((b) => b.value > 0 || (b.target ?? 0) > 0) ? (
+                <Bars
+                  data={loadBars}
+                  title={`${name}: weekly Load against plan`}
+                  measure="Load"
+                  valueHeading="Load"
+                  formatValue={(n) => fmtNumber(n)}
+                  height={220}
+                />
               ) : (
-                <div aria-busy="true"><Skeleton height="12rem" /></div>
+                <p className={styles.note}>No weekly Load in this period.</p>
               )}
             </ErrorBoundary>
-            <ErrorBoundary fallback={notDrawn('The pace curve')}>
-              {pace ? (
-                pace.season.length > 0 ? (
-                  <Curve
-                    title={`${name}: best pace`}
-                    points={pace.season}
-                    comparison={pace.recent}
-                    label="Season best"
-                    comparisonLabel="Last 6 weeks"
-                    formatValue={(v) => fmtPace(v, 'run')}
-                    fromZero={false}
-                    height={240}
-                  />
-                ) : (
-                  <p className={styles.note}>{name} has no runs with distance data, so there is no pace curve.</p>
-                )
+          </Card>
+        </Fold>
+
+        <Fold bare id="an-compliance" title="Compliance by week">
+          <Card className={styles.card}>
+            <ErrorBoundary fallback={notDrawn('The compliance chart')}>
+              {compWeeks.length > 0 ? (
+                <Heatmap
+                  title={`${name}: compliance by week`}
+                  measure="Compliance"
+                  columns={compWeeks.map((w) => ({ key: `w${w.week}`, label: fmtDay(weekRange(w.week).firstDay) }))}
+                  rows={complianceRows}
+                  scale="status"
+                  legend={COMPLIANCE_LEGEND}
+                  onCellActivate={(_row, col) => {
+                    const w = Number(col.slice(1))
+                    navigate(`/coach/calendar/${athleteId}?w=${relativeWeek(w)}`)
+                  }}
+                />
               ) : (
-                <div aria-busy="true"><Skeleton height="12rem" /></div>
+                <p className={styles.note}>No finished weeks in this period.</p>
               )}
             </ErrorBoundary>
-          </div>
-        </Card>
+          </Card>
+        </Fold>
+
+        <Fold bare id="an-zones" title="Time in zones">
+          <Card className={styles.card}>
+            <ErrorBoundary fallback={notDrawn('The time in zones chart')}>
+              {zones ? (
+                zones.zonedS > 0 ? (
+                  <>
+                    <ZoneBar seconds={zones.seconds} title={`${name}: time in zones`} height={36} />
+                    <p className={styles.line} data-numeric>
+                      Easy {zones.shares.easy}%, Middle {zones.shares.middle}%, Hard {zones.shares.hard}%
+                      {', '}
+                      {polarisationNote(zones.polarisation)}
+                      {zones.polarisation.index === null ? '' : ` (${fmtNumber(zones.polarisation.index, 2)})`}
+                    </p>
+                  </>
+                ) : (
+                  <p className={styles.note}>No time in zones in this period.</p>
+                )
+              ) : (
+                <div aria-busy="true"><Skeleton height="4rem" /></div>
+              )}
+            </ErrorBoundary>
+          </Card>
+        </Fold>
+
+        <Fold bare id="an-best" title="Best efforts">
+          <Card className={`${styles.card} ${styles.wide}`}>
+            <div className={styles.curves}>
+              <ErrorBoundary fallback={notDrawn('The power curve')}>
+                {!hasFtp ? (
+                  <p className={styles.note}>{name} has no power data, so there is no power curve.</p>
+                ) : power ? (
+                  power.season.length > 0 ? (
+                    <Curve
+                      title={`${name}: best power`}
+                      points={power.season}
+                      comparison={power.recent}
+                      label="Season best"
+                      comparisonLabel="Last 6 weeks"
+                      height={240}
+                    />
+                  ) : (
+                    <p className={styles.note}>No rides with power yet.</p>
+                  )
+                ) : (
+                  <div aria-busy="true"><Skeleton height="12rem" /></div>
+                )}
+              </ErrorBoundary>
+              <ErrorBoundary fallback={notDrawn('The pace curve')}>
+                {pace ? (
+                  pace.season.length > 0 ? (
+                    <Curve
+                      title={`${name}: best pace`}
+                      points={pace.season}
+                      comparison={pace.recent}
+                      label="Season best"
+                      comparisonLabel="Last 6 weeks"
+                      formatValue={(v) => fmtPace(v, 'run')}
+                      fromZero={false}
+                      height={240}
+                    />
+                  ) : (
+                    <p className={styles.note}>{name} has no runs with distance data, so there is no pace curve.</p>
+                  )
+                ) : (
+                  <div aria-busy="true"><Skeleton height="12rem" /></div>
+                )}
+              </ErrorBoundary>
+            </div>
+          </Card>
+        </Fold>
       </div>
     </div>
   )
