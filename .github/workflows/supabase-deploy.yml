@@ -52,6 +52,19 @@ jobs:
             "Sign-up email has the code: \((.mailer_templates_confirmation_content // "") | test("[.]Token *}}"))",
             "Codes last 10 minutes: \(.mailer_otp_exp == 600)",
             "Site address is the live app: \((.site_url // "") | startswith("https://laree-pi.vercel.app"))"'
+      # Without these two, "Continue with Google" fails. Codes by email work either way.
+      - name: Set up sign-in with Google
+        run: |
+          url="https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/auth"
+          call() { curl -sS --fail --max-time 30 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' "$@" "$url"; }
+          if [ -n "$GOOGLE_CLIENT_ID" ] && [ -n "$GOOGLE_CLIENT_SECRET" ]; then
+            jq -n '{external_google_enabled: true, external_google_client_id: env.GOOGLE_CLIENT_ID, external_google_secret: env.GOOGLE_CLIENT_SECRET}' \
+              | call -X PATCH -d @- > /dev/null
+          fi
+          call | jq -r '"Sign-in with Google: \(.external_google_enabled == true)"'
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       # The mailbox for email reminders. Without these two, the app offers push only.
       - name: Set the mailbox for reminders
         run: |

@@ -10,6 +10,7 @@ import styles from './live.module.css'
 // The Supabase client lives in session.ts and the screens below. None of them is on the path to
 // the first paint of a signed-in device: that opens from the copy kept on the device.
 const SignInPage = lazy(() => import('./SignInPage.tsx').then((m) => ({ default: m.SignInPage })))
+const Intro = lazy(() => import('./Intro.tsx').then((m) => ({ default: m.Intro })))
 const Onboarding = lazy(() => import('./Onboarding.tsx').then((m) => ({ default: m.Onboarding })))
 const session = () => import('./session.ts')
 
@@ -48,6 +49,7 @@ export default function LiveGate({ children }: { children: ReactNode }) {
   const account = useAccount((s) => s.account)
   const invitations = useAccount((s) => s.invitations)
   const error = useAccount((s) => s.error)
+  const intro = useAccount((s) => s.intro)
   const [laterInvites, setLaterInvites] = useState(false)
   /** The code that signs in and syncs could not be loaded (offline before it was ever cached). */
   const [startFailed, setStartFailed] = useState(false)
@@ -103,6 +105,14 @@ export default function LiveGate({ children }: { children: ReactNode }) {
     return (
       <Suspense fallback={<Loading />}>
         <Onboarding account={account} invitations={invitations} onLater={() => setLaterInvites(true)} />
+      </Suspense>
+    )
+  }
+
+  if (intro) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <Intro account={account} />
       </Suspense>
     )
   }

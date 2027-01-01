@@ -7,6 +7,7 @@ const fake = vi.hoisted(() => ({
   sent: [] as string[],
   sendProblem: null as string | null,
   verifyProblem: null as string | null,
+  googleProblem: null as string | null,
 }))
 
 // What sign-in asks for, recorded instead of reaching a server.
@@ -16,6 +17,7 @@ vi.mock('./session.ts', () => ({
     return fake.sendProblem
   },
   verifyCode: async () => fake.verifyProblem,
+  signInWithGoogle: async () => fake.googleProblem,
 }))
 
 afterEach(() => {
@@ -23,6 +25,7 @@ afterEach(() => {
   fake.sent = []
   fake.sendProblem = null
   fake.verifyProblem = null
+  fake.googleProblem = null
 })
 
 const show = () =>
@@ -95,5 +98,22 @@ describe('the sign-in page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use a different email' }))
     expect(screen.getByRole('heading', { name: 'Sign in or create an account' })).toBeTruthy()
     expect(screen.getByRole('status').textContent).toBe('')
+  })
+
+  it('says so when Google cannot be opened, and lets the person try again', async () => {
+    fake.googleProblem = 'provider is not enabled'
+    show()
+    const google = screen.getByRole('button', { name: 'Continue with Google' }) as HTMLButtonElement
+    fireEvent.click(google)
+    expect(google.disabled).toBe(true)
+    expect(await screen.findByText(/Could not open Google/)).toBeTruthy()
+    expect(google.disabled).toBe(false)
+  })
+
+  it('explains a return from Google without a sign-in, and cleans the address', async () => {
+    history.replaceState(null, '', '/?error=access_denied#error=access_denied')
+    show()
+    expect(screen.getByRole('status').textContent).toMatch(/Google did not sign you in/)
+    await waitFor(() => expect(location.search + location.hash).toBe(''))
   })
 })

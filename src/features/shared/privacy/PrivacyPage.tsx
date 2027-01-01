@@ -26,6 +26,7 @@ export default function PrivacyPage() {
       <h2>What Laree keeps</h2>
       <ul>
         <li>Your email address, the name you choose, a small photo if you add one, your sports and your heart-rate baselines.</li>
+        <li>If you sign in with Google: the name, email address and picture link that Google shares. Laree uses only the email address. Google learns that you use Laree.</li>
         <li>
           Your training: planned sessions, logged activities and the files you import, check-ins (sleep, soreness,
           mood, resting heart rate, HRV, whether you are ill or injured) and notes.

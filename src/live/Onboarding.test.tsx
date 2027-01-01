@@ -40,8 +40,6 @@ vi.mock('./session.ts', () => ({
     if (!fake.offline) useAccount.setState({ account: { ...account, profile: { ...account.profile, onboarded_at: '2026-12-29' } } })
   },
 }))
-const toast = vi.hoisted(() => vi.fn<(text: string) => void>())
-vi.mock('../ui/overlay/index.ts', () => ({ showToast: toast }))
 vi.mock('./region.ts', () => ({
   inMalaysia: () => fake.malaysia,
   deviceTimeZone: () => (fake.malaysia ? 'Asia/Kuala_Lumpur' : 'Europe/London'),
@@ -87,8 +85,7 @@ beforeEach(() => {
   fake.malaysia = false
   fake.refreshed = 0
   fake.offline = false
-  toast.mockClear()
-  useAccount.setState({ account })
+  useAccount.setState({ account, intro: false })
 })
 
 describe('starting Laree', () => {
@@ -117,7 +114,7 @@ describe('starting Laree', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /training and health data/ }))
     click('Start')
     await waitFor(() => expect(fake.refreshed).toBe(1))
-    expect(toast).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/Welcome to Laree/))
+    expect(useAccount.getState().intro).toBe(true)
     expect(ops()).toEqual(['insert:consents', 'rpc:choose_role', 'update:profiles'])
     expect(fake.calls[0]?.value).toEqual([{ purpose: 'health_data', granted: true, text_version: '2026-11' }])
     expect(fake.calls[1]?.value).toEqual({ chosen: 'athlete' })
@@ -134,7 +131,7 @@ describe('starting Laree', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /training and health data/ }))
     click('Start')
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/when you are online/))
-    expect(toast).not.toHaveBeenCalled()
+    expect(useAccount.getState().account?.profile.onboarded_at).toBeNull()
   })
 
   it('asks a device in Malaysia to agree to storage in Singapore too', async () => {

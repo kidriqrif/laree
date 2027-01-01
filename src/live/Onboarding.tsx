@@ -8,7 +8,6 @@ import type { Account, Invitation } from './account.ts'
 import { HEALTH_CONSENT } from './consentText.ts'
 import { deviceLocale, deviceTimeZone, inMalaysia } from './region.ts'
 import { refreshAccount, supabase } from './session.ts'
-import { showToast } from '../ui/overlay/index.ts'
 import styles from './live.module.css'
 
 interface OnboardingProps {
@@ -97,10 +96,11 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
   }
 
   const start = async () => {
+    // Before the reload: the app must not flash up in between.
+    useAccount.setState({ intro: true })
     await refreshAccount()
     // A reload that failed keeps the account as it was, and these steps on screen.
-    if (useAccount.getState().account?.profile.onboarded_at) showToast('You’re all set. Welcome to Laree.')
-    else setError('Saved. Open Laree again when you are online.')
+    if (!useAccount.getState().account?.profile.onboarded_at) setError('Saved. Open Laree again when you are online.')
   }
 
   const finish = async (e: FormEvent) => {

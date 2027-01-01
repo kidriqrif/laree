@@ -228,6 +228,15 @@ export async function sendCode(email: string): Promise<string | null> {
   return error ? error.message : null
 }
 
+/** Opens Google's page. It sends the person back here signed in, or with `error` in the address. */
+export async function signInWithGoogle(): Promise<string | null> {
+  const { error } = await supabase().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${location.origin}${location.pathname}` },
+  })
+  return error ? error.message : null
+}
+
 export async function verifyCode(email: string, token: string): Promise<string | null> {
   const { error } = await supabase().auth.verifyOtp({ email, token, type: 'email' })
   return error ? error.message : null

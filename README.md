@@ -11,7 +11,7 @@ Laree is for a coach and the athletes they train one-to-one. Athletes get a simp
 **Status:** two builds from one code base.
 
 - **The demo** (GitHub Pages): a clickable prototype on fictional mock data, with no accounts and no backend. What you change is saved in this browser's localStorage until the week ends. Each Monday the demo starts again from a fresh seed.
-- **The live app** (Vercel and Supabase): real accounts with email-code sign-in, a coach and their athletes, data in Postgres with row-level access rules, offline logging that syncs later, and data export and deletion. A build is live when `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set. See [docs/dev/backend.md](docs/dev/backend.md) and [docs/dev/runbook.md](docs/dev/runbook.md).
+- **The live app** (Vercel and Supabase): real accounts that sign in with Google or an emailed code, a coach and their athletes, data in Postgres with row-level access rules, offline logging that syncs later, and data export and deletion. A build is live when `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set. See [docs/dev/backend.md](docs/dev/backend.md) and [docs/dev/runbook.md](docs/dev/runbook.md).
 
 ## Live site
 
@@ -141,7 +141,7 @@ Start with these:
 - AI is off by default. The demo never calls a model: it shows only simulated output, made on the device and labelled "Simulated AI - prototype".
 - `#/reset` puts the seeded demo back and clears every change, AI consent included.
 
-**The live app** (sign-in with an email code):
+**The live app** (sign-in with Google or an emailed code):
 
 - What you enter is stored in a database in Singapore (Supabase) and is kept on your device too, so the app works offline. Your coach, if you have one, can read your training and check-ins. Nobody else's account can.
 - Original activity files you import are kept in private storage.

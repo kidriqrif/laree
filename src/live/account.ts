@@ -62,9 +62,11 @@ interface AccountState {
   error: string | null
   /** Something the person must be told on the next screen, e.g. after their account was deleted. */
   notice: string | null
+  /** The introduction is open: after the first sign-up, or from Account. */
+  intro: boolean
 }
 
-export const useAccount = create<AccountState>(() => ({ status: 'loading', account: null, invitations: [], error: null, notice: null }))
+export const useAccount = create<AccountState>(() => ({ status: 'loading', account: null, invitations: [], error: null, notice: null, intro: false }))
 
 /** The version of the consent wording. A new wording gets a new version and asks again. */
 export const CONSENT_VERSION = '2026-11'

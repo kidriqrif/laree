@@ -1,0 +1,193 @@
+/* The first look at Laree: an athlete gets the sport's colour, a coach gets a notebook page. */
+@layer components {
+  .page {
+    --fill: var(--color-bg);
+    --on-fill: var(--color-text);
+
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-5);
+    min-block-size: 100dvb;
+    padding: var(--space-8) max(var(--space-4), (100% - 34rem) / 2) var(--space-5);
+    background: var(--fill);
+    color: var(--on-fill);
+    transition: background-color calc(2 * var(--dur-base)) var(--ease-out);
+  }
+
+  .page[data-look="run"] {
+    --fill: var(--palette-run);
+    --on-fill: #fff;
+  }
+
+  .page[data-look="bike"] {
+    --fill: var(--palette-bike);
+    --on-fill: #fff;
+  }
+
+  .tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    border-block-end: 6px solid var(--palette-tab-1);
+  }
+
+  .tabs > span {
+    padding: var(--space-2) var(--space-4);
+    border-radius: 4px 4px 0 0;
+    background: var(--palette-tab-1);
+    color: var(--palette-ink);
+    transition: padding-block-end calc(2 * var(--dur-base)) var(--ease-out);
+  }
+
+  .tabs > span:nth-child(2) {
+    background: var(--palette-tab-2);
+  }
+
+  .tabs > span:nth-child(3) {
+    background: var(--palette-tab-3);
+  }
+
+  .tabs > [data-on] {
+    padding-block-end: var(--space-4);
+    font-weight: 700;
+  }
+
+  .tabs:has(:nth-child(2)[data-on]) {
+    border-color: var(--palette-tab-2);
+  }
+
+  .tabs:has(:nth-child(3)[data-on]) {
+    border-color: var(--palette-tab-3);
+  }
+
+  .sheet {
+    display: grid;
+    gap: var(--space-4);
+    align-content: center;
+    grid-row: 2;
+    animation: turn calc(2 * var(--dur-base)) var(--ease-out);
+  }
+
+  .page[data-look="notebook"] .sheet {
+    align-content: start;
+  }
+
+  @keyframes turn {
+    from {
+      opacity: 0.4;
+      transform: translateY(12px);
+    }
+  }
+
+  .page .title {
+    color: inherit;
+    font-size: clamp(2rem, 9vw, 3.25rem);
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .title:focus {
+    outline: none;
+  }
+
+  .text {
+    max-inline-size: 34ch;
+    font-size: var(--text-lg);
+    line-height: 1.4;
+  }
+
+  .line {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .line label {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-3);
+    align-items: center;
+    border-block: var(--hairline) solid var(--color-rule-strong);
+  }
+
+  .day {
+    font-weight: 700;
+  }
+
+  .line input {
+    min-inline-size: 0;
+    min-block-size: calc(var(--target-min) + 8px);
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--text-lg);
+  }
+
+  .line input:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  .read {
+    display: grid;
+    min-block-size: 3em;
+    align-content: start;
+  }
+
+  .foot {
+    display: flex;
+    grid-row: 3;
+    gap: var(--space-4);
+    align-items: center;
+  }
+
+  .foot > span {
+    margin-inline-end: auto;
+  }
+
+  .foot button {
+    min-block-size: 48px;
+    border: 0;
+    border-radius: var(--radius-control);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .quiet {
+    padding-inline: var(--space-2);
+    background: none;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .next {
+    padding-inline: var(--space-5);
+    background: var(--on-fill);
+    color: var(--fill);
+  }
+
+  .foot .next {
+    font-weight: 700;
+  }
+
+  .foot button:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: 2px;
+  }
+
+  .foot .next:focus-visible {
+    outline-color: var(--on-fill);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page,
+    .tabs > span {
+      transition: none;
+    }
+
+    .sheet {
+      animation: none;
+    }
+  }
+}
