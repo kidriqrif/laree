@@ -34,11 +34,11 @@ export function Fold({ id, title, note, sectionId, className, headClassName, bar
     )
   }
   return (
-    <section id={sectionId} className={styles.fold} aria-labelledby={id}>
+    <section id={sectionId} tabIndex={sectionId ? -1 : undefined} className={styles.fold} aria-labelledby={id}>
       <details>
         <summary>
           {heading}
-          {note ? <span className={styles.note}>{note}</span> : null}
+          {note != null ? <span className={styles.note}>{note}</span> : null}
         </summary>
         <div className={[styles.body, bare && styles.bare, className].filter(Boolean).join(' ')}>{children}</div>
       </details>

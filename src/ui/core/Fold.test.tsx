@@ -16,6 +16,9 @@ it('is a plain section on a wide screen and a closed row with its figure on a ph
   expect(screen.queryByText('3 weeks')).toBeNull()
   unmount()
   phone()
+  render(<Fold id="b" title="Badges" note={0}>None</Fold>)
+  expect(screen.getByText('0')).toBeTruthy()
+  cleanup()
   const small = render(fold).container
   expect(small.querySelector('details')?.open).toBe(false)
   expect(small.querySelector('summary')?.textContent).toBe('Streak3 weeks')

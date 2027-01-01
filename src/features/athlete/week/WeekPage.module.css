@@ -244,12 +244,10 @@
       margin: 0;
     }
 
-    .item {
-      flex-wrap: nowrap;
-    }
-
+    /* The title may take two lines. The time drops below only when its longest word does not fit. */
     .itemTitle {
       flex-basis: 0;
+      min-inline-size: min-content;
     }
 
     .itemMeta {
