@@ -46,7 +46,7 @@ export default defineConfig(({ mode }) => {
         scope: './',
         name: 'Laree',
         short_name: 'Laree',
-        description: 'Training planner for triathlon, running and cycling.',
+        description: 'Training planner for runners, with cycling and swimming as cross-training.',
         lang: 'en-MY',
         display: 'standalone',
         theme_color: THEME,

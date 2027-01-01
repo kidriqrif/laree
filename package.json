@@ -10,7 +10,7 @@
     "./src/app/liveEpoch.ts"
   ],
   "license": "UNLICENSED",
-  "description": "Laree: training planner for triathlon, running and cycling (prototype).",
+  "description": "Laree: training planner for runners, with cycling and swimming as cross-training (prototype).",
   "engines": {
     "node": ">=24"
   },

@@ -9,6 +9,11 @@ export function sportName(sport: Sport): string {
   return SPORT_NAME[sport]
 }
 
+/** The sport as a session's heading: rides and swims are cross-training beside the running. */
+export function sportHeading(sport: Sport): string {
+  return sport === 'bike' || sport === 'swim' ? `${SPORT_NAME[sport]}, cross-training` : SPORT_NAME[sport]
+}
+
 /** Every sport, as the choices of a select. */
 export const SPORT_OPTIONS = (Object.keys(SPORT_NAME) as Sport[]).map((id) => ({ id, label: SPORT_NAME[id] }))
 

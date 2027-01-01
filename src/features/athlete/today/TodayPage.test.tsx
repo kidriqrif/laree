@@ -95,7 +95,7 @@ describe('TodayPage', () => {
     expect(name.startsWith(`${sportName(first.sport)}. ${sessionName(first.title, first.sport)}.`)).toBe(true)
     expect(name).toContain(durationWords(first.plannedDurationS))
     expect(name.includes('Key session')).toBe(first.keySession === true)
-    expect(within(bib).queryByText('Coach’s note') !== null).toBe(Boolean(first.coachNote))
+    expect(bib.hasAttribute('aria-describedby')).toBe(Boolean(first.coachNote))
 
     fireEvent.click(bib)
     expect(screen.getByTestId('where').textContent).toBe(`/athlete/workout/${first.id}`)

@@ -24,7 +24,7 @@ import { ErrorBoundary } from '../../../ui/core/ErrorBoundary.tsx'
 import { Button, Chip, EmptyState, Fold, IconButton, SportMark, StatusChip } from '../../../ui/core/index.ts'
 import type { SportKey } from '../../../ui/core/index.ts'
 import { IconChevronLeft, IconChevronRight } from '../../../ui/icons/index.ts'
-import { sessionName, sportName, statusOf } from '../../shared/activity/format.ts'
+import { SPORT_OPTIONS, sessionName, sportName, statusOf } from '../../shared/activity/format.ts'
 import { WeeklyRecapPanel } from '../../shared/ai-panels/index.ts'
 import { usePhone } from '../../../app/useMedia.ts'
 import styles from './WeekPage.module.css'
@@ -201,7 +201,8 @@ export default function WeekPage() {
       for (const p of d.planned) row(p.workout.sport).planned += p.workout.plannedDurationS
       for (const a of d.activities) row(a.sport).done += a.summary.durationS
     }
-    return [...m.entries()]
+    // Running first, as everywhere.
+    return SPORT_OPTIONS.flatMap(({ id }) => { const r = m.get(id); return r ? [[id, r] as const] : [] })
   }, [summary])
 
   const notes = summary.days.flatMap((d) =>

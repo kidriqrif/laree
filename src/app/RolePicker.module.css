@@ -73,7 +73,7 @@
     inline-size: 100%;
     block-size: 100%;
     padding: var(--space-5);
-    background: var(--palette-swim);
+    background: var(--palette-run);
     color: #fff;
     text-align: start;
   }

@@ -4,8 +4,8 @@ exports[`determinism > matches the stored snapshot 1`] = `
 {
   "counts": [
     {
-      "activities": 143,
-      "badges": 8,
+      "activities": 141,
+      "badges": 7,
       "checkIns": 109,
       "flags": 6,
       "id": "amir",
@@ -28,7 +28,7 @@ exports[`determinism > matches the stored snapshot 1`] = `
       "planned": 172,
     },
   ],
-  "digest": 636266439,
+  "digest": 3550943223,
   "templates": 18,
 }
 `;

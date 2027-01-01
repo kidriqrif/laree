@@ -27,9 +27,9 @@ export interface Athlete extends Person, Omit<DomainAthlete, 'id' | 'name'> {
 }
 
 const DEMO_COPY: Readonly<Record<string, { focus: string; blurb: string }>> = {
-  amir: { focus: '70.3 triathlon', blurb: '70.3 triathlete.' },
+  amir: { focus: 'Half marathon', blurb: 'Half marathoner. Swims and rides as cross-training.' },
   danial: { focus: 'Marathon', blurb: 'Marathoner.' },
-  irfan: { focus: 'Gran fondo', blurb: 'Gran-fondo cyclist.' },
+  irfan: { focus: 'Half marathon', blurb: 'Runner. On the bike while an injury heals.' },
 }
 
 export const DEMO_COACH: Person = {

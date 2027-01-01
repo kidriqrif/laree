@@ -61,8 +61,8 @@ const parts = (c: HTMLElement, part: string) => Array.from(c.querySelectorAll<HT
 describe('WeekBars', () => {
   it('fills each bar by done over planned and puts the line where the plan expects today', () => {
     const { container } = render(<WeekBars lap={l7} />);
-    expect(parts(container, 'fill').map((e) => parseFloat(e.style.inlineSize))).toEqual([50, 40, expect.closeTo(70, 5)]);
-    expect(parts(container, 'due').map((e) => parseFloat(e.style.insetInlineStart))).toEqual([50, 50, 60]);
+    expect(parts(container, 'fill').map((e) => parseFloat(e.style.inlineSize))).toEqual([expect.closeTo(70, 5), 40, 50]);
+    expect(parts(container, 'due').map((e) => parseFloat(e.style.insetInlineStart))).toEqual([60, 50, 50]);
   });
 
   it('names the figure in words and lists every sport for a screen reader', () => {

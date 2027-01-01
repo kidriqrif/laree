@@ -9,6 +9,7 @@ import { SportGlyph } from '../../../ui/core/glyphs.tsx'
 import { IconChevronRight, IconSleep } from '../../../ui/icons/icons-core.tsx'
 import { BAND_LABELS, fmtClock, statusOf } from '../../shared/activity/format.ts'
 import { durationWords, stepLines, sessionName, sportKey, sportName } from './todayModel.ts'
+import { sportHeading } from '../../shared/activity/format.ts'
 import styles from './TodayPage.module.css'
 
 function joinSentences(parts: ReadonlyArray<string | null | false | undefined>): string {
@@ -68,7 +69,7 @@ export function TodaySession({ item, th, primary, onLog }: TodaySessionProps) {
       >
         <span className={styles.sport}>
           {glyph ? <SportGlyph sport={glyph} size={28} /> : null}
-          {sportName(w.sport)}
+          {sportHeading(w.sport)}
           {w.keySession ? <span className={styles.key}>Key session</span> : null}
         </span>
         <span className={styles.sessionTitle}>{title}</span>

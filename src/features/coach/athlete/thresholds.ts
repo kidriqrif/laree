@@ -4,7 +4,7 @@ import { fmtPace } from '../../../charts/index.ts'
 import type { AthleteId, DayOffset, Threshold, ThresholdKind, ThresholdSource } from '../../../domain/types.ts'
 
 /** The four thresholds the coach edits, in display order. */
-export const EDITABLE_KINDS = ['ftp', 'thresholdPace', 'css', 'lthr'] as const
+export const EDITABLE_KINDS = ['thresholdPace', 'lthr', 'ftp', 'css'] as const
 export type EditableKind = (typeof EDITABLE_KINDS)[number]
 
 export const KIND_LABEL: Record<EditableKind, string> = {

@@ -2,7 +2,7 @@
 
 **Every lane counts.**
 
-Training planner for triathlon, running and cycling.
+Training planner for runners, with cycling and swimming as cross-training.
 
 *Laree* (la-REE) is a play on the Malay word *lari*, "run".
 
@@ -29,9 +29,9 @@ The seed holds 16 weeks of history and 12 weeks of plan for three fictional athl
 
 | Athlete | Trains for | A race |
 |---|---|---|
-| Amir | 70.3 triathlon | Teluk Half: 1.9 km swim, 90 km bike, 21.1 km run, in 10 weeks |
+| Amir | Half marathon, with swims and rides as cross-training | Teluk Half: 21.1 km, in 10 weeks |
 | Danial | Marathon | Kota Marathon: 42.2 km, goal 2:59, in 12 weeks |
-| Irfan | Gran fondo | Cameron Gran Fondo: 160 km, 2,400 m of climbing, in 9 weeks |
+| Irfan | Half marathon, on the bike while an injury heals | Cameron Half: 21.1 km, in 9 weeks |
 
 ### Start (IA 7.7)
 
@@ -62,7 +62,7 @@ Widen the window to at least 1024 px. Narrower, the rail becomes a top bar with 
 14. Edit a session: click its title, or focus it and press `e`. Change "Duration" or the "Coach's note" and press "Save session". A toast says "Saved {title}.", with Undo.
 15. Press `g` then `i`. `#/coach/check-ins` shows the "Last 14 days" grid and the "Flags" inbox. Move to Danial's flag with `j` or `k` and press `r`. Fill in "Resolution note (required)" and press "Resolve flag". A toast says "Flag resolved".
 16. In the "Kudos" panel, press "Send kudos" beside one of Amir's recent activities. In "Kudos for Amir", add a "Message (optional)" and press "Send". A toast says "Kudos sent to Amir." To see it, switch to Amir: "New from Coach" shows once on Today, and "Kudos from Coach" stays on that activity. Then switch back to Coach.
-17. Optional, season (IA 7.4): press `g` then `s` and choose Irfan. `#/coach/season/irfan` shows "Season for Irfan": the phase band with an "A" marker for Cameron Gran Fondo and a "C" marker for Bukit Tinggi Hill Climb, the "Phase lengths" slider, "Weekly Load against target", and the "Races" and "Weekly targets" tables. "Add race" opens the race dialog. To try "Fill from library", choose Danial: Irfan's plan is already full, so the fill finds almost nothing to add for him. Select weeks from this week on in "Weekly targets", press "Fill from library", then "Apply". A note says how many sessions were added, with "Undo" and "Open the calendar".
+17. Optional, season (IA 7.4): press `g` then `s` and choose Irfan. `#/coach/season/irfan` shows "Season for Irfan": the phase band with an "A" marker for Cameron Half and a "C" marker for Bukit Tinggi Hill Run, the "Phase lengths" slider, "Weekly Load against target", and the "Races" and "Weekly targets" tables. "Add race" opens the race dialog. To try "Fill from library", choose Danial: Irfan's plan is already full, so the fill finds almost nothing to add for him. Select weeks from this week on in "Weekly targets", press "Fill from library", then "Apply". A note says how many sessions were added, with "Undo" and "Open the calendar".
 18. Build a workout: press `g` then `l` for `#/coach/library`, then `n` or "New workout". `#/coach/library/new` opens with a warm-up, a steady step and a cool-down, on Bike. Type a "Name", such as "Sweet spot 3 x 12". Press "Add repeat block" and set "Repeats". The "Workout profile" chart and "Totals" update.
 19. The "Targets for …" panel shows each step at one athlete's targets: in watts for an athlete with an FTP, as a percentage for one without. It opens on the athlete you last viewed. Danial, a runner, has no FTP, so his stay in percentages. Under "Preview for athlete", press Amir, then Irfan, to compare Amir (FTP 255 W) with Irfan (FTP 280 W). Switching keeps your unsaved edits; only leaving the page asks first.
 20. Press Ctrl+S. A toast says `Saved "Sweet spot 3 x 12".` and the address changes from `new` to the workout's id.

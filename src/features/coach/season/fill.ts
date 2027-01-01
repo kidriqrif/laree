@@ -62,7 +62,8 @@ const REPEAT_PENALTY = 0.15
 
 export function patternFor(planned: readonly PlannedWorkout[], athleteId: string): Pattern {
   const count = (s: Sport) => planned.filter((p) => p.athleteId === athleteId && p.sport === s).length
-  if (count('swim') > 0 && count('bike') > 0 && count('run') > 0) return PATTERNS.triathlon
+  // A runner who also swims and rides is cross-training. A triathlete does more of those than of running.
+  if (count('swim') > 0 && count('bike') > 0 && count('run') > 0 && count('swim') + count('bike') > count('run')) return PATTERNS.triathlon
   return count('bike') > count('run') ? PATTERNS.bike : PATTERNS.run
 }
 

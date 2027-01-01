@@ -14,7 +14,7 @@ const ERROR_ID = 'sign-in-error'
 const POINTS: ReadonlyArray<{ title: string; text: string }> = [
   {
     title: 'For athletes',
-    text: 'Today’s session, a morning check-in in a few taps, and your watch files (.FIT, .GPX or .TCX) in one place.',
+    text: 'Today’s run, a morning check-in in a few taps, and your watch files (.FIT, .GPX or .TCX) in one place. Rides and swims count as cross-training.',
   },
   {
     title: 'For coaches',
@@ -112,7 +112,7 @@ export function SignInPage() {
       <header className={styles.intro}>
         <Logo size={56} title="Laree" />
         <p className={styles.tagline}>Every lane counts.</p>
-        <h1 className={styles.headline}>Training plans and check-ins for coaches and their athletes.</h1>
+        <h1 className={styles.headline}>Running plans and check-ins for coaches and their athletes.</h1>
       </header>
 
       <section className={styles.card} aria-labelledby="sign-in-h">

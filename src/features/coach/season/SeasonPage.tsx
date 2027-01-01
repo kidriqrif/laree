@@ -38,7 +38,6 @@ const SPORT_LABEL: Record<Race['sport'], string> = {
   strength: 'Strength',
   other: 'Other',
 }
-const DEFAULT_SPORT: Record<AthleteId, Race['sport']> = { amir: 'triathlon', danial: 'run', irfan: 'bike' }
 
 function distancesText(r: Race): string {
   if (r.distancesKm.length === 0) return 'No distance'
@@ -505,7 +504,6 @@ function SeasonBody() {
             onOpenChange={(open) => !open && setRaceDialog(null)}
             athleteId={athleteId}
             race={raceDialog.race}
-            defaultSport={DEFAULT_SPORT[athleteId]}
             record={record}
             onSaved={(r, isNew) => {
               if (r.priority === 'A') {

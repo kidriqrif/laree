@@ -18,8 +18,6 @@ export interface RaceDialogProps {
   race?: Race | undefined
   /** A day to start the date on, for a new race. */
   suggestDay?: DayOffset
-  /** The sport a new race starts on. */
-  defaultSport?: Race['sport']
   /** Runs each change to the store, so the page can undo it. */
   record: (change: () => void) => void
   onSaved: (race: Race, isNew: boolean) => void
@@ -27,10 +25,10 @@ export interface RaceDialogProps {
 }
 
 const SPORTS: SelectOption[] = [
-  { id: 'triathlon', label: 'Triathlon' },
-  { id: 'bike', label: 'Bike' },
   { id: 'run', label: 'Run' },
+  { id: 'bike', label: 'Bike' },
   { id: 'swim', label: 'Swim' },
+  { id: 'triathlon', label: 'Triathlon' },
 ]
 
 const PRIORITIES: RadioCardOption[] = [
@@ -51,7 +49,7 @@ function startingDistances(race: Race | undefined, sport: RaceSport): number[] {
 }
 
 /** Add or edit a race (C7). Loaded on demand from the Season page. */
-export default function RaceDialog({ isOpen, onOpenChange, athleteId, race, suggestDay, defaultSport, record, onSaved, onDeleted }: RaceDialogProps) {
+export default function RaceDialog({ isOpen, onOpenChange, athleteId, race, suggestDay, record, onSaved, onDeleted }: RaceDialogProps) {
   const races = useLaree((s) => s.data.races)
   const addRace = useLaree((s) => s.addRace)
   const updateRace = useLaree((s) => s.updateRace)
@@ -59,8 +57,8 @@ export default function RaceDialog({ isOpen, onOpenChange, athleteId, race, sugg
 
   const [name, setName] = useState(race?.name ?? '')
   const [date, setDate] = useState(race ? dayToIso(race.day) : suggestDay !== undefined ? dayToIso(suggestDay) : '')
-  const [sport, setSport] = useState<RaceSport>(race?.sport ?? defaultSport ?? 'run')
-  const [distances, setDistances] = useState<number[]>(() => startingDistances(race, race?.sport ?? defaultSport ?? 'run'))
+  const [sport, setSport] = useState<RaceSport>(race?.sport ?? 'run')
+  const [distances, setDistances] = useState<number[]>(() => startingDistances(race, race?.sport ?? 'run'))
   const [climbing, setClimbing] = useState<number>(race?.climbingM ?? Number.NaN)
   const [priority, setPriority] = useState<RacePriority>(race?.priority ?? 'B')
   const [goal, setGoal] = useState<number | null>(race?.goalTimeS ?? null)
