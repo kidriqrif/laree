@@ -14,6 +14,9 @@ export function sportHeading(sport: Sport): string {
   return sport === 'bike' || sport === 'swim' ? `${SPORT_NAME[sport]}, cross-training` : SPORT_NAME[sport]
 }
 
+/** A planned run as done: the run itself, or a ride or swim in its place. */
+export const SWAP_OPTIONS = (['run', 'bike', 'swim'] as const).map((id) => ({ id, label: SPORT_NAME[id] }))
+
 /** Every sport, as the choices of a select. */
 export const SPORT_OPTIONS = (Object.keys(SPORT_NAME) as Sport[]).map((id) => ({ id, label: SPORT_NAME[id] }))
 

@@ -43,6 +43,26 @@ describe('WorkoutPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Test session' })).toBeTruthy()
     expect(document.title).toBe(`${title} · Laree`)
   })
+  it('swaps a run for a ride and takes the choice to the log sheet, leaving the plan alone', () => {
+    const { data } = useLaree.getState()
+    const today = currentDay()
+    const w = data.planned.find((p) => p.athleteId === 'amir' && p.sport === 'run')!
+    useLaree.setState({
+      data: {
+        ...data,
+        planned: data.planned.map((p) => (p.id === w.id ? { ...p, day: today } : p)),
+        activities: data.activities.filter((a) => a.matchedWorkoutId !== w.id),
+      },
+    })
+    const before = useLaree.getState().data.planned
+    renderAt(`/athlete/workout/${w.id}`)
+    fireEvent.click(screen.getByRole('radio', { name: 'Bike' }))
+    expect(screen.getByText(/it counts as this run/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Log it' }))
+    const after = useLaree.getState().data
+    expect(readLogMatch(after.drafts, 'amir', today)).toMatchObject({ workoutId: w.id, swapTo: 'bike' })
+    expect(after.planned).toBe(before)
+  })
   it('pre-matches the session before opening the log sheet on Today', () => {
     const { data } = useLaree.getState()
     const today = currentDay()
@@ -54,7 +74,7 @@ describe('WorkoutPage', () => {
     expect(screen.getByText('On Today')).toBeTruthy()
     const drafts = useLaree.getState().data.drafts as Readonly<Record<string, unknown>>
     expect(LOG_MATCH_DRAFT in drafts).toBe(true)
-    expect(readLogMatch(drafts, 'amir', today)).toBe(w.id)
+    expect(readLogMatch(drafts, 'amir', today)?.workoutId).toBe(w.id)
   })
   it('shows not found for an unknown id and for another athlete', () => {
     renderAt('/athlete/workout/nope')

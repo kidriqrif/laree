@@ -262,6 +262,9 @@ export function ActivityDetail({ activityId, viewer }: ActivityDetailProps) {
         <p className={styles.band}>
           <StatusChip status={statusOf(band)} label={bandText} />
         </p>
+        {planned && activity.insteadOf === planned.id ? (
+          <p className={styles.line}>Done instead of the planned run, {sessionName(planned.title, planned.sport)}.</p>
+        ) : null}
         <p className={styles.load}>
           <span className={styles.loadFig}>Load {fmtNumber(activity.load.load)}</span>
           <span>
