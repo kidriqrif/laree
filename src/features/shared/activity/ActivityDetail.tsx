@@ -12,6 +12,7 @@ import { thresholdsOn } from '../../../data/seed/people.ts'
 import { useLaree } from '../../../data/store.ts'
 import { sessionCompliance } from '../../../domain/metrics/compliance.ts'
 import { timeInZones } from '../../../domain/metrics/zones.ts'
+import { isCrossSport } from '../../../domain/swap.ts'
 import type { Activity, ComplianceBand } from '../../../domain/types.ts'
 import type { LoadThresholds } from '../../../domain/metrics/load.ts'
 import { Button, Card, EmptyState, SportMark, StatusChip } from '../../../ui/core/index.ts'
@@ -262,7 +263,7 @@ export function ActivityDetail({ activityId, viewer }: ActivityDetailProps) {
         <p className={styles.band}>
           <StatusChip status={statusOf(band)} label={bandText} />
         </p>
-        {planned && activity.insteadOf === planned.id ? (
+        {planned?.sport === 'run' && isCrossSport(activity.sport) ? (
           <p className={styles.line}>Done instead of the planned run, {sessionName(planned.title, planned.sport)}.</p>
         ) : null}
         <p className={styles.load}>

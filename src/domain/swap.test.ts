@@ -72,14 +72,14 @@ describe('swapRun', () => {
 describe('matching a swapped run', () => {
   const pairs = (acts: Activity[], planned = [run]) => matchWorkouts(planned, acts).pairs;
   it('counts the ride for the run, ahead of another run that day', () => {
-    expect(pairs([act('r', 'run'), act('b', 'bike', { insteadOf: 'w1' })])).toEqual([{ plannedId: 'w1', activityId: 'b' }]);
+    expect(pairs([act('r', 'run'), act('b', 'bike', { loggedFor: 'w1' })])).toEqual([{ plannedId: 'w1', activityId: 'b' }]);
   });
   it('ignores a link to another day or athlete', () => {
-    expect(pairs([act('b', 'bike', { insteadOf: 'w1', day: 4 })])).toEqual([]);
-    expect(pairs([act('b', 'bike', { insteadOf: 'w1', athleteId: 'z' })])).toEqual([]);
+    expect(pairs([act('b', 'bike', { loggedFor: 'w1', day: 4 })])).toEqual([]);
+    expect(pairs([act('b', 'bike', { loggedFor: 'w1', athleteId: 'z' })])).toEqual([]);
   });
   it('does not also use the ride for a planned ride', () => {
     const ride: PlannedWorkout = { ...run, id: 'w2', sport: 'bike' };
-    expect(pairs([act('b', 'bike', { insteadOf: 'w1' })], [run, ride])).toEqual([{ plannedId: 'w1', activityId: 'b' }]);
+    expect(pairs([act('b', 'bike', { loggedFor: 'w1' })], [run, ride])).toEqual([{ plannedId: 'w1', activityId: 'b' }]);
   });
 });
