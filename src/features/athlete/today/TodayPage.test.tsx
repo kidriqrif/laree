@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useViewer } from '../../../app/viewer.ts'
@@ -8,6 +8,7 @@ import type { LareeData } from '../../../data/store.ts'
 import { BAND_LABELS } from '../../../domain/metrics/compliance.ts'
 import { setNow, weekOfDay } from '../../../domain/time.ts'
 import type { Activity, DayOffset } from '../../../domain/types.ts'
+import { useFinish } from './Finish.tsx'
 import { LOG_MATCH_DRAFT, readLogMatch } from './logMatch.ts'
 import TodayPage from './TodayPage.tsx'
 import { durationWords, stepLines, raceLine, sessionName, todayModel } from './todayModel.ts'
@@ -300,5 +301,45 @@ describe('todayModel words', () => {
       { id: 'w', what: 'Warm-up', amount: '10 min' },
       { id: 'm', what: '3 times', amount: '10 min, 2 min easy' },
     ])
+  })
+})
+
+describe('Today follows the day', () => {
+  const lap = (fill: number) => ({ lanes: [{ sport: 'swim', fill, pct: fill * 100 }] }) as never
+  const swim = (id: string) => ({ id, sport: 'swim', summary: { durationS: 2100 } }) as never
+  const show = (reduce: boolean) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: reduce, addEventListener() {}, removeEventListener() {} }))
+    return renderHook(({ list, l }) => useFinish(list, l), { initialProps: { list: [swim('a')], l: lap(0.5) } })
+  }
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('marks the one session saved while it is open, with the bar before and after', () => {
+    const { result, rerender } = show(false)
+    expect(result.current.finished).toBeNull()
+    rerender({ list: [swim('a'), swim('b')], l: lap(0.8) })
+    expect(result.current.finished).toMatchObject({ activity: { id: 'b' }, bar: { from: 0.5, to: 0.8, pct: 80 } })
+    act(() => result.current.end())
+    expect(result.current.finished).toBeNull()
+  })
+
+  it('stays still for a sync, a removal, and anyone who has turned motion off', () => {
+    const synced = show(false)
+    synced.rerender({ list: [swim('a'), swim('b'), swim('c')], l: lap(1) })
+    expect(synced.result.current.finished).toBeNull()
+    synced.rerender({ list: [swim('a')], l: lap(0.5) })
+    expect(synced.result.current.finished).toBeNull()
+    const still = show(true)
+    still.rerender({ list: [swim('a'), swim('b')], l: lap(0.8) })
+    expect(still.result.current.finished).toBeNull()
+  })
+
+  it('counts down only in the last week before a race', () => {
+    const at = (days: number) => {
+      const d = data()
+      const day = currentDay()
+      const races = [{ ...d.races.find((r) => r.athleteId === 'amir')!, day: day + days }]
+      return todayModel({ ...d, races }, 'amir', day).raceDays
+    }
+    expect([8, 7, 1, 0].map(at)).toEqual([null, 7, 1, 0])
   })
 })

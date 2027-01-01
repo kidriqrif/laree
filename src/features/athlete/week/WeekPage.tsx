@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useViewer } from '../../../app/viewer.ts'
@@ -44,7 +44,12 @@ function PlannedRow({ item }: { item: PlannedItem }) {
   const half = workout.startMinute === undefined ? '' : workout.startMinute < 720 ? 'AM, ' : 'PM, '
   return (
     <li>
-      <Link to={to} className={styles.item}>
+      <Link
+        to={to}
+        viewTransition
+        onClick={(e) => e.currentTarget.style.setProperty('view-transition-name', 'session')}
+        className={styles.item}
+      >
         <SportTag sport={workout.sport} />
         <span className={styles.itemTitle}>{sessionName(workout.title, workout.sport)}</span>
         <span className={styles.itemMeta}>
@@ -159,9 +164,12 @@ export default function WeekPage() {
     return lap(input, week)
   }, [data, athleteId, today, week])
 
+  // Which way the last change of week went. Unset until then, so nothing slides on arrival.
+  const [slide, setSlide] = useState<'next' | 'back'>()
   const go = (to: number) => {
     const next = new URLSearchParams(params)
     const o = clampWeekOffset(to, PLAN_WEEKS_AHEAD)
+    if (o !== offset) setSlide(o > offset ? 'next' : 'back')
     if (o === 0) next.delete('w')
     else next.set('w', String(o))
     setParams(next, { replace: true })
@@ -255,7 +263,7 @@ export default function WeekPage() {
         <EmptyState title="No activities this week." headingLevel={2} />
       ) : null}
 
-      <ol className={styles.days} aria-label="Days of the week">
+      <ol key={week} className={styles.days} data-slide={slide} aria-label="Days of the week">
         {summary.days.map((d) => (
           <DayRow
             key={d.day}

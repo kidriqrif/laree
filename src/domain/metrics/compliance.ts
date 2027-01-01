@@ -71,7 +71,7 @@ export interface MatchResult {
 }
 
 /**
- * An activity done in place of a planned session takes it first. The rest match one-to-one per
+ * An activity the athlete logged for a session takes that session first. The rest match one-to-one per
  * athlete, day and sport; nearest start wins. Ties break on planned order, then activity start.
  * Activities of sport `other` never match.
  */
@@ -83,8 +83,8 @@ export function matchWorkouts(
   const takenP = new Set<string>();
   const takenA = new Set<string>();
   for (const a of activities) {
-    if (!a.insteadOf || takenP.has(a.insteadOf)) continue;
-    const w = planned.find((p) => p.id === a.insteadOf && p.athleteId === a.athleteId && p.day === a.day);
+    if (!a.loggedFor || takenP.has(a.loggedFor)) continue;
+    const w = planned.find((p) => p.id === a.loggedFor && p.athleteId === a.athleteId && p.day === a.day);
     if (!w) continue;
     takenP.add(w.id);
     takenA.add(a.id);

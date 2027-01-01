@@ -10,10 +10,11 @@ import { useLaree } from '../../../data/store.ts'
 import { workoutTotals } from '../../../domain/steps.ts'
 import { type CrossSport, isCrossSport, swapRun } from '../../../domain/swap.ts'
 import type { PlainStep, Step } from '../../../domain/types.ts'
-import { Button, Card, EmptyState, SportMark, StatusChip } from '../../../ui/core/index.ts'
+import { Button, Card, EmptyState, StatusChip } from '../../../ui/core/index.ts'
+import { SportGlyph } from '../../../ui/core/glyphs.tsx'
 import { SegmentedControl } from '../../../ui/form/index.ts'
 import { showToast } from '../../../ui/overlay/index.ts'
-import { BAND_LABELS, SWAP_OPTIONS, fmtWeekdayDate, sessionName, statusOf } from '../../shared/activity/format.ts'
+import { BAND_LABELS, SWAP_OPTIONS, fmtWeekdayDate, sessionName, sportHeading, statusOf } from '../../shared/activity/format.ts'
 import { LOG_MATCH_DRAFT, type LogMatchDraft } from '../today/logMatch.ts'
 import { ProfileChart } from './ProfileChart.tsx'
 import { KIND_LABEL, segmentsOf, stepSentence, targetText } from './targets.ts'
@@ -101,9 +102,12 @@ export default function WorkoutPage() {
 
   return (
     <article className={styles.page} aria-labelledby="workout-title">
-      <header className={styles.head}>
+      <header className={styles.head} data-sport={workout.sport}>
         <p className={styles.date}>
-          <SportMark sport={workout.sport === 'other' ? 'strength' : workout.sport} showLabel />
+          <span className={styles.sport}>
+            <SportGlyph sport={workout.sport === 'other' ? 'strength' : workout.sport} size={24} />
+            {sportHeading(workout.sport)}
+          </span>
           <span>{fmtWeekdayDate(workout.day)}</span>
           {workout.keySession ? <span className={styles.key}>Key session</span> : null}
         </p>
@@ -126,21 +130,21 @@ export default function WorkoutPage() {
             <dd>{fmtNumber(workout.plannedLoad)}</dd>
           </div>
         </dl>
-        <p className={styles.status}>
-          {done && activity ? (
-            <>
-              <StatusChip status={statusOf(activity.complianceBand ?? 'onPlan')} label={BAND_LABELS[activity.complianceBand ?? 'onPlan']} />
-              <Link to={`/athlete/activity/${activity.id}`} className={styles.link}>
-                Open the activity
-              </Link>
-            </>
-          ) : missed ? (
-            <StatusChip status="missed" />
-          ) : (
-            <span className={styles.upcoming}>Upcoming</span>
-          )}
-        </p>
       </header>
+      <p className={styles.status}>
+        {done && activity ? (
+          <>
+            <StatusChip status={statusOf(activity.complianceBand ?? 'onPlan')} label={BAND_LABELS[activity.complianceBand ?? 'onPlan']} />
+            <Link to={`/athlete/activity/${activity.id}`} className={styles.link}>
+              Open the activity
+            </Link>
+          </>
+        ) : missed ? (
+          <StatusChip status="missed" />
+        ) : (
+          <span className={styles.upcoming}>Upcoming</span>
+        )}
+      </p>
 
       {canSwap ? (
         <SegmentedControl

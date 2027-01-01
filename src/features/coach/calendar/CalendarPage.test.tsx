@@ -290,6 +290,8 @@ describe('Calendar page', () => {
       write('Add to Tuesday PM', 'BIKE 2.30')
       write('Add to Tuesday AM', 'RUN 2')
       expect(toastQueue.visibleToasts.map((t) => t.content.message)).toEqual(['Added Run, 2:00.'])
+      // Only what was just written settles in, never a session that was already there.
+      expect([...document.querySelectorAll('[data-fresh]')].map((x) => x.textContent)).toEqual(['Run2:00', 'Bike2:30'])
       const tuesday = nextWeek().days[1]?.planned.map((p) => p.workout)
       expect(tuesday?.map((w) => [w.title, w.plannedDurationS, w.startMinute])).toEqual([
         ['Run', 7200, 360],

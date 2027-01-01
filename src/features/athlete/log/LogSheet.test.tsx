@@ -122,7 +122,7 @@ describe('log sheet', () => {
     mount()
     expect(screen.getByRole('radio', { name: 'Bike' }).getAttribute('aria-checked') ?? 'true').toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    const saved = mine().find((a) => a.insteadOf === run.id)!
+    const saved = mine().find((a) => a.loggedFor === run.id)!
     expect(saved).toMatchObject({ sport: 'bike', title: 'Bike: Easy ride', matchedWorkoutId: run.id })
     expect(saved.complianceBand).not.toBe('unplanned')
     expect(data().planned.find((p) => p.id === run.id)!.sport).toBe('run')
@@ -261,10 +261,28 @@ describe('log sheet', () => {
     await waitFor(() => expect(mine().map((a) => [a.source, a.notes, a.rpe])).toEqual([['file', 'Shin felt fine', 5]]))
   })
 
+  it('credits the run the athlete chose, also after a swap is taken back', async () => {
+    const day = currentDay()
+    const base = { ...data().planned.find((w) => w.athleteId === ME)!, day, sport: 'run' as const, plannedDurationS: 1800 }
+    const { startMinute: _, ...run } = base
+    const planned = [{ ...run, id: 'one', order: 0, title: 'First' }, { ...run, id: 'two', order: 1, title: 'Second' }]
+    useLaree.setState((s) => ({ data: { ...s.data, planned, activities: [] } }))
+    const save = (sport: string) => {
+      useLaree.getState().setDraft(LOG_MATCH_DRAFT, { athleteId: ME, workoutId: 'two', chosenOn: currentDay() })
+      const { unmount } = mount()
+      fireEvent.click(screen.getByRole('radio', { name: sport }))
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      unmount()
+      return mine().map((a) => [a.sport, a.matchedWorkoutId])
+    }
+    expect(save('Swim')).toEqual([['swim', 'two']])
+    expect(save('Run')).toEqual([['run', 'two']])
+  })
+
   it('leaves the distance blank when the chosen run was already swapped', async () => {
     const day = currentDay()
     const target = { ...data().planned.find((w) => w.athleteId === ME)!, id: 'target', title: 'Ten', day, sport: 'run' as const, order: 9, plannedDistanceM: 10_000 }
-    const swim = { ...mine()[0]!, id: 'swim', day, sport: 'swim' as const, source: 'manual' as const, insteadOf: 'target', matchedWorkoutId: 'target' }
+    const swim = { ...mine()[0]!, id: 'swim', day, sport: 'swim' as const, source: 'manual' as const, loggedFor: 'target', matchedWorkoutId: 'target' }
     useLaree.setState((s) => ({ data: { ...s.data, planned: [target], activities: [swim] } }))
     mount()
     const choose = async (name: RegExp) => {

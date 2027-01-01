@@ -186,7 +186,7 @@ export interface QuickBuild extends QuickInput {
   title: string
   note: string
   matchedWorkoutId?: string
-  insteadOf?: string
+  loggedFor?: string
 }
 
 /**
@@ -222,7 +222,7 @@ export function buildQuickActivity(b: QuickBuild): Activity {
   const note = b.note.trim()
   if (note) a.notes = note
   if (b.matchedWorkoutId) a.matchedWorkoutId = b.matchedWorkoutId
-  if (b.insteadOf) a.insteadOf = b.insteadOf
+  if (b.loggedFor) a.loggedFor = b.loggedFor
   return noteOffset(a)
 }
 

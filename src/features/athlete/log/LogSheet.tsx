@@ -7,7 +7,7 @@ import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { nowMinute } from '../../../domain/time.ts'
 import { type CrossSport, isCrossSport, swapRun } from '../../../domain/swap.ts'
-import type { Activity, Sport } from '../../../domain/types.ts'
+import type { Sport } from '../../../domain/types.ts'
 import { MAX_BYTES } from '../../../io/import/types.ts'
 import type { ImportError, ImportResult, ParsedActivity } from '../../../io/import/types.ts'
 
@@ -107,12 +107,6 @@ type ImportState =
   | { status: 'error'; name: string; error: ImportError }
   | { status: 'ready'; name: string; activities: ParsedActivity[]; file: File }
 
-/** The sport a planned run was already logged as, when it was swapped. */
-function loggedSwap(activities: readonly Activity[], workoutId: string | undefined): CrossSport | null {
-  const sport = activities.find((a) => a.insteadOf !== undefined && a.insteadOf === workoutId)?.sport
-  return isCrossSport(sport) ? sport : null
-}
-
 function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChange: (open: boolean) => void }) {
   const athleteId = useViewer((s) => s.athleteId)
   const coached = useViewer((s) => s.coached)
@@ -131,13 +125,18 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
 
   const [matchId, setMatchId] = useState<string>(() => defaultMatch(options, prematched?.workoutId, today))
   const chosen = options.find((o) => o.workout.id === matchId)?.workout
+  /** The sport a planned run is already logged as, when it was swapped. */
+  const loggedSwap = (id: string | undefined): CrossSport | null => {
+    const sport = existingFor(data, athleteId, id, today)?.sport
+    return isCrossSport(sport) ? sport : null
+  }
   const [swapTo, setSwapTo] = useState<CrossSport | null>(
-    () => loggedSwap(data.activities, chosen?.id) ?? prematched?.swapTo ?? null,
+    () => prematched?.swapTo ?? loggedSwap(chosen?.id),
   )
-  const insteadOf = chosen?.sport === 'run' && swapTo ? chosen.id : undefined
+  const loggedFor = chosen?.id
   // The session as done: a planned run swapped for a ride or swim keeps its id, time and shape.
   const workout =
-    chosen && insteadOf && swapTo
+    chosen?.sport === 'run' && swapTo
       ? { ...chosen, ...swapRun(chosen, swapTo, thresholdsOn(athleteId, chosen.day, data.thresholds)) }
       : chosen
   const [method, setMethod] = useState<Method>('quick')
@@ -179,7 +178,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
   const chooseMatch = (id: string) => {
     setMatchId(id)
     setMoveSession(false)
-    const swapped = loggedSwap(data.activities, id)
+    const swapped = loggedSwap(id)
     setSwapTo(swapped)
     const w = options.find((o) => o.workout.id === id)?.workout
     if (w) {
@@ -244,7 +243,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
         note,
         thresholds,
         ...(workout ? { matchedWorkoutId: workout.id } : {}),
-        ...(insteadOf ? { insteadOf } : {}),
+        ...(loggedFor ? { loggedFor } : {}),
       })
       logActivity(a)
       finish(`Logged ${a.title}`)
@@ -263,7 +262,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
         thresholds,
         ...(workout ? { workout } : {}),
       })
-      logActivity(insteadOf ? { ...a, insteadOf } : a)
+      logActivity(loggedFor ? { ...a, loggedFor } : a)
       finish(`Synced ${a.title} (simulated)`)
     })
   }
@@ -355,7 +354,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
           ...(matches ? { matchedWorkoutId: workout.id } : {}),
           ...(x.replaced?.source === 'manual' ? { replaces: x.replaced } : {}),
         })
-        logActivity(matches && insteadOf ? { ...a, insteadOf } : a)
+        logActivity(matches && loggedFor ? { ...a, loggedFor } : a)
         n++
       }
       // The live app keeps the original file, so it can be read again when the metrics improve.

@@ -3,14 +3,37 @@ import { Link } from 'react-router'
 import { fmtDistance, fmtNumber } from '../../../charts/index.ts'
 import type { PlannedItem } from '../../../data/selectors.ts'
 import type { LoadThresholds } from '../../../domain/metrics/load.ts'
-import type { Activity, WithheldSession } from '../../../domain/types.ts'
+import type { Activity, Race, Sport, Step, WithheldSession } from '../../../domain/types.ts'
 import { PlainButton, SportMark, StatusChip, buttonClass } from '../../../ui/core/index.ts'
 import { SportGlyph } from '../../../ui/core/glyphs.tsx'
-import { IconChevronRight, IconSleep } from '../../../ui/icons/icons-core.tsx'
+import { IconChevronRight } from '../../../ui/icons/icons-core.tsx'
 import { BAND_LABELS, fmtClock, statusOf } from '../../shared/activity/format.ts'
+import { segmentsOf } from '../workout/targets.ts'
 import { durationWords, stepLines, sessionName, sportKey, sportName } from './todayModel.ts'
 import { sportHeading } from '../../shared/activity/format.ts'
 import styles from './TodayPage.module.css'
+
+/**
+ * The session's own shape in the block: wide is long, tall and bright is hard. The steps say the same in words.
+ */
+function Shape({ steps, sport, th }: { steps: readonly Step[]; sport: Sport; th: LoadThresholds }) {
+  const parts = segmentsOf(steps, sport, th)
+  const last = parts.at(-1)
+  if (!last) return null
+  const total = last.startS + last.durS
+  // From 30% of threshold up, so an easy part stays low beside a hard one.
+  const top = Math.max(100, ...parts.map((p) => Math.max(p.from, p.to))) - 30
+  const y = (v: number) => 100 - (Math.max(8, v - 30) / top) * 100
+  return (
+    <svg className={styles.shape} viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+      {parts.map((p) => {
+        const x = (p.startS / total) * 1000
+        const end = ((p.startS + p.durS) / total) * 1000
+        return <path key={p.startS} d={`M${x} 100V${y(p.from)}L${end} ${y(p.to)}V100z`} data-zone={p.zone} />
+      })}
+    </svg>
+  )
+}
 
 function joinSentences(parts: ReadonlyArray<string | null | false | undefined>): string {
   return parts.filter((p): p is string => typeof p === 'string' && p !== '').map((p) => `${p}.`).join(' ')
@@ -61,6 +84,9 @@ export function TodaySession({ item, th, primary, onLog }: TodaySessionProps) {
     <div className={styles.session} data-state={done ? 'done' : 'open'}>
       <Link
         to={`/athlete/workout/${w.id}`}
+        viewTransition
+        // The tapped block grows into the workout's heading. Named on tap: a name must be the only one on the page.
+        onClick={(e) => e.currentTarget.style.setProperty('view-transition-name', 'session')}
         className={styles.block}
         data-sport={w.sport}
         aria-label={name}
@@ -78,6 +104,7 @@ export function TodaySession({ item, th, primary, onLog }: TodaySessionProps) {
           {distanceM === undefined ? null : <span>{fmtDistance(distanceM, w.sport)}</span>}
           {w.startMinute === undefined ? null : <span>{fmtClock(w.startMinute)}</span>}
         </span>
+        <Shape steps={w.steps} sport={w.sport} th={th} />
       </Link>
       {done && band ? (
         <p className={styles.result} data-stamp={stamp || undefined}>
@@ -127,14 +154,26 @@ export function TodaySession({ item, th, primary, onLog }: TodaySessionProps) {
   )
 }
 
-/** A planned rest day: the same block without a sport, because rest is part of the plan. */
+/** The last week before a race: the days left, as large as they will go. */
+export function RaceBlock({ race, days }: { race: Race; days: number }) {
+  return (
+    <section aria-label="Next race" className={styles.block} data-sport="race" data-testid="race-block">
+      {days === 0 ? (
+        <span className={styles.countdown}>Race day</span>
+      ) : (
+        <span className={styles.countdown}>
+          {days} <span>{days === 1 ? 'day' : 'days'}</span>
+        </span>
+      )}
+      <span className={styles.facts}>{days === 0 ? race.name : `to ${race.name}`}</span>
+    </section>
+  )
+}
+
+/** A planned rest day: one large, quiet block with nothing to do in it. */
 export function RestDay() {
   return (
     <section aria-label="Rest day" className={styles.block} data-sport="rest" data-testid="rest-day">
-      <span className={styles.sport}>
-        <IconSleep size={28} />
-        No session
-      </span>
       <span className={styles.sessionTitle}>Rest day</span>
       <span>Rest days count towards your streak.</span>
     </section>

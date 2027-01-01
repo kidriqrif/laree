@@ -40,7 +40,7 @@ The seed holds 16 weeks of history and 12 weeks of plan for three fictional athl
 
 ### Athlete, on a phone-sized window (IA 7.1, 7.2)
 
-3. Today shows Amir's session in a block of the sport's colour, with its steps, "Key session" and "Coach's note" where the plan has them. Amir's key sessions are on Wednesday, Saturday and Sunday. Coach's notes are on Saturday and Sunday. Press the block. `#/athlete/workout/:id` lists the steps at Amir's own targets. "← Back" returns to Today. On a rest day Today shows a "Rest day" block instead, and the "Log" button in the bottom bar still works.
+3. Today shows Amir's session in a block of the sport's colour, with its steps, "Key session" and "Coach's note" where the plan has them. Amir's key sessions, each with a coach's note, are on Wednesday and Sunday. Press the block. `#/athlete/workout/:id` lists the steps at Amir's own targets. "← Back" returns to Today. On a rest day Today shows a "Rest day" block instead, and the "Log" button in the bottom bar still works.
 4. Press "Log it" under the steps, or "Log" in the bottom bar. The "Log a session" sheet opens at `#/athlete/today?sheet=log`, with today's session chosen under "Which session?". On a Monday, a rest day, there is no "Log it", and "Log" in the bar opens with "Not planned" chosen. If the session is a run done as a ride or swim, choose that under "What did you do?". It counts as the run, and the plan itself does not change. To see the ride or swim first, press today's session before logging and choose it under "Not running today?".
 5. Pick a method:
    - "Quick log": duration, distance (optional), effort from 1 to 10 and a note. The sheet shows the load estimate. Press "Save".

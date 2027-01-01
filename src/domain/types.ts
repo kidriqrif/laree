@@ -201,8 +201,8 @@ export interface Activity {
   rpe?: number;
   notes?: string;
   matchedWorkoutId?: string;
-  /** The planned run this was done in place of. The athlete's own record: the plan stays the coach's. */
-  insteadOf?: string;
+  /** The planned session the athlete said this was. Its sport can differ: a ride done in place of a run. */
+  loggedFor?: string;
   complianceBand?: ComplianceBand;
   /**
    * Set on every imported file (and only on those), whose per-second stream is not stored. Zones use

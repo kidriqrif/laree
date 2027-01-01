@@ -39,6 +39,14 @@
     color: #fff;
   }
 
+  a.block {
+    transition: transform var(--dur-fast) var(--ease-standard);
+  }
+
+  a.block:active {
+    transform: scale(0.98);
+  }
+
   .page[data-sport="swim"] .head,
   .block[data-sport="swim"] {
     --fill: var(--palette-swim);
@@ -52,6 +60,13 @@
   .page[data-sport="run"] .head,
   .block[data-sport="run"] {
     --fill: var(--palette-run);
+  }
+
+  .page[data-sport="race"] .head,
+  .block[data-sport="race"] {
+    --fill: var(--palette-sun);
+
+    color: var(--palette-ink);
   }
 
   .page[data-sport="rest"] .head,
@@ -130,6 +145,61 @@
     padding-block: var(--space-5);
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Rest is most of the screen and says one thing. */
+  .block[data-sport="rest"] {
+    align-content: end;
+    min-block-size: 42svh;
+  }
+
+  /* Two blocks of colour meet with no gap: the race over the day's session. */
+  .block[data-sport="race"] + .session {
+    margin-block-start: calc(-1 * var(--space-4));
+  }
+
+  .countdown {
+    font-size: min(30vw, 9rem);
+    font-weight: 700;
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .countdown > span {
+    font-size: 0.4em;
+    letter-spacing: -0.03em;
+  }
+
+  /* Runs to the block's edges and stands on its foot. */
+  .shape {
+    display: block;
+    inline-size: calc(100% + 2 * var(--space-4));
+    max-inline-size: none;
+    block-size: 6.5rem;
+    margin-inline: calc(-1 * var(--space-4));
+    margin-block: var(--space-3) calc(-1 * var(--space-5));
+  }
+
+  .shape path {
+    fill: #fff;
+    fill-opacity: 0.24;
+    /* The page's own blue, green or red shows as a hairline between the parts. */
+    stroke: var(--fill);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .shape path[data-zone="2"] {
+    fill-opacity: 0.4;
+  }
+
+  .shape path[data-zone="3"] {
+    fill-opacity: 0.62;
+  }
+
+  .shape path:is([data-zone="4"], [data-zone="5"]) {
+    fill-opacity: 1;
   }
 
   .block:focus-visible {
