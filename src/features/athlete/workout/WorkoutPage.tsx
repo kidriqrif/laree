@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { isLive } from '../../../app/mode.ts'
 import { usePageTitle } from '../../../app/pageTitle.ts'
@@ -7,10 +8,12 @@ import { currentDay } from '../../../data/selectors.ts'
 import { thresholdsOn } from '../../../data/seed/people.ts'
 import { useLaree } from '../../../data/store.ts'
 import { workoutTotals } from '../../../domain/steps.ts'
+import { type CrossSport, isCrossSport, swapRun } from '../../../domain/swap.ts'
 import type { PlainStep, Step } from '../../../domain/types.ts'
 import { Button, Card, EmptyState, SportMark, StatusChip } from '../../../ui/core/index.ts'
+import { SegmentedControl } from '../../../ui/form/index.ts'
 import { showToast } from '../../../ui/overlay/index.ts'
-import { BAND_LABELS, fmtWeekdayDate, sessionName, statusOf } from '../../shared/activity/format.ts'
+import { BAND_LABELS, SWAP_OPTIONS, fmtWeekdayDate, sessionName, statusOf } from '../../shared/activity/format.ts'
 import { LOG_MATCH_DRAFT, type LogMatchDraft } from '../today/logMatch.ts'
 import { ProfileChart } from './ProfileChart.tsx'
 import { KIND_LABEL, segmentsOf, stepSentence, targetText } from './targets.ts'
@@ -71,7 +74,14 @@ export default function WorkoutPage() {
   const athleteId = useViewer((s) => s.athleteId)
   const data = useLaree((s) => s.data)
   const found = data.planned.find((w) => w.id === workoutId)
-  const workout = found?.athleteId === athleteId ? found : undefined
+  const planned = found?.athleteId === athleteId ? found : undefined
+  const [swapTo, setSwapTo] = useState<CrossSport | null>(null)
+  const canSwap =
+    planned?.sport === 'run' && planned.day <= currentDay() && !data.activities.some((a) => a.matchedWorkoutId === planned.id)
+  const workout =
+    planned && canSwap && swapTo
+      ? { ...planned, ...swapRun(planned, swapTo, thresholdsOn(athleteId, planned.day, data.thresholds)) }
+      : planned
   usePageTitle(workout?.title)
   if (!workout) return <NotFoundCard />
 
@@ -132,6 +142,16 @@ export default function WorkoutPage() {
         </p>
       </header>
 
+      {canSwap ? (
+        <SegmentedControl
+          label="Not running today?"
+          hint={swapTo ? 'Same time and effort. Log it here and it counts as this run; your coach sees the swap.' : undefined}
+          options={SWAP_OPTIONS}
+          value={swapTo ?? 'run'}
+          onChange={(id) => setSwapTo(isCrossSport(id) ? id : null)}
+        />
+      ) : null}
+
       {workout.coachNote ? (
         <Card as="section" aria-label="Coach's note" className={styles.note}>
           <h2 className={styles.h2}>Coach&rsquo;s note</h2>
@@ -161,6 +181,7 @@ export default function WorkoutPage() {
                 athleteId,
                 workoutId: workout.id,
                 chosenOn: today,
+                ...(swapTo ? { swapTo } : {}),
               } satisfies LogMatchDraft)
               void navigate('/athlete/today?sheet=log')
             }}>

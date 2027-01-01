@@ -20,7 +20,9 @@ The real trial members are referred to as they/them, because their pronouns are 
 
 ## Product Purpose
 
-Laree is a training planner for triathlon, running and cycling. It gives athletes a light, fun mobile app that answers "what do I do today?", and it gives their coach a dense desktop tool that shows load, compliance and wellness for every athlete at once. It exists because training planners feel generic: too dense for athletes and too shallow for coaches. It also exists because a coach cannot see their athletes' Strava data through the Strava API.
+**Running first, decided in January 2027.** Running leads the wording, the colour, every list of sports and the demo. Cycling, swimming and strength keep all they can do, as cross-training.
+
+Laree is a training planner for runners, with cycling and swimming as cross-training. It gives athletes a light, fun mobile app that answers "what do I do today?", and it gives their coach a dense desktop tool that shows load, compliance and wellness for every athlete at once. It exists because training planners feel generic: too dense for athletes and too shallow for coaches. It also exists because a coach cannot see their athletes' Strava data through the Strava API.
 
 Phase 1 delivers design docs, a brand kit and a clickable prototype on mock data. The phase 1 trial succeeds when an athlete logs a session in under 20 s and completes a check-in in under 15 s, and when the coach spots who needs attention within 10 s of opening Overview. The MVP adds accounts, sync and a database.
 
@@ -82,7 +84,7 @@ Laree's claim is a combination that neighbouring products do not offer together.
 
 - The product owner's decisions from four Q&A rounds, recorded in the phase 1 plan, which is kept outside the repo.
 - A repo scaffold, with dependencies pinned in `package.json`.
-- Fictional mock athletes for the prototype: Amir (70.3 triathlon), Danial (marathon) and Irfan (gran fondo), described in `docs/brief/design-brief.md`.
+- Fictional mock athletes for the prototype: Amir (half marathon, with swims and rides as cross-training), Danial (marathon) and Irfan (half marathon, on the bike while an injury heals). `docs/brief/design-brief.md` has their first, multisport versions.
 
 There is no user research beyond the owner's answers, no real athlete data in the repo and no trial result yet. There are no testimonials, customers, press, benchmarks, pricing, partnerships or real AI output. Future work must not invent any of these.
 

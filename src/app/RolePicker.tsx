@@ -39,7 +39,7 @@ export function RolePicker() {
         </div>
         <h1 className={styles.title}>Who are you today?</h1>
         <p className={styles.lede}>
-          A training planner for triathlon, running and cycling. This is a prototype with made-up data, kept only on
+          A training planner for runners, with cycling and swimming as cross-training. This is a prototype with made-up data, kept only on
           this device.
         </p>
         {chosen ? (

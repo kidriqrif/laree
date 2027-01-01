@@ -56,7 +56,7 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
   const [step, setStep] = useState<Step>('role')
   const [role, setRole] = useState<Role | null>(() => suggestedRole(invitations))
   const [name, setName] = useState(account.profile.display_name)
-  const [sports, setSports] = useState<string[]>(account.profile.sports)
+  const [sports, setSports] = useState<string[]>(account.profile.sports.length > 0 ? account.profile.sports : ['run'])
   const [oldEnough, setOldEnough] = useState(false)
   const [health, setHealth] = useState(false)
   const [abroad, setAbroad] = useState(false)
@@ -203,6 +203,7 @@ function Start({ account, invitations }: { account: Account; invitations: Invita
           </label>
           <fieldset className={styles.consents}>
             <legend>{coach ? 'Sports you coach' : 'Your sports'}</legend>
+            <p>Laree is built around running. Tick the others if they are part of the training.</p>
             <div className={styles.row}>
               {SPORTS.map((s) => (
                 <label key={s.id} className={styles.check}>

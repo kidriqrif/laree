@@ -104,7 +104,8 @@ describe('starting Laree', () => {
     open()
     fireEvent.click(screen.getByRole('radio', { name: /I train/ }))
     click('Next')
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Run' }))
+    // Running is ticked from the start.
+    expect((screen.getByRole('checkbox', { name: 'Run' }) as HTMLInputElement).checked).toBe(true)
     click('Next')
     expect(screen.queryByText(/outside Malaysia/)).toBeNull()
     expect(screen.getByText(/Ask them to invite sam@example.test/)).toBeTruthy()

@@ -24,9 +24,9 @@ type DurationFilter = 'all' | 'short' | 'mid' | 'long'
 
 const SPORTS: { id: SportFilter; label: string }[] = [
   { id: 'all', label: 'All sports' },
-  { id: 'swim', label: 'Swim' },
-  { id: 'bike', label: 'Bike' },
   { id: 'run', label: 'Run' },
+  { id: 'bike', label: 'Bike' },
+  { id: 'swim', label: 'Swim' },
   { id: 'strength', label: 'Strength' },
 ]
 

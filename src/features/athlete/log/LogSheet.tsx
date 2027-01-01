@@ -6,7 +6,8 @@ import { thresholdsOn } from '../../../data/seed/people.ts'
 import { currentDay } from '../../../data/selectors.ts'
 import { useLaree } from '../../../data/store.ts'
 import { nowMinute } from '../../../domain/time.ts'
-import type { Sport } from '../../../domain/types.ts'
+import { type CrossSport, isCrossSport, swapRun } from '../../../domain/swap.ts'
+import type { Activity, Sport } from '../../../domain/types.ts'
 import { MAX_BYTES } from '../../../io/import/types.ts'
 import type { ImportError, ImportResult, ParsedActivity } from '../../../io/import/types.ts'
 
@@ -46,7 +47,7 @@ async function parseInWorker(bytes: ArrayBuffer, fileName: string, slot: { curre
 import { Button } from '../../../ui/core/index.ts'
 import { DropZone, DurationField, NumberField, Rating, SegmentedControl, Select, TextField } from '../../../ui/form/index.ts'
 import { Sheet, showToast, useSheetParam } from '../../../ui/overlay/index.ts'
-import { SPORT_OPTIONS, sportName } from '../../shared/activity/format.ts'
+import { SPORT_OPTIONS, SWAP_OPTIONS, sportName } from '../../shared/activity/format.ts'
 import { LOG_MATCH_DRAFT, readLogMatch } from '../today/logMatch.ts'
 import {
   buildImportedActivity,
@@ -106,6 +107,12 @@ type ImportState =
   | { status: 'error'; name: string; error: ImportError }
   | { status: 'ready'; name: string; activities: ParsedActivity[]; file: File }
 
+/** The sport a planned run was already logged as, when it was swapped. */
+function loggedSwap(activities: readonly Activity[], workoutId: string | undefined): CrossSport | null {
+  const sport = activities.find((a) => a.insteadOf !== undefined && a.insteadOf === workoutId)?.sport
+  return isCrossSport(sport) ? sport : null
+}
+
 function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChange: (open: boolean) => void }) {
   const athleteId = useViewer((s) => s.athleteId)
   const coached = useViewer((s) => s.coached)
@@ -118,12 +125,21 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
 
   // The session chosen with "Log it", read once: it stays on offer even when older than a week.
   const [prematched] = useState(() => readLogMatch(useLaree.getState().data.drafts, athleteId, today))
-  const options = useMemo(() => matchOptions(data, athleteId, today, prematched), [data, athleteId, today, prematched])
+  const options = useMemo(() => matchOptions(data, athleteId, today, prematched?.workoutId), [data, athleteId, today, prematched])
   const athlete = ATHLETES.find((a) => a.id === athleteId)
   const homeSport: Sport = athlete?.sports.find((s) => s !== 'other') ?? 'run'
 
-  const [matchId, setMatchId] = useState<string>(() => defaultMatch(options, prematched, today))
-  const workout = options.find((o) => o.workout.id === matchId)?.workout
+  const [matchId, setMatchId] = useState<string>(() => defaultMatch(options, prematched?.workoutId, today))
+  const chosen = options.find((o) => o.workout.id === matchId)?.workout
+  const [swapTo, setSwapTo] = useState<CrossSport | null>(
+    () => loggedSwap(data.activities, chosen?.id) ?? prematched?.swapTo ?? null,
+  )
+  const insteadOf = chosen?.sport === 'run' && swapTo ? chosen.id : undefined
+  // The session as done: a planned run swapped for a ride or swim keeps its id, time and shape.
+  const workout =
+    chosen && insteadOf && swapTo
+      ? { ...chosen, ...swapRun(chosen, swapTo, thresholdsOn(athleteId, chosen.day, data.thresholds)) }
+      : chosen
   const [method, setMethod] = useState<Method>('quick')
 
   // Quick log fields. A chosen session fills them from the plan; "Not planned" leaves them to the athlete.
@@ -163,12 +179,15 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
   const chooseMatch = (id: string) => {
     setMatchId(id)
     setMoveSession(false)
+    const swapped = loggedSwap(data.activities, id)
+    setSwapTo(swapped)
     const w = options.find((o) => o.workout.id === id)?.workout
     if (w) {
       setSport(w.sport)
       setDay(w.day)
       setDurationS(w.plannedDurationS)
-      setDistanceKm(w.plannedDistanceM ? Math.round(w.plannedDistanceM / 10) / 100 : Number.NaN)
+      // The plan's distance is a running distance, so a swap starts without one.
+      setDistanceKm(w.plannedDistanceM && !swapped ? Math.round(w.plannedDistanceM / 10) / 100 : Number.NaN)
     } else {
       setDay(today)
     }
@@ -225,6 +244,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
         note,
         thresholds,
         ...(workout ? { matchedWorkoutId: workout.id } : {}),
+        ...(insteadOf ? { insteadOf } : {}),
       })
       logActivity(a)
       finish(`Logged ${a.title}`)
@@ -243,7 +263,7 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
         thresholds,
         ...(workout ? { workout } : {}),
       })
-      logActivity(a)
+      logActivity(insteadOf ? { ...a, insteadOf } : a)
       finish(`Synced ${a.title} (simulated)`)
     })
   }
@@ -324,19 +344,18 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
         // The existing log's id is reused (and so replaced) only when this file takes its session.
         const id = x.replaced ? x.replaced.id : newActivityId()
         firstId ??= id
-        logActivity(
-          buildImportedActivity({
-            id,
-            athleteId,
-            parsed: x.p,
-            sport: x.sport,
-            thresholds: thresholdsOn(athleteId, fileDay, data.thresholds),
-            title: importTitle(workout, x.sport, matches),
-            ...(fileRpe !== null ? { rpe: fileRpe } : {}),
-            ...(matches ? { matchedWorkoutId: workout.id } : {}),
-            ...(x.replaced?.source === 'manual' ? { replaces: x.replaced } : {}),
-          }),
-        )
+        const a = buildImportedActivity({
+          id,
+          athleteId,
+          parsed: x.p,
+          sport: x.sport,
+          thresholds: thresholdsOn(athleteId, fileDay, data.thresholds),
+          title: importTitle(workout, x.sport, matches),
+          ...(fileRpe !== null ? { rpe: fileRpe } : {}),
+          ...(matches ? { matchedWorkoutId: workout.id } : {}),
+          ...(x.replaced?.source === 'manual' ? { replaces: x.replaced } : {}),
+        })
+        logActivity(matches && insteadOf ? { ...a, insteadOf } : a)
         n++
       }
       // The live app keeps the original file, so it can be read again when the metrics improve.
@@ -385,6 +404,20 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
     <Sheet isOpen onOpenChange={onOpenChange} title="Log a session" footer={footer} data-testid="log-sheet">
       <div className={styles.form}>
         {matchSelect}
+
+        {chosen?.sport === 'run' ? (
+          <SegmentedControl
+            label="What did you do?"
+            hint={swapTo ? 'It counts as this run, and your coach sees the swap.' : undefined}
+            options={SWAP_OPTIONS}
+            value={swapTo ?? 'run'}
+            onChange={(id) => {
+              setSwapTo(isCrossSport(id) ? id : null)
+              // The plan's distance is a running distance.
+              setDistanceKm(Number.NaN)
+            }}
+          />
+        ) : null}
 
         {!workout ? (
           <div className={styles.pair}>
@@ -498,7 +531,8 @@ function OpenSheet({ onClose, onOpenChange }: { onClose: () => void; onOpenChang
                 ) : null}
                 {sportClash ? (
                   <p className={styles.muted}>
-                    You picked a {sportName(workout.sport).toLowerCase()} session, so this {sportName(first.sport as Sport).toLowerCase()} file will save on its own.
+                    You picked a {sportName(workout.sport).toLowerCase()} session, so this {sportName(first.sport as Sport).toLowerCase()} file will save on its own.{' '}
+                    {chosen?.sport === 'run' && isCrossSport(first.sport) ? `If you did it instead, choose ${sportName(first.sport)} above.` : null}
                   </p>
                 ) : null}
                 <Rating

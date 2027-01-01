@@ -89,7 +89,7 @@ describe('streak', () => {
 
 describe('badges', () => {
   it.each([
-    ['amir', 8],
+    ['amir', 7],
     ['danial', 6],
     ['irfan', 4],
   ] as const)('%s has %i earned badges and the rest explained as locked', (id, n) => {
@@ -105,7 +105,7 @@ describe('badges', () => {
   })
 
   it.each([
-    ['irfan', ['swim-5', 'run-50', 'first-brick']],
+    ['irfan', ['swim-5']],
     ['danial', ['bike-100', 'swim-5', 'first-brick']],
   ] as const)('never offers %s a badge their sports cannot reach', (id, unreachable) => {
     show(id)

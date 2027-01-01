@@ -30,9 +30,9 @@ Everything else stays plain, so those two moves are what people remember.
 | amber | `#f08a24` |
 | oxblood | `#b3261e` |
 | infield | `#1a7044` |
-| swim | `#0a5bc4` |
+| swim | `#0b7285` |
 | bike | `#0b7a4b` |
-| run | `#cf2e1d` |
+| run | `#0a5bc4` |
 | strength | `#4f576c` |
 | night | `#12151f` |
 | night-2 | `#1c2130` |
@@ -66,9 +66,9 @@ Everything else stays plain, so those two moves are what people remember.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--sport-swim` | `#0a5bc4` | `#6aa8ff` | Swim |
-| `--sport-bike` | `#0b7a4b` | `#4fc58d` | Bike |
-| `--sport-run` | `#cf2e1d` | `#ff7a66` | Run |
+| `--sport-run` | `#0a5bc4` | `#6aa8ff` | Run. The Laree blue: running comes first |
+| `--sport-bike` | `#0b7a4b` | `#4fc58d` | Bike, as cross-training |
+| `--sport-swim` | `#0b7285` | `#5ccfe0` | Swim, as cross-training |
 | `--sport-strength` | `#4f576c` | `#a0a8bd` | Strength |
 
 Those tokens are for glyphs and bars, and they lighten in the dark theme. The blocks on Today use `--palette-swim`, `--palette-bike`, `--palette-run` and `--palette-strength` instead, which are the same in both themes and carry white text. A sport also always has its glyph and its name.

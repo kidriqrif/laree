@@ -71,14 +71,25 @@ export interface MatchResult {
 }
 
 /**
- * One-to-one matching per athlete, day and sport; nearest start wins. Ties break on planned
- * order, then activity start. Activities of sport `other` never match.
+ * An activity done in place of a planned session takes it first. The rest match one-to-one per
+ * athlete, day and sport; nearest start wins. Ties break on planned order, then activity start.
+ * Activities of sport `other` never match.
  */
 export function matchWorkouts(
   planned: readonly WithheldSession[],
   activities: readonly Activity[],
 ): MatchResult {
   const pairs: MatchResult['pairs'] = [];
+  const takenP = new Set<string>();
+  const takenA = new Set<string>();
+  for (const a of activities) {
+    if (!a.insteadOf || takenP.has(a.insteadOf)) continue;
+    const w = planned.find((p) => p.id === a.insteadOf && p.athleteId === a.athleteId && p.day === a.day);
+    if (!w) continue;
+    takenP.add(w.id);
+    takenA.add(a.id);
+    pairs.push({ plannedId: w.id, activityId: a.id });
+  }
 
   const plannedGroups = new Map<string, WithheldSession[]>();
   for (const w of planned) {
@@ -110,8 +121,6 @@ export function matchWorkouts(
       }
     }
     candidates.sort((x, y) => x.gap - y.gap || x.order - y.order || x.actStart - y.actStart);
-    const takenP = new Set<string>();
-    const takenA = new Set<string>();
     for (const c of candidates) {
       if (takenP.has(c.p) || takenA.has(c.a)) continue;
       takenP.add(c.p);

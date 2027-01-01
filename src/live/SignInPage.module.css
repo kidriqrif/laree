@@ -252,7 +252,7 @@
     gap: var(--space-1);
     align-content: start;
     padding: var(--space-4);
-    background: var(--palette-swim);
+    background: var(--palette-run);
     color: #fff;
   }
 

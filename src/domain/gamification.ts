@@ -184,7 +184,7 @@ export function streak(input: GamificationInput): StreakResult {
 
 // ---------- Lap ----------
 
-export const LANE_SPORTS = ['swim', 'bike', 'run', 'strength'] as const;
+export const LANE_SPORTS = ['run', 'bike', 'swim', 'strength'] as const;
 export type LaneSport = (typeof LANE_SPORTS)[number];
 export const CAUTION_ABOVE_PCT = 120;
 

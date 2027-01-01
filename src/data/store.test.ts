@@ -126,7 +126,7 @@ describe('persistence', () => {
   it('saves under laree:v1 with a version', () => {
     useLaree.getState().setPref('rosterSort', 'name')
     const saved = JSON.parse(localStorage.getItem(STORE_KEY)!)
-    expect(saved.version).toBe(3)
+    expect(saved.version).toBe(4)
     expect(saved.state.data.prefs.rosterSort).toBe('name')
     expect(saved.state.anchor).toBe(useLaree.getState().anchor)
   })
@@ -142,7 +142,7 @@ describe('persistence', () => {
     expect(useLaree.getState().data.settings.amir!.aiConsent).toBe(true)
   })
 
-  it('migrates a v0 payload from storage', async () => {
+  it('starts a demo saved before its athletes became runners afresh', async () => {
     const fresh = freshData()
     const { settings: _s, drafts: _d, prefs: _p, ...rest } = fresh
     localStorage.setItem(
@@ -159,8 +159,8 @@ describe('persistence', () => {
     )
     await useLaree.persist.rehydrate()
     expect(useLaree.getState().unreadable).toBe(false)
-    expect(useLaree.getState().data.settings.coach!.theme).toBe('dark')
-    expect(useLaree.getState().data.thresholds[0]?.source).toBe('seed')
+    expect(useLaree.getState().data.settings.coach!.theme).toBe('light')
+    expect(useLaree.getState().data.races.every((r) => r.sport === 'run')).toBe(true)
   })
 
   it('flags unreadable saved data', async () => {

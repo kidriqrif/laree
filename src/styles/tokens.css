@@ -19,9 +19,9 @@
     --palette-amber: #f08a24;
     --palette-oxblood: #b3261e;
     --palette-infield: #1a7044;
-    --palette-swim: #0a5bc4;
+    --palette-swim: #0b7285;
     --palette-bike: #0b7a4b;
-    --palette-run: #cf2e1d;
+    --palette-run: #0a5bc4;
     --palette-strength: #4f576c;
     --palette-night: #12151f;
     --palette-night-2: #1c2130;
@@ -68,9 +68,9 @@
     --color-on-danger: #ffffff;
 
     /* Sport */
-    --sport-swim: #0a5bc4;
+    --sport-swim: #0b7285;
     --sport-bike: #0b7a4b;
-    --sport-run: #cf2e1d;
+    --sport-run: #0a5bc4;
     --sport-strength: #4f576c;
 
     /* Zone ramp, easy to hard */
@@ -133,9 +133,9 @@
       --color-danger: #ff8f85;
       --color-on-danger: #12151f;
 
-      --sport-swim: #6aa8ff;
+      --sport-swim: #5ccfe0;
       --sport-bike: #4fc58d;
-      --sport-run: #ff7a66;
+      --sport-run: #6aa8ff;
       --sport-strength: #a0a8bd;
 
       --zone-1: #3a4259;
@@ -195,9 +195,9 @@
     --color-danger: #ff8f85;
     --color-on-danger: #12151f;
 
-    --sport-swim: #6aa8ff;
+    --sport-swim: #5ccfe0;
     --sport-bike: #4fc58d;
-    --sport-run: #ff7a66;
+    --sport-run: #6aa8ff;
     --sport-strength: #a0a8bd;
 
     --zone-1: #3a4259;
