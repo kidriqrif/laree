@@ -133,6 +133,7 @@ function ready(a: Account): void {
  * sign-out here and when another tab signs out (the auth client tells every tab).
  */
 function teardown(): void {
+  useAccount.setState({ intro: false })
   entered = null
   attempt++
   stopAiConsent?.()
@@ -226,6 +227,20 @@ export async function sendCode(email: string): Promise<string | null> {
     options: { shouldCreateUser: true, emailRedirectTo: `${location.origin}${location.pathname}` },
   })
   return error ? error.message : null
+}
+
+/** Opens Google's page. It sends the person back here signed in, or with `error` in the address. */
+export async function signInWithGoogle(): Promise<string | null> {
+  try {
+    const { error } = await supabase().auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${location.origin}${location.pathname}` },
+    })
+    return error ? error.message : null
+  } catch {
+    // The client keeps a one-time key on the device first, and throws where storage is full or off.
+    return 'this browser does not let Laree save anything.'
+  }
 }
 
 export async function verifyCode(email: string, token: string): Promise<string | null> {

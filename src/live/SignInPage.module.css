@@ -151,6 +151,32 @@
     transition: background-color var(--dur-fast) var(--ease-standard);
   }
 
+  /* Google's own colours, as its branding rules ask. */
+  .google {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    justify-content: center;
+    min-block-size: 48px;
+    border: 1px solid #747775;
+    border-radius: var(--radius-control);
+    background: #fff;
+    color: #1f1f1f;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .google:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .google:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
   .primary:hover:not(:disabled) {
     background: var(--color-action-hover);
   }

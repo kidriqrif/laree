@@ -74,6 +74,9 @@ export default function AccountPanel({ headingId = 'account-h' }: { headingId?: 
             {account.profile.role === 'coach' ? 'Coach' : 'Athlete'}, {account.profile.plan === 'premium' ? 'Premium' : 'Free'} plan
           </span>
         </p>
+        <button type="button" className={styles.link} onClick={() => useAccount.setState({ intro: true })}>
+          Show the introduction again
+        </button>
         {account.profile.role === 'athlete' ? (
           selfCoached ? (
             <p>

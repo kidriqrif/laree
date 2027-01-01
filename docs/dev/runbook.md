@@ -23,6 +23,8 @@ Day-to-day running of the live app. How it works: [backend.md](backend.md).
 |---|---|---|
 | `SUPABASE_ACCESS_TOKEN` | secret | `supabase-deploy.yml` |
 | `SUPABASE_DB_PASSWORD` | secret | `supabase-deploy.yml` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | secrets, for sign-in with Google: a web client in Google Cloud whose redirect address is `https://PROJECT_REF.supabase.co/auth/v1/callback`. Run the job by hand after saving them | `supabase-deploy.yml` |
+| `PLAN_EMAIL` | secret, the account whose plan the next run of that job changes | `set-plan.yml` |
 | `SMTP_USER`, `SMTP_PASS` | secrets, optional: the mailbox for email reminders | `supabase-deploy.yml` |
 | `GROQ_API_KEY` | secret, optional: the key for AI text | `supabase-deploy.yml` |
 | `SUPABASE_DB_URL` | secret, the session pooler connection string | `backup.yml`, `error-alert.yml` |
@@ -57,7 +59,7 @@ insert into public.invitations (email, role) values ('coach@example.com', 'coach
 
 They sign in, then accept the invitation on the screen that follows.
 
-**Change a plan.** Premium lifts a coach's 3-athlete limit and gives AI to their athletes; for a self-coached athlete it gives AI. For either:
+**Change a plan.** Premium lifts a coach's 3-athlete limit and gives AI to their athletes; for a self-coached athlete it gives AI. For either, save the address as the secret `PLAN_EMAIL` and run the "Change an account's plan" job (`set-plan.yml`), or in the SQL editor:
 
 ```sql
 update public.profiles set plan = 'premium' where id = (select id from auth.users where email = 'someone@example.com');

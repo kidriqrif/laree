@@ -1,0 +1,35 @@
+name: Change an account's plan
+
+# The address comes from a secret, because these logs are public. Save it first: gh secret set PLAN_EMAIL
+on:
+  workflow_dispatch:
+    inputs:
+      plan:
+        type: choice
+        options: [premium, free]
+        default: premium
+
+permissions: {}
+
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Change the plan
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          EMAIL: ${{ secrets.PLAN_EMAIL }}
+          PLAN: ${{ inputs.plan }}
+        run: |
+          [ -n "$DB_URL" ] && [ -n "$EMAIL" ] || { echo "::error::SUPABASE_DB_URL or PLAN_EMAIL is not set (docs/dev/runbook.md)."; exit 1; }
+          count=$(psql "$DB_URL" -v ON_ERROR_STOP=1 -v email="$EMAIL" -v plan="$PLAN" -qAt <<'SQL'
+          with changed as (
+            update public.profiles set plan = :'plan'
+            where id = (select id from auth.users where lower(email) = lower(:'email'))
+            returning 1)
+          select count(*) from changed;
+          SQL
+          )
+          echo "Accounts changed to $PLAN: $count"
+          [ "$count" = 1 ]
